@@ -30,12 +30,12 @@ describe('UserShow', () => {
 
     it('lists groups and the effective permissions, grouped by section', () => {
         page.props = { auth: { user: null, can: {} } };
-        render(<UserShow user={user} assets={[]} groups={['IT-Admin', 'Support']} effective={{ 'assets.view': true, 'assets.edit': false, superuser: false, 'incidents.view': true }} />);
+        render(<UserShow user={user} assets={[]} groups={['IT-Admin', 'Support']} effective={{ 'assets.view': true, 'assets.edit': false, superuser: false, 'maintenances.view': true }} />);
         expect(screen.getByText('IT-Admin')).toBeInTheDocument();
         expect(screen.getByText('Support')).toBeInTheDocument();
         expect(screen.getByText('Effective permissions')).toBeInTheDocument();
         expect(screen.getByText('assets.view')).toBeInTheDocument();
-        expect(screen.getByText('incidents.view')).toBeInTheDocument();
+        expect(screen.getByText('maintenances.view')).toBeInTheDocument();
         expect(screen.queryByText('assets.edit')).not.toBeInTheDocument();
     });
 

@@ -9,7 +9,7 @@ const base = {
     stats: { assets: 42 },
     warranty: { expired: 3, soon_30: 5, soon_90: 9 },
     latestDocuments: [{ id: 'd1', title: 'Invoice', category_label: 'Rechnung', attached_to: 'Asset', uploaded_by: 'Ada', created_at: '01.01.2025 10:00', url: 'http://x/open/d1' }],
-    openIncidents: [{ id: 1, title: 'Broken screen', model: 'X1', serial: 'SN1', open_date: '02.01.2025', days_open: 4, asset_url: '/app/assets/a1' }],
+    openMaintenances: [{ id: "m1", type_label: "Repair", start_date: "02.01.2025", title: 'Broken screen', model: 'X1', serial: 'SN1', days_open: 4, asset_url: '/app/assets/a1' }],
     warrantyExpiring: [{ id: 'a1', assignee: 'Bob', model: 'X1', serial: 'SN1', warranty_end: '10.02.2025', days_left: 20, asset_url: '/app/assets/a1' }],
 };
 
@@ -40,31 +40,31 @@ describe('Dashboard', () => {
         expect(docLink.getAttribute('target')).toBe('_blank');
         expect(docLink.getAttribute('rel')).toBe('noreferrer');
 
-        const incidentLink = screen.getByRole('link', { name: 'Broken screen' });
-        expect(incidentLink.getAttribute('href')).toBe('/app/assets/a1');
+        const maintenanceLink = screen.getByRole('link', { name: 'Broken screen' });
+        expect(maintenanceLink.getAttribute('href')).toBe('/app/assets/a1');
 
         const warrantyLink = screen.getByRole('link', { name: 'Bob' });
         expect(warrantyLink.getAttribute('href')).toBe('/app/assets/a1');
     });
 
     it('shows empty states when lists are empty', () => {
-        render(<Dashboard {...base} latestDocuments={[]} openIncidents={[]} warrantyExpiring={[]} />);
+        render(<Dashboard {...base} latestDocuments={[]} openMaintenances={[]} warrantyExpiring={[]} />);
         expect(screen.getAllByText(/nothing|none|no /i).length).toBeGreaterThan(0);
     });
 
     it('renders without the asset widgets when assets.view is missing', () => {
-        render(<Dashboard openIncidents={base.openIncidents} />);
+        render(<Dashboard openMaintenances={base.openMaintenances} />);
         expect(screen.queryByText('Assets')).not.toBeInTheDocument();
         expect(screen.queryByText('Latest documents')).not.toBeInTheDocument();
         expect(screen.queryByText('Warranty expiring')).not.toBeInTheDocument();
         expect(screen.getByText('Broken screen')).toBeInTheDocument();
     });
 
-    it('renders without the incidents panel when incidents.view is missing', () => {
-        const { openIncidents, ...rest } = base;
-        void openIncidents;
+    it('renders without the maintenances panel when maintenances.view is missing', () => {
+        const { openMaintenances, ...rest } = base;
+        void openMaintenances;
         render(<Dashboard {...rest} />);
-        expect(screen.queryByText('Open incidents')).not.toBeInTheDocument();
+        expect(screen.queryByText('Open maintenances')).not.toBeInTheDocument();
         expect(screen.getByText('42')).toBeInTheDocument();
     });
 

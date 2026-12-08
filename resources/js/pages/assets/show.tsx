@@ -7,7 +7,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
 import { AssetAttachments, type AttachmentItem } from '@/components/assets/asset-attachments';
-import { AssetIncidents, type IncidentItem } from '@/components/assets/asset-incidents';
+import { AssetMaintenances } from '@/components/assets/asset-maintenances';
+import type { MaintenanceRow, Option } from '@/components/maintenances/types';
 import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-history';
 import { useCan } from '@/hooks/use-can';
 import { CheckoutDialogs, type CheckoutOptions } from '@/components/assets/checkout-dialogs';
@@ -31,7 +32,7 @@ interface AssetDetail {
     accepted?: string | null;
     last_audit_date: string | null; next_audit_date: string | null;
     checkout_counter: number; checkin_counter: number; requests_counter: number;
-    tags: string[]; incidentsCount?: number; created_at: string | null; updated_at: string | null;
+    tags: string[]; maintenancesCount?: number; created_at: string | null; updated_at: string | null;
 }
 
 const ASSIGNEE_LABELS = { user: 'User', location: 'Location', asset: 'Asset' } as const;
@@ -41,8 +42,12 @@ interface Props {
     asset: AssetDetail;
     attachments: AttachmentItem[];
     attachmentCategoryOptions: { value: string; label: string }[];
-    /** Absent without incidents.view. */
-    incidents?: IncidentItem[];
+    /** Absent without maintenances.view. */
+    maintenances?: MaintenanceRow[];
+    maintenanceTotalCost?: string;
+    /** Present with maintenances.create or .edit. */
+    maintenanceTypeOptions?: Option[];
+    supplierOptions?: Option[];
     history: HistoryEntry[];
     customFields: { name: string; value: string | null; encrypted: boolean }[];
     checkoutBlocker: string | null;
@@ -65,10 +70,10 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     );
 }
 
-export default function ShowAsset({ asset, attachments, attachmentCategoryOptions, incidents = [], history, customFields = [], checkoutBlocker, checkoutOptions, auditOptions, licenses, accessories, components }: Props) {
+export default function ShowAsset({ asset, attachments, attachmentCategoryOptions, maintenances = [], maintenanceTotalCost = '0.00', maintenanceTypeOptions = [], supplierOptions = [], history, customFields = [], checkoutBlocker, checkoutOptions, auditOptions, licenses, accessories, components }: Props) {
     const can = useCan();
     const canCheckout = asset.assignee !== null ? can('assets.checkin') : can('assets.checkout');
-    const showIncidents = can('incidents.view');
+    const showMaintenances = can('maintenances.view');
 
     return (
         <AppLayout title="Asset" breadcrumbs={[{ label: 'Assets', href: '/app/assets' }, { label: asset.name ?? asset.asset_tag ?? asset.serial ?? 'Asset' }]}>
@@ -89,7 +94,7 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
                 <TabsList>
                     <TabsTrigger value="general">General</TabsTrigger>
                     <TabsTrigger value="attachments">Attachments</TabsTrigger>
-                    {showIncidents && <TabsTrigger value="incidents">Incidents ({asset.incidentsCount ?? incidents.length})</TabsTrigger>}
+                    {showMaintenances && <TabsTrigger value="maintenances">Maintenances ({asset.maintenancesCount ?? maintenances.length})</TabsTrigger>}
                     {licenses && <TabsTrigger value="licenses">Licenses ({licenses.length})</TabsTrigger>}
                     {accessories && <TabsTrigger value="accessories">Accessories ({accessories.length})</TabsTrigger>}
                     {components && <TabsTrigger value="components">Components ({components.length})</TabsTrigger>}
@@ -203,9 +208,10 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
                 <TabsContent value="attachments" className="mt-4">
                     <AssetAttachments assetId={asset.id} attachments={attachments} categoryOptions={attachmentCategoryOptions} />
                 </TabsContent>
-                {showIncidents && (
-                    <TabsContent value="incidents" className="mt-4">
-                        <AssetIncidents assetId={asset.id} incidents={incidents} />
+                {showMaintenances && (
+                    <TabsContent value="maintenances" className="mt-4">
+                        <AssetMaintenances assetId={asset.id} maintenances={maintenances} totalCost={maintenanceTotalCost}
+                            typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
                     </TabsContent>
                 )}
                 <TabsContent value="history" className="mt-4">

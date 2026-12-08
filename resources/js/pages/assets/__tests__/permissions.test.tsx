@@ -17,7 +17,7 @@ import ShowAsset from '../show';
 const setCan = (can: Record<string, boolean>) => { page.props = { auth: { user: null, can } }; };
 
 const meta = { current_page: 1, last_page: 1, per_page: 25, total: 1 } as never;
-const row = { id: 'a1', name: 'Laptop', asset_tag: 'T1', status: null, category_name: null, manufacturer_name: null, model_name: 'X1', assignee_name: null, serial: null, purchase_cost: null, archived: false, created_at: null, incidents_count: 2, custom: {} };
+const row = { id: 'a1', name: 'Laptop', asset_tag: 'T1', status: null, category_name: null, manufacturer_name: null, model_name: 'X1', assignee_name: null, serial: null, purchase_cost: null, archived: false, created_at: null, maintenances_count: 2, custom: {} };
 const indexProps = { assets: { data: [row], meta }, statusOptions: [], categoryOptions: [], manufacturerOptions: [], locationOptions: [] };
 
 describe('AssetsIndex permissions', () => {
@@ -61,12 +61,12 @@ describe('AssetsIndex permissions', () => {
         expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
     });
 
-    it('hides the incidents column without incidents.view', () => {
+    it('hides the maintenances column without maintenances.view', () => {
         render(<AssetsIndex {...indexProps} />);
-        expect(screen.queryByText('Incidents')).not.toBeInTheDocument();
-        setCan({ 'incidents.view': true });
+        expect(screen.queryByText('Maintenances')).not.toBeInTheDocument();
+        setCan({ 'maintenances.view': true });
         render(<AssetsIndex {...indexProps} />);
-        expect(screen.getByText('Incidents')).toBeInTheDocument();
+        expect(screen.getByText('Maintenances')).toBeInTheDocument();
     });
 
     it('hides the bulk "Check out (n)" button without assets.checkout', () => {
@@ -89,28 +89,28 @@ const asset = {
     assignee: null, location_name: null, rtd_location_name: null, supplier_name: null, serial: null, purchase_date: null, purchase_cost: null,
     order_number: null, warranty_months: null, warranty_end: null, asset_eol_date: null, eol_explicit: false, depreciate: null, physical: true,
     requestable: false, byod: null, archived: false, notes: null, image_url: null, last_checkout: null, last_checkin: null, expected_checkin: null,
-    last_audit_date: null, next_audit_date: null, checkout_counter: 0, checkin_counter: 0, requests_counter: 0, tags: [], incidentsCount: 1,
+    last_audit_date: null, next_audit_date: null, checkout_counter: 0, checkin_counter: 0, requests_counter: 0, tags: [], maintenancesCount: 1,
     created_at: null, updated_at: null,
 };
-const showProps = { asset, attachments: [], attachmentCategoryOptions: [], incidents: [], history: [], customFields: [], checkoutBlocker: null };
+const showProps = { asset, attachments: [], attachmentCategoryOptions: [], maintenances: [], maintenanceTotalCost: "0.00", maintenanceTypeOptions: [], supplierOptions: [], history: [], customFields: [], checkoutBlocker: null };
 
 describe('ShowAsset permissions', () => {
     beforeEach(() => setCan({}));
 
-    it('hides Edit, Check out and the Incidents tab without permissions', () => {
+    it('hides Edit, Check out and the Maintenances tab without permissions', () => {
         render(<ShowAsset {...showProps} />);
         expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Check out/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Check in/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('tab', { name: /Incidents/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', { name: /Maintenances/ })).not.toBeInTheDocument();
     });
 
     it('shows Edit and Check out with their permissions', () => {
-        setCan({ 'assets.edit': true, 'assets.checkout': true, 'incidents.view': true });
+        setCan({ 'assets.edit': true, 'assets.checkout': true, 'maintenances.view': true });
         render(<ShowAsset {...showProps} />);
         expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Check out/ })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: /Incidents \(1\)/ })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: /Maintenances \(1\)/ })).toBeInTheDocument();
     });
 
     it('shows Audit only with assets.audit', () => {

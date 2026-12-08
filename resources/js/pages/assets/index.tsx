@@ -18,7 +18,7 @@ interface Row {
     id: string; name: string | null; asset_tag: string | null; status: AssetStatus | null;
     category_name: string | null; manufacturer_name: string | null; model_name: string | null;
     assignee_name: string | null; serial: string | null; purchase_cost: string | null; archived: boolean;
-    created_at: string | null; incidents_count?: number;
+    created_at: string | null; maintenances_count?: number;
     custom: Record<string, string | null>;
 }
 type Option = { value: string; label: string };
@@ -50,7 +50,7 @@ interface Props {
 export default function AssetsIndex({ assets, statusOptions, categoryOptions, manufacturerOptions, locationOptions, dueOptions = [], customColumns = [], importResult }: Props) {
     const [printItems, setPrintItems] = useState<LabelItem[] | null>(null);
     const can = useCan();
-    const showIncidents = can('incidents.view');
+    const showMaintenances = can('maintenances.view');
 
     const columns: ColumnDef<Row>[] = [
         {
@@ -70,7 +70,7 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
         { id: 'assignee_name', accessorFn: (r) => r.assignee_name, header: 'Assigned to', cell: ({ row }) => row.original.assignee_name ?? '—' },
         { id: 'assets.serial', accessorFn: (r) => r.serial, header: 'Serial', cell: ({ row }) => row.original.serial ?? '—' },
         { id: 'assets.purchase_cost', accessorFn: (r) => r.purchase_cost, header: 'Purchase cost', cell: ({ row }) => row.original.purchase_cost ?? '—' },
-        ...(showIncidents ? [{ id: 'incidents_count', accessorFn: (r: Row) => r.incidents_count, header: 'Incidents', cell: ({ row }: { row: { original: Row } }) => <Badge variant="secondary">{row.original.incidents_count ?? 0}</Badge> } as ColumnDef<Row>] : []),
+        ...(showMaintenances ? [{ id: 'maintenances_count', accessorFn: (r: Row) => r.maintenances_count, header: 'Maintenances', cell: ({ row }: { row: { original: Row } }) => <Badge variant="secondary">{row.original.maintenances_count ?? 0}</Badge> } as ColumnDef<Row>] : []),
         ...customColumns.map((c): ColumnDef<Row> => ({
             id: `assets.${c.key}`, accessorFn: (r) => r.custom?.[c.key], header: c.label,
             cell: ({ row }) => row.original.custom?.[c.key] ?? '—',
@@ -135,7 +135,7 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                 pagination={assets.meta}
                 baseUrl="/app/assets"
                 rowHref={(r) => `/app/assets/${r.id}`}
-                sortable={['assets.name', 'assets.asset_tag', 'status_name', 'category_name', 'manufacturer_name', 'model_name', 'assignee_name', 'assets.serial', 'assets.purchase_cost', ...(showIncidents ? ['incidents_count'] : []), ...customColumns.map((c) => `assets.${c.key}`)]}
+                sortable={['assets.name', 'assets.asset_tag', 'status_name', 'category_name', 'manufacturer_name', 'model_name', 'assignee_name', 'assets.serial', 'assets.purchase_cost', ...(showMaintenances ? ['maintenances_count'] : []), ...customColumns.map((c) => `assets.${c.key}`)]}
                 filters={[
                     { key: 'status_id', label: 'Status', options: statusOptions },
                     { key: 'category_id', label: 'Category', options: categoryOptions },

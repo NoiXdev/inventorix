@@ -14,18 +14,18 @@ function openRow(href: string, newTab: boolean, e: React.MouseEvent): void {
 }
 
 interface Doc { id: string; title: string; category_label: string | null; attached_to: string; uploaded_by: string | null; created_at: string | null; url: string; }
-interface OpenIncident { id: number; title: string; model: string | null; serial: string | null; open_date: string | null; days_open: number | null; asset_url: string | null; }
+interface OpenMaintenance { id: string; title: string; type_label: string; model: string | null; serial: string | null; start_date: string; days_open: number | null; asset_url: string | null; }
 interface Warranty { id: string; assignee: string | null; model: string | null; serial: string | null; warranty_end: string | null; days_left: number | null; asset_url: string; }
 
 // Each group of widgets is only sent when the user may see it: the asset
-// widgets need assets.view, the incidents panel needs incidents.view.
+// widgets need assets.view, the maintenances panel needs maintenances.view.
 interface Props {
     stats?: { assets: number };
     /** Counts per due case, keyed audit_due / audit_overdue / checkin_due / checkin_overdue. */
     due?: Record<'audit_due' | 'audit_overdue' | 'checkin_due' | 'checkin_overdue', number>;
     warranty?: { expired: number; soon_30: number; soon_90: number };
     latestDocuments?: Doc[];
-    openIncidents?: OpenIncident[];
+    openMaintenances?: OpenMaintenance[];
     warrantyExpiring?: Warranty[];
 }
 
@@ -51,8 +51,8 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
     );
 }
 
-export default function Dashboard({ stats, due, warranty, latestDocuments, openIncidents, warrantyExpiring }: Props) {
-    const nothing = !stats && !due && !warranty && !latestDocuments && !openIncidents && !warrantyExpiring;
+export default function Dashboard({ stats, due, warranty, latestDocuments, openMaintenances, warrantyExpiring }: Props) {
+    const nothing = !stats && !due && !warranty && !latestDocuments && !openMaintenances && !warrantyExpiring;
 
     return (
         <AppLayout title="Dashboard" breadcrumbs={[{ label: 'Dashboard' }]}>
@@ -97,14 +97,15 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openI
                     )}
                 </Panel>}
 
-                {openIncidents && <Panel title="Open incidents">
-                    {openIncidents.length === 0 ? <p className="text-sm text-muted-foreground">No open incidents.</p> : (
+                {openMaintenances && <Panel title="Open maintenances">
+                    {openMaintenances.length === 0 ? <p className="text-sm text-muted-foreground">No open maintenances.</p> : (
                         <Table>
-                            <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Model</TableHead><TableHead>Serial</TableHead><TableHead>Days open</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Model</TableHead><TableHead>Serial</TableHead><TableHead>Days open</TableHead></TableRow></TableHeader>
                             <TableBody>
-                                {openIncidents.map((i) => (
+                                {openMaintenances.map((i) => (
                                     <TableRow key={i.id} className={cn(i.asset_url && 'cursor-pointer')} onClick={i.asset_url ? (e) => openRow(i.asset_url!, false, e) : undefined}>
                                         <TableCell>{i.asset_url ? <a href={i.asset_url} className="hover:underline">{i.title}</a> : i.title}</TableCell>
+                                        <TableCell>{i.type_label}</TableCell>
                                         <TableCell>{i.model ?? '—'}</TableCell>
                                         <TableCell>{i.serial ?? '—'}</TableCell>
                                         <TableCell>{i.days_open ?? '—'}</TableCell>
