@@ -141,6 +141,7 @@ Route::prefix('app')->name('app.')->group(function () {
         $guarded('assets', AssetController::class, 'assets');
         Route::post('assets/{asset}/attachments', [AssetAttachmentController::class, 'store'])->middleware('can:assets.files')->name('assets.attachments.store');
         Route::delete('assets/{asset}/attachments/{attachment}', [AssetAttachmentController::class, 'destroy'])->middleware('can:assets.files')->name('assets.attachments.destroy');
+        Route::get('maintenances', [MaintenanceController::class, 'index'])->middleware('can:maintenances.view')->name('maintenances.index');
         Route::post('maintenances', [MaintenanceController::class, 'store'])->middleware('can:maintenances.create')->name('maintenances.store');
         Route::put('maintenances/{maintenance}', [MaintenanceController::class, 'update'])->middleware('can:maintenances.edit')->name('maintenances.update');
         Route::delete('maintenances/{maintenance}', [MaintenanceController::class, 'destroy'])->middleware('can:maintenances.delete')->name('maintenances.destroy');

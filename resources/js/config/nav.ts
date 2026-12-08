@@ -1,4 +1,4 @@
-import { BarChart3, LayoutDashboard, Boxes, Cable, LayoutList, ListPlus, CircleDot, Shapes, TrendingDown, Factory, FileSignature, MapPin, Package, QrCode, Settings as SettingsIcon, Truck, Users, UsersRound, ClipboardCheck, KeyRound, Droplets, BadgeCheck, Building2, Cpu, PackagePlus, Backpack } from 'lucide-react';
+import { BarChart3, LayoutDashboard, Boxes, Cable, LayoutList, ListPlus, CircleDot, Shapes, TrendingDown, Factory, FileSignature, MapPin, Package, QrCode, Settings as SettingsIcon, Truck, Users, UsersRound, ClipboardCheck, KeyRound, Droplets, BadgeCheck, Building2, Cpu, PackagePlus, Backpack, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface NavItem {
@@ -28,6 +28,7 @@ export const navGroups: NavGroup[] = [
         label: 'Inventory',
         items: [
             { label: 'Assets', href: '/app/assets', icon: Package, match: (p) => p.startsWith('/app/assets') && p !== '/app/assets/audit', permission: 'assets.view' },
+            { label: 'Maintenances', href: '/app/maintenances', icon: Wrench, match: (p) => p.startsWith('/app/maintenances'), permission: 'maintenances.view' },
             { label: 'Licenses', href: '/app/licenses', icon: KeyRound, match: (p) => p.startsWith('/app/licenses'), permission: 'licenses.view' },
             { label: 'Accessories', href: '/app/accessories', icon: Cable, match: (p) => p.startsWith('/app/accessories') , permission: 'accessories.view' },
             { label: 'Consumables', href: '/app/consumables', icon: Droplets, match: (p) => p.startsWith('/app/consumables'), permission: 'consumables.view' },

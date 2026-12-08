@@ -1,0 +1,32 @@
+import { router } from '@inertiajs/react';
+import { Pencil, Trash2, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useCan } from '@/hooks/use-can';
+import type { MaintenanceRow } from './types';
+
+interface Props {
+    row: MaintenanceRow;
+    onEdit: (row: MaintenanceRow) => void;
+}
+
+/** Edit / complete-or-reopen / delete buttons for a maintenance, each behind its permission. */
+export function MaintenanceRowActions({ row, onEdit }: Props) {
+    const can = useCan();
+    const act = (action: 'complete' | 'reopen') =>
+        router.post(`/app/maintenances/${row.id}/${action}`, {}, { preserveScroll: true });
+    const remove = () => {
+        if (confirm('Delete this maintenance?')) router.delete(`/app/maintenances/${row.id}`, { preserveScroll: true });
+    };
+
+    return (
+        <div className="flex shrink-0 gap-1">
+            {can('maintenances.edit') && <Button variant="ghost" size="icon" aria-label={`Edit ${row.title}`} onClick={() => onEdit(row)}><Pencil className="h-4 w-4" /></Button>}
+            {can('maintenances.edit') && (row.status === 'open' ? (
+                <Button variant="ghost" size="icon" aria-label={`Complete ${row.title}`} onClick={() => act('complete')}><CheckCircle2 className="h-4 w-4" /></Button>
+            ) : (
+                <Button variant="ghost" size="icon" aria-label={`Reopen ${row.title}`} onClick={() => act('reopen')}><RotateCcw className="h-4 w-4" /></Button>
+            ))}
+            {can('maintenances.delete') && <Button variant="ghost" size="icon" aria-label={`Delete ${row.title}`} onClick={remove}><Trash2 className="h-4 w-4" /></Button>}
+        </div>
+    );
+}

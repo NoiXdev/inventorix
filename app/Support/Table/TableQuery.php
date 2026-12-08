@@ -15,6 +15,8 @@ class TableQuery
 
     private array $filterable = [];
 
+    private ?string $defaultSort = null;
+
     private function __construct(
         private readonly Builder $query,
         private readonly Request $request,
@@ -45,6 +47,14 @@ class TableQuery
             // list entry: key is int -> request key == column; assoc: key => qualified column
             $this->filterable[is_int($key) ? $column : $key] = $column;
         }
+
+        return $this;
+    }
+
+    /** Sort applied when the request names no (valid) sort; `-` prefix for descending. */
+    public function defaultSort(string $sort): self
+    {
+        $this->defaultSort = $sort;
 
         return $this;
     }
@@ -93,16 +103,14 @@ class TableQuery
 
     private function applySort(): void
     {
-        $sort = (string) $this->request->string('sort', '');
-        if ($sort === '') {
-            return;
-        }
+        foreach ([(string) $this->request->string('sort', ''), $this->defaultSort ?? ''] as $sort) {
+            $column = ltrim($sort, '-');
 
-        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
-        $column = ltrim($sort, '-');
+            if ($sort !== '' && in_array($column, $this->sortable, true)) {
+                $this->query->orderBy($column, str_starts_with($sort, '-') ? 'desc' : 'asc');
 
-        if (in_array($column, $this->sortable, true)) {
-            $this->query->orderBy($column, $direction);
+                return;
+            }
         }
     }
 
