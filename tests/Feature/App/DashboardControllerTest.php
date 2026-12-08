@@ -62,6 +62,19 @@ class DashboardControllerTest extends TestCase
                 ->etc());
     }
 
+    public function test_open_maintenance_asset_url_needs_assets_view(): void
+    {
+        Maintenance::factory()->create(['completion_date' => null]);
+
+        $only = User::factory()->withPermissions(['maintenances.view' => 1])->create(['login_enabled' => true]);
+        $this->actingAs($only)->get('/app')
+            ->assertInertia(fn (Assert $p) => $p->where('openMaintenances.0.asset_url', null)->etc());
+
+        $both = User::factory()->withPermissions(['maintenances.view' => 1, 'assets.view' => 1])->create(['login_enabled' => true]);
+        $this->actingAs($both)->get('/app')
+            ->assertInertia(fn (Assert $p) => $p->where('openMaintenances.0.asset_url', fn ($u) => str_starts_with($u, '/app/assets/'))->etc());
+    }
+
     public function test_warranty_expiring_ordered_soonest_first(): void
     {
         Asset::factory()->warrantyEndingOn(now()->addDays(50)->format('Y-m-d'))->create(['serial' => 'LATER']);

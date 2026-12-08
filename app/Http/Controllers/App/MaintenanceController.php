@@ -50,6 +50,11 @@ class MaintenanceController extends Controller
 
     public function complete(Maintenance $maintenance): RedirectResponse
     {
+        // Already completed: keep the recorded date.
+        if (! $maintenance->isOpen()) {
+            return back()->with('success', 'Maintenance completed.');
+        }
+
         $today = now()->startOfDay();
 
         if ($maintenance->start_date->gt($today)) {

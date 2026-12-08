@@ -36,28 +36,30 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        $map = [];
-        foreach (DB::table('incidents')->orderBy('id')->get() as $incident) {
-            $uuid = (string) Str::uuid();
-            $map[(string) $incident->id] = $uuid;
+        DB::transaction(function () {
+            $map = [];
+            foreach (DB::table('incidents')->orderBy('id')->get() as $incident) {
+                $uuid = (string) Str::uuid();
+                $map[(string) $incident->id] = $uuid;
 
-            DB::table('maintenances')->insert([
-                'id' => $uuid,
-                'asset_id' => $incident->asset_id,
-                'type' => 'repair',
-                'title' => $incident->title,
-                'notes' => $incident->notes,
-                'start_date' => Carbon::parse($incident->open_date)->toDateString(),
-                'completion_date' => $incident->closed_date ? Carbon::parse($incident->closed_date)->toDateString() : null,
-                'is_warranty' => false,
-                'cost' => null,
-                'created_at' => $incident->created_at,
-                'updated_at' => $incident->updated_at,
-            ]);
-        }
+                DB::table('maintenances')->insert([
+                    'id' => $uuid,
+                    'asset_id' => $incident->asset_id,
+                    'type' => 'repair',
+                    'title' => $incident->title,
+                    'notes' => $incident->notes,
+                    'start_date' => Carbon::parse($incident->open_date)->toDateString(),
+                    'completion_date' => $incident->closed_date ? Carbon::parse($incident->closed_date)->toDateString() : null,
+                    'is_warranty' => false,
+                    'cost' => null,
+                    'created_at' => $incident->created_at,
+                    'updated_at' => $incident->updated_at,
+                ]);
+            }
 
-        $this->repointActivities(self::INCIDENT_CLASS, self::MAINTENANCE_CLASS, 'incident', 'maintenance', $map, self::DATE_KEYS);
-        $this->renamePermissions('incidents', 'maintenances');
+            $this->repointActivities(self::INCIDENT_CLASS, self::MAINTENANCE_CLASS, 'incident', 'maintenance', $map, self::DATE_KEYS);
+            $this->renamePermissions('incidents', 'maintenances');
+        });
 
         Schema::drop('incidents');
     }
@@ -75,32 +77,41 @@ return new class extends Migration
         });
 
         // Type, supplier, cost and warranty flag are lost on the way back.
-        $map = [];
-        foreach (DB::table('maintenances')->orderBy('created_at')->orderBy('id')->get() as $m) {
-            $map[$m->id] = (string) DB::table('incidents')->insertGetId([
-                'asset_id' => $m->asset_id,
-                'notes' => $m->notes,
-                'title' => $m->title,
-                'open_date' => Carbon::parse($m->start_date)->startOfDay()->toDateTimeString(),
-                'closed_date' => $m->completion_date ? Carbon::parse($m->completion_date)->startOfDay()->toDateTimeString() : null,
-                'created_at' => $m->created_at,
-                'updated_at' => $m->updated_at,
-            ]);
-        }
+        DB::transaction(function () {
+            $map = [];
+            foreach (DB::table('maintenances')->orderBy('created_at')->orderBy('id')->get() as $m) {
+                $map[$m->id] = (string) DB::table('incidents')->insertGetId([
+                    'asset_id' => $m->asset_id,
+                    'notes' => $m->notes,
+                    'title' => $m->title,
+                    'open_date' => Carbon::parse($m->start_date)->startOfDay()->toDateTimeString(),
+                    'closed_date' => $m->completion_date ? Carbon::parse($m->completion_date)->startOfDay()->toDateTimeString() : null,
+                    'created_at' => $m->created_at,
+                    'updated_at' => $m->updated_at,
+                ]);
+            }
 
-        $this->repointActivities(self::MAINTENANCE_CLASS, self::INCIDENT_CLASS, 'maintenance', 'incident', $map, array_flip(self::DATE_KEYS));
-        $this->renamePermissions('maintenances', 'incidents');
+            $this->repointActivities(self::MAINTENANCE_CLASS, self::INCIDENT_CLASS, 'maintenance', 'incident', $map, array_flip(self::DATE_KEYS), true);
+            $this->renamePermissions('maintenances', 'incidents');
+        });
 
         Schema::drop('maintenances');
     }
 
     /**
+     * Rows whose subject id is not in the map are repointed in type and log name
+     * only when $skipUnmapped is false; when true they are left untouched.
+     *
      * @param  array<string, string>  $idMap  old subject id => new subject id
      * @param  array<string, string>  $keyMap  logged attribute name => new name
      */
-    private function repointActivities(string $fromClass, string $toClass, string $fromLog, string $toLog, array $idMap, array $keyMap): void
+    private function repointActivities(string $fromClass, string $toClass, string $fromLog, string $toLog, array $idMap, array $keyMap, bool $skipUnmapped = false): void
     {
         foreach (DB::table('activity_log')->where('subject_type', $fromClass)->get() as $row) {
+            if ($skipUnmapped && ! isset($idMap[$row->subject_id])) {
+                continue;
+            }
+
             $update = ['subject_type' => $toClass, 'log_name' => $toLog];
 
             if (isset($idMap[$row->subject_id])) {
@@ -111,7 +122,11 @@ return new class extends Migration
                 $decoded = $row->{$column} === null ? null : json_decode($row->{$column}, true);
 
                 if (is_array($decoded)) {
-                    $update[$column] = json_encode($this->renameKeys($decoded, $keyMap));
+                    $renamed = $this->renameKeys($decoded, $keyMap);
+
+                    if ($renamed !== $decoded) {
+                        $update[$column] = json_encode($renamed, JSON_UNESCAPED_UNICODE);
+                    }
                 }
             }
 
@@ -159,7 +174,7 @@ return new class extends Migration
                 }
 
                 if ($renamed !== $map) {
-                    DB::table($table)->where('id', $row->id)->update(['permissions' => json_encode($renamed)]);
+                    DB::table($table)->where('id', $row->id)->update(['permissions' => json_encode($renamed, JSON_UNESCAPED_UNICODE)]);
                 }
             }
         }

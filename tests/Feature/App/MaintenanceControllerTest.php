@@ -108,6 +108,14 @@ class MaintenanceControllerTest extends TestCase
         $this->assertNull($m->fresh()->completion_date);
     }
 
+    public function test_complete_keeps_existing_completion_date(): void
+    {
+        $m = Maintenance::factory()->create(['start_date' => '2026-01-01', 'completion_date' => '2026-01-10']);
+
+        $this->actingAs($this->actor())->post("/app/maintenances/{$m->id}/complete")->assertRedirect();
+        $this->assertSame('2026-01-10', $m->fresh()->completion_date->toDateString());
+    }
+
     public function test_complete_refuses_future_start(): void
     {
         $m = Maintenance::factory()->create(['start_date' => now()->addDays(3)->toDateString(), 'completion_date' => null]);

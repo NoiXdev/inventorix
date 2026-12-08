@@ -80,40 +80,57 @@ class ReplaceIncidentsWithMaintenancesTest extends TestCase
         $this->assertFalse(Schema::hasTable('incidents'));
     }
 
+    private function activity(string $subjectId, array $changes, string $class = 'App\\Models\\Incident', string $log = 'incident'): int
+    {
+        return DB::table('activity_log')->insertGetId([
+            'log_name' => $log, 'description' => 'updated', 'subject_type' => $class, 'subject_id' => $subjectId,
+            'attribute_changes' => json_encode($changes), 'properties' => '{}',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
     public function test_repoints_activity_rows(): void
     {
         $asset = Asset::factory()->create();
-        $incidentId = $this->incident($asset);
-        $activityId = DB::table('activity_log')->insertGetId([
-            'log_name' => 'incident',
-            'description' => 'updated',
-            'subject_type' => 'App\\Models\\Incident',
-            'subject_id' => (string) $incidentId,
-            'attribute_changes' => json_encode(['attributes' => ['open_date' => '2026-06-30', 'closed_date' => null], 'old' => ['open_date' => '2026-06-29']]),
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $first = $this->incident($asset, ['title' => 'First']);
+        $second = $this->incident($asset, ['title' => 'Second']);
+        $a1 = $this->activity((string) $first, ['attributes' => ['open_date' => '2026-06-30', 'closed_date' => null], 'old' => ['open_date' => '2026-06-29']]);
+        $a2 = $this->activity((string) $second, ['attributes' => ['title' => 'Zweite Wärme']]);
+        $orphan = $this->activity('99999', ['attributes' => ['title' => 'x']]);
 
         $this->migration->up();
 
-        $row = DB::table('activity_log')->find($activityId);
+        $id = fn (string $title) => DB::table('maintenances')->where('title', $title)->value('id');
+
+        $row = DB::table('activity_log')->find($a1);
         $this->assertSame(Maintenance::class, $row->subject_type);
-        $this->assertSame(DB::table('maintenances')->value('id'), $row->subject_id);
+        $this->assertSame($id('First'), $row->subject_id);
         $this->assertSame('maintenance', $row->log_name);
         $this->assertSame(
             ['attributes' => ['start_date' => '2026-06-30', 'completion_date' => null], 'old' => ['start_date' => '2026-06-29']],
             json_decode($row->attribute_changes, true),
         );
+
+        $this->assertSame($id('Second'), DB::table('activity_log')->find($a2)->subject_id);
+        // Untouched JSON is not rewritten: neither re-escaped nor turned from {} into [].
+        $this->assertSame('{}', DB::table('activity_log')->find($a2)->properties);
+        $this->assertSame('{"attributes":{"title":"Zweite W\u00e4rme"}}', DB::table('activity_log')->find($a2)->attribute_changes);
+
+        // Orphan (incident no longer exists): retyped, id left as it was.
+        $o = DB::table('activity_log')->find($orphan);
+        $this->assertSame(Maintenance::class, $o->subject_type);
+        $this->assertSame('99999', $o->subject_id);
     }
 
     public function test_renames_group_and_user_permissions_keeping_values(): void
     {
-        $a = $this->group(['incidents.view' => 1, 'incidents.edit' => -1, 'assets.view' => 1]);
+        $a = $this->group(['incidents.view' => 1, 'incidents.edit' => -1, 'incidents.create' => 0, 'assets.view' => 1]);
         $b = $this->group(['assets.view' => 1]);
         $user = User::factory()->withPermissions(['incidents.delete' => 1, 'assets.view' => 1])->create();
 
         $this->migration->up();
 
-        $this->assertSame(['maintenances.view' => 1, 'maintenances.edit' => -1, 'assets.view' => 1], $this->permissionsOf('groups', $a));
+        $this->assertSame(['maintenances.view' => 1, 'maintenances.edit' => -1, 'maintenances.create' => 0, 'assets.view' => 1], $this->permissionsOf('groups', $a));
         $this->assertSame(['assets.view' => 1], $this->permissionsOf('groups', $b));
         $this->assertSame(['maintenances.delete' => 1, 'assets.view' => 1], $this->permissionsOf('users', $user->id));
     }
@@ -136,7 +153,14 @@ class ReplaceIncidentsWithMaintenancesTest extends TestCase
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
+        $orphan = $this->activity('00000000-0000-0000-0000-00000000dead', ['attributes' => ['title' => 'x']], Maintenance::class, 'maintenance');
+
         $this->migration->down();
+
+        // An activity row whose maintenance is gone stays as it was, so it cannot hit an unrelated incident id.
+        $o = DB::table('activity_log')->find($orphan);
+        $this->assertSame(Maintenance::class, $o->subject_type);
+        $this->assertSame('00000000-0000-0000-0000-00000000dead', $o->subject_id);
 
         $incident = DB::table('incidents')->first();
         $this->assertSame('More RAM', $incident->title);

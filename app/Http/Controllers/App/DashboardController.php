@@ -37,7 +37,7 @@ class DashboardController extends Controller
         }
 
         if ($user->can('maintenances.view')) {
-            $props['openMaintenances'] = $this->openMaintenances();
+            $props['openMaintenances'] = $this->openMaintenances($user->can('assets.view'));
         }
 
         return Inertia::render('dashboard', $props);
@@ -84,7 +84,7 @@ class DashboardController extends Controller
     }
 
     /** @return array<int, array<string, mixed>> */
-    private function openMaintenances(): array
+    private function openMaintenances(bool $withAssetLink): array
     {
         return Maintenance::query()->whereNull('completion_date')->with('asset.model')->orderByDesc('start_date')->limit(10)->get()
             ->map(fn (Maintenance $m) => [
@@ -95,7 +95,7 @@ class DashboardController extends Controller
                 'serial' => $m->asset?->serial,
                 'start_date' => $m->start_date->format('d.m.Y'),
                 'days_open' => $m->durationDays(),
-                'asset_url' => "/app/assets/{$m->asset_id}",
+                'asset_url' => $withAssetLink ? "/app/assets/{$m->asset_id}" : null,
             ])->all();
     }
 
