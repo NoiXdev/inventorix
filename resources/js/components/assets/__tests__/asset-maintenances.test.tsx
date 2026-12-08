@@ -32,11 +32,17 @@ describe('AssetMaintenances', () => {
         expect(screen.getByText('Repair')).toBeInTheDocument();
         expect(screen.getByText('Screen swap')).toBeInTheDocument();
         expect(screen.getByText('Acme Service')).toBeInTheDocument();
-        expect(screen.getByText('2025-01-10')).toBeInTheDocument();
-        expect(screen.getByText('4')).toBeInTheDocument();
+        expect(screen.getByText('Start: 2025-01-10')).toBeInTheDocument();
+        expect(screen.getByText('Days: 4')).toBeInTheDocument();
         expect(screen.getByText('Warranty')).toBeInTheDocument();
-        expect(screen.getAllByText('149.90').length).toBeGreaterThan(0);
+        expect(screen.getByText('Cost: 149.90')).toBeInTheDocument();
         expect(screen.getByText('Total cost: 149.90')).toBeInTheDocument();
+    });
+
+    it('labels the completion date and formats the total like the overview', () => {
+        renderIt([done], '1234.5');
+        expect(screen.getByText('Completed: 2025-01-14')).toBeInTheDocument();
+        expect(screen.getByText(`Total cost: ${new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(1234.5)}`)).toBeInTheDocument();
     });
 
     it('hides actions without permissions', () => {

@@ -96,7 +96,7 @@ class MaintenanceHistoryReport extends AbstractReport
         $s = 'evaluation.reports.maintenance_history.status';
 
         return [
-            ReportColumn::make('asset', __("{$t}.asset"), fn (Maintenance $m): ?string => $m->asset?->model?->name ?? $m->asset?->serial),
+            ReportColumn::make('asset', __("{$t}.asset"), fn (Maintenance $m): ?string => $m->asset?->name ?? $m->asset?->model?->name ?? $m->asset?->serial),
             ReportColumn::make('owner', __("{$t}.owner"), fn (Maintenance $m): ?string => $m->asset?->assigneeName()),
             ReportColumn::make('title', __("{$t}.title"), fn (Maintenance $m): ?string => $m->title),
             ReportColumn::make('type', __("{$t}.type"), fn (Maintenance $m): string => $m->type->label()),

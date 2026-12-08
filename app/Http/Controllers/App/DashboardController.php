@@ -95,7 +95,7 @@ class DashboardController extends Controller
                 'serial' => $m->asset?->serial,
                 'start_date' => $m->start_date->format('d.m.Y'),
                 'days_open' => $m->durationDays(),
-                'asset_url' => $withAssetLink ? "/app/assets/{$m->asset_id}" : null,
+                'asset_url' => $withAssetLink && ! $m->asset?->trashed() ? "/app/assets/{$m->asset_id}" : null,
             ])->all();
     }
 

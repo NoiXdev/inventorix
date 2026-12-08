@@ -17,6 +17,8 @@ class TableQuery
 
     private ?string $defaultSort = null;
 
+    private ?string $tieBreaker = null;
+
     private function __construct(
         private readonly Builder $query,
         private readonly Request $request,
@@ -55,6 +57,14 @@ class TableQuery
     public function defaultSort(string $sort): self
     {
         $this->defaultSort = $sort;
+
+        return $this;
+    }
+
+    /** Final ORDER BY column so rows with equal sort values page deterministically. */
+    public function tieBreakBy(string $column): self
+    {
+        $this->tieBreaker = $column;
 
         return $this;
     }
@@ -109,8 +119,12 @@ class TableQuery
             if ($sort !== '' && in_array($column, $this->sortable, true)) {
                 $this->query->orderBy($column, str_starts_with($sort, '-') ? 'desc' : 'asc');
 
-                return;
+                break;
             }
+        }
+
+        if ($this->tieBreaker !== null) {
+            $this->query->orderBy($this->tieBreaker);
         }
     }
 

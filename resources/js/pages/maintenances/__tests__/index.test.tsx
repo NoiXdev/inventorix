@@ -40,6 +40,11 @@ describe('Maintenances overview', () => {
         expect(screen.getAllByText('Acme Service').length).toBeGreaterThan(0);
     });
 
+    it('formats the total cost with the shared money formatter', () => {
+        renderIt({ totalCost: '1234.5' });
+        expect(screen.getByText(`Total cost: ${new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(1234.5)}`)).toBeInTheDocument();
+    });
+
     it('links the asset only when asset_url is set', () => {
         renderIt();
         expect(screen.getByRole('link', { name: /Laptop/ })).toHaveAttribute('href', '/app/assets/a1');

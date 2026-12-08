@@ -12,6 +12,7 @@ import { visitTable } from '@/components/data-table/use-table-query';
 import type { PaginationMeta } from '@/components/data-table/types';
 import { MaintenanceDialog } from '@/components/maintenances/maintenance-dialog';
 import { MaintenanceRowActions } from '@/components/maintenances/maintenance-row-actions';
+import { formatMoney } from '@/components/maintenances/format-money';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
 
 interface Props {
@@ -27,7 +28,6 @@ interface Props {
 }
 
 const dash = <span className="text-muted-foreground">—</span>;
-const money = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const SORTABLE = ['title', 'type', 'start_date', 'completion_date', 'cost', 'asset_name', 'supplier_name'];
 
 const STATUS_OPTIONS: Option[] = [{ value: 'open', label: 'Open' }, { value: 'completed', label: 'Completed' }];
@@ -64,7 +64,7 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
         { id: 'completion_date', header: 'Completion', cell: ({ row }) => row.original.completion_date ?? dash },
         { id: 'days', header: 'Days', cell: ({ row }) => row.original.days },
         { id: 'warranty', header: 'Warranty', cell: ({ row }) => row.original.is_warranty ? 'Yes' : 'No' },
-        { id: 'cost', header: 'Cost', cell: ({ row }) => row.original.cost === null ? dash : money.format(Number(row.original.cost)) },
+        { id: 'cost', header: 'Cost', cell: ({ row }) => row.original.cost === null ? dash : formatMoney(row.original.cost) },
         {
             id: 'status', header: 'Status',
             cell: ({ row }) => <Badge variant={row.original.status === 'open' ? 'default' : 'outline'}>{row.original.status === 'open' ? 'Open' : 'Completed'}</Badge>,
@@ -97,7 +97,7 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
                         </div>
                     ))}
                 </div>
-                <div className="text-sm font-medium">Total cost: {totalCost}</div>
+                <div className="text-sm font-medium">Total cost: {formatMoney(totalCost)}</div>
             </div>
             <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances"
                 sortable={SORTABLE} filters={filters} getRowId={(r) => r.id} />

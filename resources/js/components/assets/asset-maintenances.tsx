@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/hooks/use-can';
 import { MaintenanceRowActions } from '@/components/maintenances/maintenance-row-actions';
 import { MaintenanceDialog } from '@/components/maintenances/maintenance-dialog';
+import { formatMoney } from '@/components/maintenances/format-money';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
 
 interface Props {
@@ -25,7 +26,7 @@ export function AssetMaintenances({ assetId, maintenances, totalCost, typeOption
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <div className="text-sm font-medium">Total cost: {totalCost}</div>
+                <div className="text-sm font-medium">Total cost: {formatMoney(totalCost)}</div>
                 {can('maintenances.create') && <Button onClick={openCreate}>Add maintenance</Button>}
             </div>
 
@@ -43,10 +44,10 @@ export function AssetMaintenances({ assetId, maintenances, totalCost, typeOption
                                 </div>
                                 <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                                     {m.supplier_name && <span>{m.supplier_name}</span>}
-                                    <span>{m.start_date}</span>
-                                    {m.completion_date && <span>{m.completion_date}</span>}
-                                    <span title="Days">{m.days}</span>
-                                    {m.cost !== null && <span>{m.cost}</span>}
+                                    <span>Start: {m.start_date}</span>
+                                    {m.completion_date && <span>Completed: {m.completion_date}</span>}
+                                    <span>Days: {m.days}</span>
+                                    {m.cost !== null && <span>Cost: {formatMoney(m.cost)}</span>}
                                 </div>
                                 {m.notes && <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">{m.notes}</div>}
                             </div>

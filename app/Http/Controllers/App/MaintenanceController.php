@@ -42,12 +42,19 @@ class MaintenanceController extends Controller
             (clone $filtered)
                 ->with(['asset.model', 'supplier'])
                 ->select('maintenances.*')
-                ->selectSub(Asset::withTrashed()->select('name')->whereColumn('assets.id', 'maintenances.asset_id'), 'asset_name')
+                ->selectSub(
+                    // Same fallback order as Maintenance::toRow: name, model name, serial.
+                    Asset::withTrashed()
+                        ->selectRaw('COALESCE(assets.name, (select asset_models.name from asset_models where asset_models.id = assets.model_id and asset_models.deleted_at is null), assets.serial)')
+                        ->whereColumn('assets.id', 'maintenances.asset_id'),
+                    'asset_name',
+                )
                 ->selectSub(Supplier::withTrashed()->select('name')->whereColumn('suppliers.id', 'maintenances.supplier_id'), 'supplier_name'),
             $request,
         )
             ->sortable(['title', 'type', 'start_date', 'completion_date', 'cost', 'asset_name', 'supplier_name'])
             ->defaultSort('-start_date')
+            ->tieBreakBy('maintenances.id')
             ->paginate();
 
         $withAssetLink = $user->can('assets.view');

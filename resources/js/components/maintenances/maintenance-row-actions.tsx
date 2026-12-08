@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { Pencil, Trash2, CheckCircle2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/hooks/use-can';
@@ -13,9 +14,17 @@ interface Props {
 export function MaintenanceRowActions({ row, onEdit }: Props) {
     const can = useCan();
     const act = (action: 'complete' | 'reopen') =>
-        router.post(`/app/maintenances/${row.id}/${action}`, {}, { preserveScroll: true });
+        router.post(`/app/maintenances/${row.id}/${action}`, {}, {
+            preserveScroll: true,
+            onError: (errors) => toast.error(errors.completion_date ?? `Could not ${action === 'complete' ? 'complete' : 'reopen'} the maintenance.`),
+        });
     const remove = () => {
-        if (confirm('Delete this maintenance?')) router.delete(`/app/maintenances/${row.id}`, { preserveScroll: true });
+        if (confirm('Delete this maintenance?')) {
+            router.delete(`/app/maintenances/${row.id}`, {
+                preserveScroll: true,
+                onError: () => toast.error('Could not delete the maintenance.'),
+            });
+        }
     };
 
     return (

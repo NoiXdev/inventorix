@@ -68,7 +68,8 @@ class Maintenance extends Model
             'asset_id' => $this->asset_id,
             'asset_name' => $this->asset?->name ?? $this->asset?->model?->name ?? $this->asset?->serial,
             'asset_tag' => $this->asset?->asset_tag,
-            'asset_url' => $withAssetLink ? "/app/assets/{$this->asset_id}" : null,
+            // A trashed asset has no page (404), so the row stays listed without a link.
+            'asset_url' => $withAssetLink && ! $this->asset?->trashed() ? "/app/assets/{$this->asset_id}" : null,
             'type' => $this->type->value,
             'type_label' => $this->type->label(),
             'title' => $this->title,

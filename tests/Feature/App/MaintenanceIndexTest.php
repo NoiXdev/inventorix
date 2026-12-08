@@ -3,6 +3,7 @@
 namespace Tests\Feature\App;
 
 use App\Models\Asset;
+use App\Models\AssetModel;
 use App\Models\Maintenance;
 use App\Models\Supplier;
 use App\Models\User;
@@ -94,6 +95,47 @@ class MaintenanceIndexTest extends TestCase
                 ->missing('maintenanceTypeOptions')->missing('supplierOptions'));
         $this->actingAs($this->viewer(['assets.view' => 1]))->get('/app/maintenances')
             ->assertInertia(fn (Assert $p) => $p->where('maintenances.data.0.asset_url', "/app/assets/{$m->asset_id}"));
+    }
+
+    public function test_trashed_asset_has_no_link_but_row_stays_listed(): void
+    {
+        $asset = Asset::factory()->create();
+        Maintenance::factory()->create(['title' => 'Orphan', 'asset_id' => $asset->id]);
+        $asset->delete();
+
+        $this->actingAs($this->viewer(['assets.view' => 1]))->get('/app/maintenances')
+            ->assertInertia(fn (Assert $p) => $p->has('maintenances.data', 1)
+                ->where('maintenances.data.0.title', 'Orphan')->where('maintenances.data.0.asset_url', null));
+    }
+
+    public function test_equal_sort_values_page_without_duplicates_or_gaps(): void
+    {
+        $ids = Maintenance::factory()->count(20)->create(['start_date' => '2026-05-01'])->pluck('id')->all();
+
+        foreach (['', 'sort=start_date', 'sort=-start_date'] as $sort) {
+            $seen = [];
+            foreach ([1, 2] as $page) {
+                $this->actingAs($this->viewer())->get("/app/maintenances?perPage=10&page={$page}&{$sort}")
+                    ->assertInertia(function (Assert $p) use (&$seen) {
+                        $seen = [...$seen, ...collect($p->toArray()['props']['maintenances']['data'])->pluck('id')->all()];
+                    });
+            }
+            $this->assertCount(20, array_unique($seen), "duplicates or gaps for [{$sort}]");
+            $this->assertEqualsCanonicalizing($ids, $seen);
+        }
+    }
+
+    public function test_asset_name_sort_follows_the_displayed_name(): void
+    {
+        $named = Asset::factory()->create(['name' => 'Bravo']);
+        $viaModel = Asset::factory()->create(['name' => null, 'model_id' => AssetModel::factory()->create(['name' => 'Alpha Model'])->id]);
+        $viaSerial = Asset::factory()->create(['name' => null, 'serial' => 'Charlie-1', 'model_id' => null]);
+        foreach ([['named', $named], ['model', $viaModel], ['serial', $viaSerial]] as [$title, $asset]) {
+            Maintenance::factory()->create(['title' => $title, 'asset_id' => $asset->id]);
+        }
+
+        $this->assertSame(['model', 'named', 'serial'], $this->titles(['sort' => 'asset_name']));
+        $this->assertSame(['serial', 'named', 'model'], $this->titles(['sort' => '-asset_name']));
     }
 
     public function test_form_options_need_create_or_edit(): void
