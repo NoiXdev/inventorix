@@ -44,7 +44,7 @@ class AssetTableQuery
 
         return TableQuery::for($query, $request)
             ->searchable(['assets.name', 'assets.asset_tag', 'assets.serial', 'categories.name', 'manufacturers.name', 'asset_models.name', 'users.name', 'assigned_locations.name', ...$custom])
-            ->sortable(['assets.name', 'assets.asset_tag', 'status_name', 'category_name', 'manufacturer_name', 'model_name', 'assignee_name', 'assets.serial', 'assets.purchase_cost', 'incidents_count', ...$custom])
+            ->sortable(['assets.name', 'assets.asset_tag', 'status_name', 'category_name', 'manufacturer_name', 'model_name', 'assignee_name', 'assets.serial', 'assets.purchase_cost', 'maintenances_count', ...$custom])
             ->filterable([
                 'status_id' => 'assets.status_id',
                 'category_id' => 'asset_models.category_id',

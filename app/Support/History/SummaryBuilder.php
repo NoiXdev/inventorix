@@ -4,8 +4,8 @@ namespace App\Support\History;
 
 use App\Enums\HandoverType;
 use App\Models\Asset;
-use App\Models\Incident;
 use App\Models\Location;
+use App\Models\Maintenance;
 use App\Models\StatusLabel;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -17,10 +17,11 @@ class SummaryBuilder
     {
         $body = $this->bodyFor($activity);
 
-        if ($activity->subject_type === Incident::class) {
-            $prefix = Incident::find($activity->subject_id) === null
-                ? trans('history.summary.incident_removed')
-                : trans('history.summary.incident_prefix', ['id' => $activity->subject_id]);
+        if ($activity->subject_type === Maintenance::class) {
+            $maintenance = Maintenance::find($activity->subject_id);
+            $prefix = $maintenance === null
+                ? trans('history.summary.maintenance_removed')
+                : trans('history.summary.maintenance_prefix', ['title' => $maintenance->title]);
 
             return $prefix.$body;
         }

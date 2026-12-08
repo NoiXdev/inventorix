@@ -15,9 +15,9 @@ use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\ComponentAsset;
 use App\Models\CustomField;
-use App\Models\Incident;
 use App\Models\LicenseSeat;
 use App\Models\Location;
+use App\Models\Maintenance;
 use App\Models\Manufacturer;
 use App\Models\StatusLabel;
 use App\Models\Supplier;
@@ -48,7 +48,7 @@ class AssetController extends Controller
         // AssetTableQuery so the export controller can reuse the exact same
         // filtered/searched/sorted query. select() must run BEFORE
         // withCount(): Eloquent's select() overwrites the entire column list,
-        // so calling it after withCount() would wipe out the incidents_count
+        // so calling it after withCount() would wipe out the maintenances_count
         // subselect that withCount() adds via addSelect().
         $listed = AssetCustomFields::listed();
 
@@ -66,11 +66,11 @@ class AssetController extends Controller
                 ...$listed->map(fn (CustomField $f) => 'assets.'.$f->db_column),
             )
             ->selectRaw(AssetTableQuery::assigneeNameSql().' as assignee_name')
-            ->withCount('incidents');
+            ->withCount('maintenances');
 
         $assets = AssetTableQuery::configure($query, $request)->paginate();
 
-        $seesIncidents = $request->user()->can('incidents.view');
+        $seesMaintenances = $request->user()->can('maintenances.view');
 
         $assets->getCollection()->transform(fn ($a) => [
             'id' => $a->id,
@@ -89,8 +89,8 @@ class AssetController extends Controller
             'purchase_cost' => $a->purchase_cost,
             'archived' => (bool) $a->archived,
             'created_at' => optional($a->created_at)->format('d.m.Y'),
-            // The incident count is only exposed with incidents.view.
-            ...($seesIncidents ? ['incidents_count' => $a->incidents_count] : []),
+            // The maintenance count is only exposed with maintenances.view.
+            ...($seesMaintenances ? ['maintenances_count' => $a->maintenances_count] : []),
             'custom' => $listed->mapWithKeys(fn (CustomField $f) => [$f->db_column => $a->getAttribute($f->db_column)])->all(),
         ]);
 
@@ -159,11 +159,12 @@ class AssetController extends Controller
 
     public function show(Request $request, Asset $asset, CheckoutService $checkouts, AuditService $audits): Response
     {
-        $asset->load('model.manufacturer', 'model.category', 'assignee', 'location', 'rtdLocation', 'supplier', 'status', 'tags', 'attachments.uploadedBy', 'incidents')
-            ->loadCount('incidents');
+        $user = $request->user();
+        $asset->load('model.manufacturer', 'model.category', 'assignee', 'location', 'rtdLocation', 'supplier', 'status', 'tags', 'attachments.uploadedBy')
+            ->loadCount('maintenances');
 
         $props = [
-            'asset' => $this->detail($asset, $request->user()->can('incidents.view')),
+            'asset' => $this->detail($asset, $request->user()->can('maintenances.view')),
             'history' => AssetHistory::for($asset),
             'licenses' => $request->user()->can('licenses.view') ? LicenseSeat::heldBy($asset) : null,
             'accessories' => $request->user()->can('accessories.view') ? AccessoryCheckout::heldBy($asset) : null,
@@ -203,17 +204,15 @@ class AssetController extends Controller
             ),
         ];
 
-        // Incidents are a section of their own; only shown with incidents.view.
-        if ($request->user()->can('incidents.view')) {
-            $props['incidents'] = $asset->incidents->map(fn (Incident $i) => [
-                'id' => $i->id,
-                'title' => $i->title,
-                'notes' => $i->notes,
-                'open_date' => optional($i->open_date)->format('Y-m-d'),
-                'closed_date' => optional($i->closed_date)->format('Y-m-d'),
-                'status' => $i->closed_date ? 'closed' : 'open',
-                'created_at' => optional($i->created_at)->toDateTimeString(),
-            ])->all();
+        // Maintenances are a section of their own; only shown with maintenances.view.
+        if ($user->can('maintenances.view')) {
+            $maintenances = $asset->maintenances()->with(['asset', 'supplier'])->get();
+            $props['maintenances'] = $maintenances->map(fn (Maintenance $m) => $m->toRow($user->can('assets.view')))->all();
+            $props['maintenanceTotalCost'] = number_format((float) $maintenances->sum('cost'), 2, '.', '');
+        }
+
+        if ($user->can('maintenances.create') || $user->can('maintenances.edit')) {
+            $props += MaintenanceController::formOptions();
         }
 
         return Inertia::render('assets/show', $props);
@@ -385,7 +384,7 @@ class AssetController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function detail(Asset $asset, bool $withIncidentsCount = true): array
+    private function detail(Asset $asset, bool $withMaintenancesCount = true): array
     {
         return [
             'id' => $asset->id,
@@ -432,7 +431,7 @@ class AssetController extends Controller
             'checkin_counter' => $asset->checkin_counter,
             'requests_counter' => $asset->requests_counter,
             'tags' => $asset->tags->pluck('name')->all(),
-            ...($withIncidentsCount ? ['incidentsCount' => $asset->incidents_count] : []),
+            ...($withMaintenancesCount ? ['maintenancesCount' => $asset->maintenances_count] : []),
             'created_at' => optional($asset->created_at)->toDateTimeString(),
             'updated_at' => optional($asset->updated_at)->toDateTimeString(),
         ];

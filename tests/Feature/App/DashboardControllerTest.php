@@ -4,7 +4,7 @@ namespace Tests\Feature\App;
 
 use App\Models\Asset;
 use App\Models\Attachment;
-use App\Models\Incident;
+use App\Models\Maintenance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -50,15 +50,15 @@ class DashboardControllerTest extends TestCase
                 ->etc());
     }
 
-    public function test_open_incidents_excludes_closed_and_caps(): void
+    public function test_open_maintenances_excludes_completed_and_caps(): void
     {
         $asset = Asset::factory()->create();
-        Incident::factory()->count(12)->create(['asset_id' => $asset->id, 'closed_date' => null]);
-        Incident::factory()->create(['asset_id' => $asset->id, 'closed_date' => now()]);
+        Maintenance::factory()->count(12)->create(['asset_id' => $asset->id, 'completion_date' => null]);
+        Maintenance::factory()->create(['asset_id' => $asset->id, 'completion_date' => now()]);
 
         $this->actingAs($this->actor())->get('/app')
-            ->assertInertia(fn (Assert $p) => $p->has('openIncidents', 10)
-                ->has('openIncidents.0', fn (Assert $r) => $r->has('id')->has('title')->has('asset_url')->has('days_open')->etc())
+            ->assertInertia(fn (Assert $p) => $p->has('openMaintenances', 10)
+                ->has('openMaintenances.0', fn (Assert $r) => $r->has('id')->has('title')->has('asset_url')->has('days_open')->has('type_label')->has('start_date')->etc())
                 ->etc());
     }
 

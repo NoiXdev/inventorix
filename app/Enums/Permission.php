@@ -21,10 +21,10 @@ enum Permission: string
     case ASSETS_CHECKIN = 'assets.checkin';
     case ASSETS_AUDIT = 'assets.audit';
     case ASSETS_FILES = 'assets.files';
-    case INCIDENTS_VIEW = 'incidents.view';
-    case INCIDENTS_CREATE = 'incidents.create';
-    case INCIDENTS_EDIT = 'incidents.edit';
-    case INCIDENTS_DELETE = 'incidents.delete';
+    case MAINTENANCES_VIEW = 'maintenances.view';
+    case MAINTENANCES_CREATE = 'maintenances.create';
+    case MAINTENANCES_EDIT = 'maintenances.edit';
+    case MAINTENANCES_DELETE = 'maintenances.delete';
     case HANDOVERS_VIEW = 'handovers.view';
     case HANDOVERS_CREATE = 'handovers.create';
     case LICENSES_VIEW = 'licenses.view';
@@ -142,7 +142,7 @@ enum Permission: string
         return [
             'global' => 'Global',
             'assets' => 'Assets',
-            'incidents' => 'Incidents',
+            'maintenances' => 'Maintenances',
             'handovers' => 'Handovers',
             'licenses' => 'Licenses',
             'accessories' => 'Accessories',

@@ -8,8 +8,8 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Category;
 use App\Models\Handover;
-use App\Models\Incident;
 use App\Models\Location;
+use App\Models\Maintenance;
 use App\Models\Manufacturer;
 use App\Models\StatusLabel;
 use App\Models\User;
@@ -29,7 +29,7 @@ class AssetControllerTest extends TestCase
         return User::factory()->superuser()->create(['login_enabled' => true]);
     }
 
-    public function test_index_lists_assets_with_relation_columns_and_incident_count(): void
+    public function test_index_lists_assets_with_relation_columns_and_maintenance_count(): void
     {
         $mfr = Manufacturer::factory()->create(['name' => 'Acme']);
         $type = Category::factory()->create(['name' => 'Laptop']);
@@ -38,7 +38,7 @@ class AssetControllerTest extends TestCase
         $asset = Asset::factory()->create([
             'model_id' => $model->id, 'assignee_type' => User::class, 'assignee_id' => $owner->id,
         ]);
-        Incident::factory()->count(2)->create(['asset_id' => $asset->id]);
+        Maintenance::factory()->count(2)->create(['asset_id' => $asset->id]);
 
         $this->actingAs($this->actor())->get('/app/assets')
             ->assertOk()
@@ -49,7 +49,7 @@ class AssetControllerTest extends TestCase
                     ->where('manufacturer_name', 'Acme')
                     ->where('model_name', 'X1')
                     ->where('assignee_name', 'Ada Lovelace')
-                    ->where('incidents_count', 2)
+                    ->where('maintenances_count', 2)
                     ->etc())
                 ->has('statusOptions')->has('categoryOptions')->has('manufacturerOptions'));
     }
@@ -94,15 +94,15 @@ class AssetControllerTest extends TestCase
             ->assertInertia(fn (Assert $p) => $p->where('assets.data.0.manufacturer_name', 'Alpha'));
     }
 
-    public function test_index_sorts_by_incidents_count(): void
+    public function test_index_sorts_by_maintenances_count(): void
     {
         $assetA = Asset::factory()->create();
         $assetB = Asset::factory()->create();
-        Incident::factory()->count(1)->create(['asset_id' => $assetA->id]);
-        Incident::factory()->count(3)->create(['asset_id' => $assetB->id]);
+        Maintenance::factory()->count(1)->create(['asset_id' => $assetA->id]);
+        Maintenance::factory()->count(3)->create(['asset_id' => $assetB->id]);
 
-        $this->actingAs($this->actor())->get('/app/assets?sort=-incidents_count')
-            ->assertInertia(fn (Assert $p) => $p->where('assets.data.0.incidents_count', 3));
+        $this->actingAs($this->actor())->get('/app/assets?sort=-maintenances_count')
+            ->assertInertia(fn (Assert $p) => $p->where('assets.data.0.maintenances_count', 3));
     }
 
     public function test_store_creates_asset_and_syncs_tags(): void
@@ -221,17 +221,20 @@ class AssetControllerTest extends TestCase
                 ->etc());
     }
 
-    public function test_show_returns_incidents_prop(): void
+    public function test_show_returns_maintenances_prop(): void
     {
         $asset = Asset::factory()->create();
-        Incident::factory()->create(['asset_id' => $asset->id, 'title' => 'Boom', 'closed_date' => null]);
+        Maintenance::factory()->create(['asset_id' => $asset->id, 'title' => 'Boom', 'completion_date' => null]);
 
         $this->actingAs(User::factory()->superuser()->create(['login_enabled' => true]))
             ->get("/app/assets/{$asset->id}")
             ->assertInertia(fn (Assert $p) => $p
                 ->component('assets/show')
-                ->has('incidents', 1, fn ($i) => $i
-                    ->where('title', 'Boom')->where('status', 'open')->has('open_date')->etc())
+                ->has('maintenances', 1, fn ($i) => $i
+                    ->where('title', 'Boom')->where('status', 'open')->has('start_date')->has('type_label')->etc())
+                ->where('maintenanceTotalCost', '0.00')
+                ->has('maintenanceTypeOptions', 8)
+                ->has('supplierOptions')
                 ->etc());
     }
 

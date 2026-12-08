@@ -208,10 +208,10 @@ class Asset extends Model
         return $this->belongsTo(Location::class, 'location_id')->withTrashed();
     }
 
-    public function incidents(): HasMany
+    public function maintenances(): HasMany
     {
-        return $this->hasMany(Incident::class, 'asset_id')
-            ->orderBy('open_date', 'asc');
+        return $this->hasMany(Maintenance::class, 'asset_id')
+            ->orderBy('start_date', 'desc');
     }
 
     public function handovers(): BelongsToMany

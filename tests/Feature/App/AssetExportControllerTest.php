@@ -6,7 +6,7 @@ use App\Enums\SystemStatus;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Category;
-use App\Models\Incident;
+use App\Models\Maintenance;
 use App\Models\Manufacturer;
 use App\Models\StatusLabel;
 use App\Models\Supplier;
@@ -69,14 +69,14 @@ class AssetExportControllerTest extends TestCase
         $this->get('/app/assets/export')->assertRedirect();
     }
 
-    public function test_export_can_sort_by_incidents_count(): void
+    public function test_export_can_sort_by_maintenances_count(): void
     {
         $assetA = Asset::factory()->create();
         $assetB = Asset::factory()->create();
-        Incident::factory()->count(1)->create(['asset_id' => $assetA->id]);
-        Incident::factory()->count(3)->create(['asset_id' => $assetB->id]);
+        Maintenance::factory()->count(1)->create(['asset_id' => $assetA->id]);
+        Maintenance::factory()->count(3)->create(['asset_id' => $assetB->id]);
 
-        $res = $this->actingAs($this->actor())->get('/app/assets/export?sort=-incidents_count');
+        $res = $this->actingAs($this->actor())->get('/app/assets/export?sort=-maintenances_count');
 
         $res->assertOk();
         $res->assertHeader('content-type', 'text/csv; charset=UTF-8');

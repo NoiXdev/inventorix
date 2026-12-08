@@ -23,7 +23,7 @@ class AssetExportController extends Controller
                 // The users join only matches user assignees: the CSV carries users only.
                 'users.name as assigned_user_name',
             )
-            ->withCount('incidents');
+            ->withCount('maintenances');
 
         $assets = AssetTableQuery::configure($query, $request)->get();
 

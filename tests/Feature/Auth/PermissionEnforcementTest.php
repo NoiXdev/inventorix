@@ -14,9 +14,9 @@ use App\Models\CustomField;
 use App\Models\CustomFieldset;
 use App\Models\Depreciation;
 use App\Models\Handover;
-use App\Models\Incident;
 use App\Models\License;
 use App\Models\Location;
+use App\Models\Maintenance;
 use App\Models\Manufacturer;
 use App\Models\StatusLabel;
 use App\Models\Supplier;
@@ -40,11 +40,7 @@ class PermissionEnforcementTest extends TestCase
     public static function routes(): array
     {
         $asset = fn () => Asset::factory()->create();
-        $incident = function (): string {
-            $i = Incident::factory()->create();
-
-            return "/app/assets/{$i->asset_id}/incidents/{$i->id}";
-        };
+        $maintenance = fn (): string => '/app/maintenances/'.Maintenance::factory()->create()->id;
 
         return [
             // Resource rows: one action each for the simple sections.
@@ -105,11 +101,11 @@ class PermissionEnforcementTest extends TestCase
 
                 return "/app/assets/{$a->attachable_id}/attachments/{$a->id}";
             }, ['assets.files']],
-            'assets.incidents.store' => ['post', fn () => '/app/assets/'.$asset()->id.'/incidents', ['incidents.create']],
-            'assets.incidents.update' => ['put', $incident, ['incidents.edit']],
-            'assets.incidents.close' => ['post', fn () => $incident().'/close', ['incidents.edit']],
-            'assets.incidents.reopen' => ['post', fn () => $incident().'/reopen', ['incidents.edit']],
-            'assets.incidents.destroy' => ['delete', $incident, ['incidents.delete']],
+            'maintenances.store' => ['post', fn () => '/app/maintenances', ['maintenances.create']],
+            'maintenances.update' => ['put', $maintenance, ['maintenances.edit']],
+            'maintenances.complete' => ['post', fn () => $maintenance().'/complete', ['maintenances.edit']],
+            'maintenances.reopen' => ['post', fn () => $maintenance().'/reopen', ['maintenances.edit']],
+            'maintenances.destroy' => ['delete', $maintenance, ['maintenances.delete']],
             'assets.export' => ['get', fn () => '/app/assets/export', ['assets.view']],
             'scan.resolve' => ['get', fn () => '/app/scan/resolve?code=nothing', ['assets.view']],
             'attachments.open' => ['get', fn () => '/attachments/'.Attachment::factory()->create()->id.'/open', ['assets.view']],
@@ -219,7 +215,7 @@ class PermissionEnforcementTest extends TestCase
                 ->missing('warranty')
                 ->missing('latestDocuments')
                 ->missing('warrantyExpiring')
-                ->missing('openIncidents'));
+                ->missing('openMaintenances'));
 
         $viewer = User::factory()->withPermissions(['assets.view' => 1])->create(['login_enabled' => true]);
         $this->actingAs($viewer)->get('/app')
@@ -228,42 +224,42 @@ class PermissionEnforcementTest extends TestCase
                 ->has('stats')
                 ->has('warranty')
                 ->has('latestDocuments')
-                ->missing('openIncidents')
+                ->missing('openMaintenances')
                 ->etc());
     }
 
-    public function test_asset_show_includes_incidents_only_with_incidents_view(): void
+    public function test_asset_show_includes_maintenances_only_with_maintenances_view(): void
     {
-        $asset = Incident::factory()->create()->asset;
+        $asset = Maintenance::factory()->create()->asset;
 
         $viewer = User::factory()->withPermissions(['assets.view' => 1])->create(['login_enabled' => true]);
         $this->actingAs($viewer)->get("/app/assets/{$asset->id}")
             ->assertOk()
-            ->assertInertia(fn (Assert $p) => $p->missing('incidents')->etc());
+            ->assertInertia(fn (Assert $p) => $p->missing('maintenances')->etc());
 
-        $both = User::factory()->withPermissions(['assets.view' => 1, 'incidents.view' => 1])->create(['login_enabled' => true]);
+        $both = User::factory()->withPermissions(['assets.view' => 1, 'maintenances.view' => 1])->create(['login_enabled' => true]);
         $this->actingAs($both)->get("/app/assets/{$asset->id}")
             ->assertOk()
-            ->assertInertia(fn (Assert $p) => $p->has('incidents', 1)->etc());
+            ->assertInertia(fn (Assert $p) => $p->has('maintenances', 1)->etc());
     }
 
-    public function test_incident_counts_are_hidden_without_incidents_view(): void
+    public function test_maintenance_counts_are_hidden_without_maintenances_view(): void
     {
-        $asset = Incident::factory()->create()->asset;
+        $asset = Maintenance::factory()->create()->asset;
 
         $viewer = User::factory()->withPermissions(['assets.view' => 1])->create(['login_enabled' => true]);
         $this->actingAs($viewer)->get('/app/assets')
             ->assertOk()
-            ->assertInertia(fn (Assert $p) => $p->has('assets.data.0', fn (Assert $r) => $r->missing('incidents_count')->etc())->etc());
+            ->assertInertia(fn (Assert $p) => $p->has('assets.data.0', fn (Assert $r) => $r->missing('maintenances_count')->etc())->etc());
         $this->actingAs($viewer)->get("/app/assets/{$asset->id}")
             ->assertOk()
-            ->assertInertia(fn (Assert $p) => $p->has('asset', fn (Assert $a) => $a->missing('incidentsCount')->etc())->etc());
+            ->assertInertia(fn (Assert $p) => $p->has('asset', fn (Assert $a) => $a->missing('maintenancesCount')->etc())->etc());
 
-        $both = User::factory()->withPermissions(['assets.view' => 1, 'incidents.view' => 1])->create(['login_enabled' => true]);
+        $both = User::factory()->withPermissions(['assets.view' => 1, 'maintenances.view' => 1])->create(['login_enabled' => true]);
         $this->actingAs($both)->get('/app/assets')
-            ->assertInertia(fn (Assert $p) => $p->where('assets.data.0.incidents_count', 1)->etc());
+            ->assertInertia(fn (Assert $p) => $p->where('assets.data.0.maintenances_count', 1)->etc());
         $this->actingAs($both)->get("/app/assets/{$asset->id}")
-            ->assertInertia(fn (Assert $p) => $p->where('asset.incidentsCount', 1)->etc());
+            ->assertInertia(fn (Assert $p) => $p->where('asset.maintenancesCount', 1)->etc());
     }
 
     public function test_forbidden_inertia_requests_render_the_forbidden_page(): void

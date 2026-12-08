@@ -29,8 +29,8 @@ return [
         'fields_changed' => ':count Feld(er) geändert',
         'set' => ':attr gesetzt auf :value',
         'cleared' => ':attr geleert',
-        'incident_prefix' => 'Vorfall #:id: ',
-        'incident_removed' => 'Vorfall (gelöscht): ',
+        'maintenance_prefix' => 'Wartung „:title“: ',
+        'maintenance_removed' => 'Wartung (gelöscht): ',
     ],
 
     'causer' => [

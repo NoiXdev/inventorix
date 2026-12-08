@@ -2,38 +2,38 @@
 
 namespace Tests\Feature\ActivityLog;
 
-use App\Models\Incident;
+use App\Models\Maintenance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
-class IncidentActivityLogTest extends TestCase
+class MaintenanceActivityLogTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_creating_an_incident_logs_a_created_activity(): void
+    public function test_creating_a_maintenance_logs_a_created_activity(): void
     {
-        $incident = Incident::factory()->create();
+        $maintenance = Maintenance::factory()->create();
 
         $activity = Activity::query()
-            ->where('subject_type', Incident::class)
-            ->where('subject_id', (string) $incident->id)
+            ->where('subject_type', Maintenance::class)
+            ->where('subject_id', (string) $maintenance->id)
             ->where('description', 'created')
             ->first();
 
         $this->assertNotNull($activity, 'expected a created activity row');
-        $this->assertSame('incident', $activity->log_name);
+        $this->assertSame('maintenance', $activity->log_name);
     }
 
     public function test_updating_logged_fields_writes_an_updated_activity_with_dirty_only(): void
     {
-        $incident = Incident::factory()->create(['title' => 'Old']);
+        $maintenance = Maintenance::factory()->create(['title' => 'Old']);
 
-        $incident->update(['title' => 'New', 'notes' => 'fresh']);
+        $maintenance->update(['title' => 'New', 'notes' => 'fresh']);
 
         $activity = Activity::query()
-            ->where('subject_id', (string) $incident->id)
+            ->where('subject_id', (string) $maintenance->id)
             ->where('description', 'updated')
             ->latest('id')->first();
 
@@ -46,10 +46,10 @@ class IncidentActivityLogTest extends TestCase
 
     public function test_deleting_writes_a_deleted_activity(): void
     {
-        $incident = Incident::factory()->create();
-        $id = $incident->id;
+        $maintenance = Maintenance::factory()->create();
+        $id = $maintenance->id;
 
-        $incident->delete();
+        $maintenance->delete();
 
         $this->assertTrue(
             Activity::query()
@@ -65,10 +65,10 @@ class IncidentActivityLogTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user);
 
-        $incident = Incident::factory()->create();
+        $maintenance = Maintenance::factory()->create();
 
         $activity = Activity::query()
-            ->where('subject_id', (string) $incident->id)
+            ->where('subject_id', (string) $maintenance->id)
             ->where('description', 'created')
             ->first();
 
@@ -78,10 +78,10 @@ class IncidentActivityLogTest extends TestCase
 
     public function test_cli_changes_leave_causer_null(): void
     {
-        $incident = Incident::factory()->create();
+        $maintenance = Maintenance::factory()->create();
         $this->assertNull(
             Activity::query()
-                ->where('subject_id', (string) $incident->id)
+                ->where('subject_id', (string) $maintenance->id)
                 ->where('description', 'created')
                 ->first()
                 ->causer_id,

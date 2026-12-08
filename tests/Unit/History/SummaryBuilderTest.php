@@ -4,8 +4,8 @@ namespace Tests\Unit\History;
 
 use App\Enums\SystemStatus;
 use App\Models\Asset;
-use App\Models\Incident;
 use App\Models\Location;
+use App\Models\Maintenance;
 use App\Models\StatusLabel;
 use App\Models\User;
 use App\Support\History\SummaryBuilder;
@@ -143,30 +143,29 @@ class SummaryBuilderTest extends TestCase
         $this->assertLessThanOrEqual(strlen(trans('history.event.note').': ') + 80 + 3 /* ellipsis */, strlen($result));
     }
 
-    public function test_incident_subject_gets_prefix(): void
+    public function test_maintenance_subject_gets_title_prefix(): void
     {
-        $asset = Asset::factory()->create();
-        $incident = Incident::factory()->create(['asset_id' => $asset->id]);
+        $maintenance = Maintenance::factory()->create(['title' => 'Display replaced']);
         $activity = $this->buildActivity([
-            'log_name' => 'incident',
-            'subject_type' => Incident::class,
-            'subject_id' => (string) $incident->id,
+            'log_name' => 'maintenance',
+            'subject_type' => Maintenance::class,
+            'subject_id' => (string) $maintenance->id,
             'description' => 'created',
         ]);
         $result = (new SummaryBuilder)->forActivity($activity);
-        $this->assertStringStartsWith(trans('history.summary.incident_prefix', ['id' => $incident->id]), $result);
+        $this->assertStringStartsWith('Wartung „Display replaced“: ', $result);
     }
 
-    public function test_incident_subject_for_deleted_incident_gets_removed_prefix(): void
+    public function test_maintenance_subject_for_deleted_maintenance_gets_removed_prefix(): void
     {
         $activity = $this->buildActivity([
-            'log_name' => 'incident',
-            'subject_type' => Incident::class,
-            'subject_id' => '999999', // does not exist
+            'log_name' => 'maintenance',
+            'subject_type' => Maintenance::class,
+            'subject_id' => '00000000-0000-0000-0000-000000000000', // does not exist
             'description' => 'created',
         ]);
         $result = (new SummaryBuilder)->forActivity($activity);
-        $this->assertStringStartsWith(trans('history.summary.incident_removed'), $result);
+        $this->assertStringStartsWith(trans('history.summary.maintenance_removed'), $result);
     }
 
     public function test_handover_completed_summary_renders_type_and_recipient(): void

@@ -6,7 +6,7 @@ use App\Enums\AssetDue;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\Attachment;
-use App\Models\Incident;
+use App\Models\Maintenance;
 use App\Settings\AlertSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -36,8 +36,8 @@ class DashboardController extends Controller
             $props += $this->assetWidgets();
         }
 
-        if ($user->can('incidents.view')) {
-            $props['openIncidents'] = $this->openIncidents();
+        if ($user->can('maintenances.view')) {
+            $props['openMaintenances'] = $this->openMaintenances();
         }
 
         return Inertia::render('dashboard', $props);
@@ -84,17 +84,18 @@ class DashboardController extends Controller
     }
 
     /** @return array<int, array<string, mixed>> */
-    private function openIncidents(): array
+    private function openMaintenances(): array
     {
-        return Incident::query()->whereNull('closed_date')->with('asset.model')->orderByDesc('open_date')->limit(10)->get()
-            ->map(fn (Incident $i) => [
-                'id' => $i->id,
-                'title' => $i->title,
-                'model' => optional(optional($i->asset)->model)->name,
-                'serial' => optional($i->asset)->serial,
-                'open_date' => optional($i->open_date)->format('d.m.Y'),
-                'days_open' => $i->open_date ? (int) $i->open_date->diffInDays(Carbon::now()) : null,
-                'asset_url' => $i->asset_id ? "/app/assets/{$i->asset_id}" : null,
+        return Maintenance::query()->whereNull('completion_date')->with('asset.model')->orderByDesc('start_date')->limit(10)->get()
+            ->map(fn (Maintenance $m) => [
+                'id' => $m->id,
+                'title' => $m->title,
+                'type_label' => $m->type->label(),
+                'model' => $m->asset?->model?->name,
+                'serial' => $m->asset?->serial,
+                'start_date' => $m->start_date->format('d.m.Y'),
+                'days_open' => $m->durationDays(),
+                'asset_url' => "/app/assets/{$m->asset_id}",
             ])->all();
     }
 
