@@ -39,6 +39,30 @@ describe('AppLayout', () => {
         expect(within(status).getByText('Saved.')).toBeInTheDocument();
     });
 
+    it('turns a warning flash into an alert toast without the generic line', async () => {
+        setProps({ 'assets.view': true }, { warning: 'No recipients configured.' });
+        render(<AppLayout title="Settings"><p /></AppLayout>);
+        const alert = await screen.findByRole('alert');
+        expect(within(alert).getByText('No recipients configured.')).toBeInTheDocument();
+        expect(alert).not.toHaveTextContent(/Something went wrong/);
+    });
+
+    it('turns an error flash into an alert toast without the generic line', async () => {
+        setProps({ 'assets.view': true }, { error: 'Could not save.' });
+        render(<AppLayout title="Assets"><p /></AppLayout>);
+        const alert = await screen.findByRole('alert');
+        expect(within(alert).getByText('Could not save.')).toBeInTheDocument();
+        expect(alert).not.toHaveTextContent(/Something went wrong/);
+    });
+
+    it('shows every status under Assets with its count, 0 included', () => {
+        setProps({ 'assets.view': true });
+        page.props.statusNav = [{ id: 's1', name: 'Ready', count: 4 }, { id: 's2', name: 'Broken', count: 0 }];
+        render(<AppLayout title="Assets"><p /></AppLayout>);
+        expect(screen.getByRole('link', { name: 'Ready 4' })).toHaveAttribute('href', '/app/assets?filter[status_id]=s1');
+        expect(screen.getByRole('link', { name: 'Broken 0' })).toHaveAttribute('href', '/app/assets?filter[status_id]=s2');
+    });
+
     it('shows Maintenances only with maintenances.view', () => {
         setProps({ 'assets.view': true });
         const { unmount } = render(<AppLayout title="Assets"><p /></AppLayout>);

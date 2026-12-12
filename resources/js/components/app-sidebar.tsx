@@ -33,8 +33,12 @@ export function AppSidebar({ className }: { className?: string }) {
                             ...(isAssets ? statusNav.map((s) => (
                                 <NavItem key={`status-${s.id}`} to={`/app/assets?filter[status_id]=${s.id}`}
                                     current={path === '/app/assets' && statusFilter === s.id}
-                                    label={s.name ?? ''} count={s.count} className="ps-9">
-                                    {s.name}
+                                    label={s.name ?? ''} className="ps-9">
+                                    {/* Own count, not NavItem's: that one draws nothing for 0 and feeds the "waiting" total. */}
+                                    <span className="flex items-center gap-2">
+                                        <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                                        <span className="text-xs tabular-nums text-muted-foreground">{s.count}</span>
+                                    </span>
                                 </NavItem>
                             )) : []),
                         ];

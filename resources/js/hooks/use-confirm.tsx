@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { ConfirmDialog } from '@noix-dev/brix-react';
 
 export interface ConfirmOptions {
@@ -55,6 +55,9 @@ export function useConfirm(): (options: ConfirmOptions) => Promise<boolean> {
 /** Draws the one Brix `ConfirmDialog` the `useConfirm` questions appear in. Mount it once per page. */
 export function ConfirmProvider() {
     const request = useSyncExternalStore(subscribe, () => current, () => null);
+    // The last question stays drawn while the dialog fades out, so its words and tone do not flip.
+    const [shown, setShown] = useState<Request | null>(null);
+    if (request !== null && request !== shown) setShown(request);
 
     // Counted so that a question asked with no dialog on the page is answered at once.
     useEffect(() => {
@@ -69,10 +72,10 @@ export function ConfirmProvider() {
         <ConfirmDialog
             open={request !== null}
             onOpenChange={(open) => { if (!open) settle(false); }}
-            title={request?.title ?? ''}
-            description={request?.description}
-            confirmLabel={request?.confirmLabel}
-            tone={request?.destructive ? 'danger' : 'default'}
+            title={shown?.title ?? ''}
+            description={shown?.description}
+            confirmLabel={shown?.confirmLabel}
+            tone={shown?.destructive ? 'danger' : 'default'}
             onConfirm={() => settle(true)}
         />
     );

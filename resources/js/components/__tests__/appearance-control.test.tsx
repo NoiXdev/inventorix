@@ -11,7 +11,7 @@ const reset = () => {
 beforeEach(reset);
 afterEach(reset);
 
-const open = () => fireEvent.click(screen.getByTestId('appearance-trigger'));
+const open = () => fireEvent.click(screen.getByRole('button', { name: 'Appearance' }));
 
 describe('AppearanceControl', () => {
     it('applies and stores Dark through use-appearance', () => {
