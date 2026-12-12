@@ -75,8 +75,26 @@ describe('Settings actions', () => {
         expect(router.post).toHaveBeenCalledWith('/app/settings/mail/test', expect.objectContaining({ email: 'me@example.test' }), expect.anything());
         // The send button is busy while the request runs, then the dialog closes.
         expect(within(dialog).getByRole('button', { name: /Send test mail/ })).toHaveAttribute('aria-busy', 'true');
-        act(() => router.post.mock.calls[0][2].onFinish());
+        act(() => { router.post.mock.calls[0][2].onSuccess(); router.post.mock.calls[0][2].onFinish(); });
         await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Send test mail' })).not.toBeInTheDocument());
+    });
+
+    it('keeps the dialog open with the typed recipient on a validation error', async () => {
+        render(<Settings {...(props as any)} />);
+        openTab('Mail');
+        fireEvent.click(screen.getByRole('button', { name: 'Send test mail' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Send test mail' });
+        const recipient = within(dialog).getByLabelText('Recipient');
+        fireEvent.change(recipient, { target: { value: 'nope' } });
+        fireEvent.submit(recipient.closest('form')!);
+        act(() => {
+            router.post.mock.calls[0][2].onError({ email: 'The email must be valid.' });
+            router.post.mock.calls[0][2].onFinish();
+        });
+        expect(screen.getByRole('dialog', { name: 'Send test mail' })).toBeInTheDocument();
+        expect(within(screen.getByRole('dialog', { name: 'Send test mail' })).getByLabelText('Recipient')).toHaveValue('nope');
+        expect(screen.getByText('The email must be valid.')).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: /Send test mail/ })).not.toHaveAttribute('aria-busy', 'true');
     });
 
     it.each([

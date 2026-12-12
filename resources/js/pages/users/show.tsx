@@ -172,7 +172,7 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
             actions={(
                 <>
                     {canOffboard && <Button asChild variant="outline"><Link href={`/app/users/${user.id}/offboard`}><UserMinus className="h-4 w-4" />Offboarding</Link></Button>}
-                    {can('users.delete') && canManage && <Button variant="outline" onClick={() => void remove()}>Delete</Button>}
+                    {can('users.delete') && canManage && <Button variant="destructive" onClick={() => void remove()}>Delete</Button>}
                     {can('users.edit') && canManage && <Button asChild><Link href={`/app/users/${user.id}/edit`}>Edit</Link></Button>}
                 </>
             )}

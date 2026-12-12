@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { Badge, Button, Input, Label } from '@noix-dev/brix-react';
+import { Badge, Button, Label } from '@noix-dev/brix-react';
+import { DatePicker } from '@noix-dev/brix-react/date-picker';
 import AppLayout from '@/layouts/app-layout';
 import { Can } from '@/components/can';
 import { DataTable } from '@/components/data-table/data-table';
@@ -25,7 +26,13 @@ interface Props {
 
 const dash = <span className="text-muted-foreground">—</span>;
 
-const DATE_FILTERS = [{ key: 'start_from', label: 'Start from' }, { key: 'start_to', label: 'Start to' }];
+/** Stored/URL value is YYYY-MM-DD; shown as DD.MM.YYYY. */
+const displayDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('.') : v;
+
+const DATE_FILTERS = [
+    { key: 'start_from', label: 'Start from', format: displayDate },
+    { key: 'start_to', label: 'Start to', format: displayDate },
+];
 
 const STATUS_OPTIONS: Option[] = [{ value: 'open', label: 'Open' }, { value: 'completed', label: 'Completed' }];
 
@@ -92,8 +99,8 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
                 toolbar={DATE_FILTERS.map(({ key, label }) => (
                     <div key={key} className="flex items-center gap-2">
                         <Label htmlFor={key} className="text-xs text-muted-foreground">{label}</Label>
-                        <Input id={key} type="date" className="w-40" value={dates[key]}
-                            onChange={(e) => { setDates({ ...dates, [key]: e.target.value }); visitTable('/app/maintenances', { [`filter[${key}]`]: e.target.value }); }} />
+                        <DatePicker id={key} locale="en" format="DD.MM.YYYY" className="w-40" value={dates[key]}
+                            onValueChange={(v) => { setDates({ ...dates, [key]: v }); visitTable('/app/maintenances', { [`filter[${key}]`]: v }); }} />
                     </div>
                 ))} />
             <MaintenanceDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} assetOptions={assetOptions}

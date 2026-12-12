@@ -80,6 +80,12 @@ describe('UserShow', () => {
         expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     });
 
+    it('renders the header Delete button with the destructive variant', () => {
+        page.props = { auth: { user: null, can: { 'users.delete': true } } };
+        render(<UserShow user={user} assets={[]} groups={[]} effective={{}} canManage />);
+        expect(screen.getByRole('button', { name: 'Delete' })).toHaveAttribute('data-variant', 'destructive');
+    });
+
     it('hides Edit and Delete when this user may not be managed (more permissions than the viewer)', () => {
         page.props = { auth: { user: null, can: { 'users.edit': true, 'users.delete': true } } };
         render(<UserShow user={user} assets={[]} groups={[]} effective={{}} canManage={false} />);

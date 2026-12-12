@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import {
-    ActiveFilters, DataTable as BrixDataTable, FilterBar, Pagination, SearchField,
+    ActiveFilters, DataTable as BrixDataTable, FilterBar, SearchField,
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-    UiLabelsProvider, isRowActivationTarget, useUiLabels,
+    isRowActivationTarget,
     type ActiveFilter, type DataTableColumn, type TableSort,
 } from '@noix-dev/brix-react';
+import { AppPagination } from '@/components/app-pagination';
 import { forgetPendingQuery, visitTable } from './use-table-query';
 import { useColumnLayout, visibleKeysOf, withVisibleKeys } from './use-column-layout';
 import { BulkActionBar } from './bulk-action-bar';
@@ -30,13 +31,11 @@ interface Props<T> {
     /** Extra controls at the end of the filter bar. */
     toolbar?: ReactNode;
     /** `filter[key]` params set by controls in `toolbar`: shown as pills and cleared by "Reset filters". */
-    toolbarFilters?: { key: string; label: string }[];
+    toolbarFilters?: { key: string; label: string; format?: (value: string) => string }[];
 }
 
 const ALL = '__all__';
 const PAGE_SIZES = [10, 15, 25, 50];
-// The server caps a page at 100 rows, so the pager's "Show all" asks for that many.
-const MAX_PER_PAGE = 100;
 
 const toSort = (value: string | null): TableSort =>
     !value ? null : value.startsWith('-') ? { column: value.slice(1), direction: 'desc' } : { column: value, direction: 'asc' };
@@ -52,7 +51,6 @@ export function DataTable<T>({
     const lastSearch = useRef(params.get('search') ?? '');
     const [layout, setLayout] = useColumnLayout(layoutKey ?? baseUrl);
     const [selected, setSelected] = useState<string[]>([]);
-    const labels = useUiLabels();
 
     // A table that mounts sits on a page that has loaded; nothing of an earlier page is in flight.
     useEffect(() => forgetPendingQuery(), []);
@@ -88,7 +86,7 @@ export function DataTable<T>({
         }),
         ...toolbarFilters.flatMap((f) => {
             const value = params.get(`filter[${f.key}]`);
-            return value ? [{ id: `filter[${f.key}]`, label: `${f.label}: ${value}` }] : [];
+            return value ? [{ id: `filter[${f.key}]`, label: `${f.label}: ${f.format ? f.format(value) : value}` }] : [];
         }),
     ];
     const removeFilter = (id: string) => {
@@ -190,26 +188,16 @@ export function DataTable<T>({
                         </>
                     ) : undefined}
                     footer={(
-                        <UiLabelsProvider labels={{
-                            ...labels,
-                            pagerShowAll: `Show ${MAX_PER_PAGE} per page`,
-                            pagerShowAllActive: `${MAX_PER_PAGE} per page`,
-                            pagerShowAllTitle: `Show ${MAX_PER_PAGE} entries per page?`,
-                            pagerShowAllText: `Up to ${MAX_PER_PAGE} entries are loaded at once. This can take a little longer.`,
-                            pagerShowAllHint: `At most ${MAX_PER_PAGE} entries are shown at once – continue with ›.`,
-                        }}>
-                            <Pagination
-                                currentPage={pagination.current_page}
-                                lastPage={pagination.last_page}
-                                total={pagination.total}
-                                perPage={pagination.per_page}
-                                pageSizeSwitch
-                                pageSizes={PAGE_SIZES}
-                                showAll={pagination.per_page === MAX_PER_PAGE}
-                                onPageChange={(page) => visitTable(baseUrl, { page: String(page) })}
-                                onPerPageChange={(size) => visitTable(baseUrl, { perPage: String(size === 'all' ? MAX_PER_PAGE : size) })}
-                            />
-                        </UiLabelsProvider>
+                        <AppPagination
+                            currentPage={pagination.current_page}
+                            lastPage={pagination.last_page}
+                            total={pagination.total}
+                            perPage={pagination.per_page}
+                            pageSizeSwitch
+                            pageSizes={PAGE_SIZES}
+                            onPageChange={(page) => visitTable(baseUrl, { page: String(page) })}
+                            onPerPageChange={(size) => visitTable(baseUrl, { perPage: String(size) })}
+                        />
                     )}
                 />
             </div>

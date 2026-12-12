@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import axios from 'axios';
 import { Plus } from 'lucide-react';
 import { Button, Dialog, FormField, SearchSelect } from '@noix-dev/brix-react';
@@ -43,7 +43,10 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
         setDialogOpen(true);
     };
 
-    const submit = async () => {
+    const submit = async (e: FormEvent<HTMLFormElement>) => {
+        // The dialog is portaled, but React still bubbles its submit into an outer page form.
+        e.preventDefault();
+        e.stopPropagation();
         setSaving(true);
         setErrors({});
         setFormError('');
@@ -85,7 +88,7 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
                             creatable
                             onCreate={startCreate}
                         />
-                        <Button type="button" variant="outline" size="icon" aria-label="Create new user"
+                        <Button type="button" variant="outline" size="icon" aria-label="Create new user" tooltip
                             onClick={() => startCreate('')}>
                             <Plus />
                         </Button>
@@ -97,14 +100,8 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
                 title="Create new user"
-                footer={
-                    <>
-                        <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
-                        <Button type="button" onClick={submit} disabled={saving}>Create</Button>
-                    </>
-                }
             >
-                <div className="space-y-4">
+                <form onSubmit={submit} className="space-y-4">
                     <FormError message={formError} />
                     <TextField id="pp-firstname" label="First name" required autoFocus
                         value={firstname} onChange={setFirstname} error={errors.firstname} />
@@ -112,7 +109,11 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
                         value={lastname} onChange={setLastname} error={errors.lastname} />
                     <TextField id="pp-email" label="Email"
                         value={email} onChange={setEmail} error={errors.email} />
-                </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                        <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
+                        <Button type="submit" loading={saving}>Create</Button>
+                    </div>
+                </form>
             </Dialog>
         </>
     );

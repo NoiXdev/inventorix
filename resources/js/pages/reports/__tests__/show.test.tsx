@@ -1,5 +1,5 @@
 // resources/js/pages/reports/__tests__/show.test.tsx
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const get = vi.fn();
@@ -68,5 +68,19 @@ describe('ReportShow', () => {
     it('shows an empty state with no rows', () => {
         render(<ReportShow {...base} rows={[]} />);
         expect(screen.getByText('No data for the selected filters.')).toBeInTheDocument();
+    });
+
+    it('labels show-all as 100 per page (the server cap) and requests per_page=100', async () => {
+        get.mockClear();
+        render(<ReportShow {...base} pagination={{ current_page: 1, last_page: 3, per_page: 25, total: 260 }} />);
+        fireEvent.pointerDown(screen.getByRole('button', { name: /per page/i }), { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        const item = await screen.findByRole('menuitemradio', { name: /Show 100 per page/ });
+        expect(screen.queryByText(/500/)).not.toBeInTheDocument();
+        fireEvent.click(item);
+        const dialog = await screen.findByRole('dialog');
+        expect(dialog).toHaveTextContent('100');
+        expect(dialog).not.toHaveTextContent('500');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Load all' }));
+        await vi.waitFor(() => expect(get).toHaveBeenCalledWith('/app/reports/guarantee_status', expect.objectContaining({ per_page: 100 }), expect.anything()));
     });
 });

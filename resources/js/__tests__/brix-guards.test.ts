@@ -20,6 +20,23 @@ function sources(dir: string): string[] {
 const offenders = (pattern: RegExp) =>
     sources(js).filter((file) => pattern.test(readFileSync(file, 'utf8'))).map((file) => relative(js, file));
 
+const CONFIRM = /\b(?:window|globalThis|self)\s*\.\s*confirm\s*\(|(?<![\w.$])confirm\s*\(/;
+const SONNER = /['"]sonner(?:\/[^'"]*)?['"]/;
+
+describe('guard patterns', () => {
+    it.each(['window.confirm(', 'window.confirm (', 'window . confirm(', 'globalThis.confirm(', 'self.confirm(', 'confirm(', 'confirm (', 'if (confirm("x"))'])(
+        'confirm pattern matches %s', (code) => { expect(CONFIRM.test(code)).toBe(true); });
+
+    it.each(['ask(', 'onConfirm(', 'useConfirm(', 'props.confirm(', 'confirmLabel(', 'await ask({ title })'])(
+        'confirm pattern ignores %s', (code) => { expect(CONFIRM.test(code)).toBe(false); });
+
+    it.each(["from 'sonner'", 'from "sonner"', "from 'sonner/dist/styles'", "import('sonner/x')"])(
+        'sonner pattern matches %s', (code) => { expect(SONNER.test(code)).toBe(true); });
+
+    it.each(["from '@/lib/notify'", "from 'sonnerx'", "'my-sonner'"])(
+        'sonner pattern ignores %s', (code) => { expect(SONNER.test(code)).toBe(false); });
+});
+
 describe('Brix guards', () => {
     it('loads the three Brix stylesheets first and Tailwind only through them', () => {
         const css = read('resources', 'css', 'app-inertia.css');
@@ -33,7 +50,7 @@ describe('Brix guards', () => {
 
     it.each([
         ['the old shadcn copies', /['"]@\/components\/ui\//],
-        ['sonner', /['"]sonner['"]/],
+        ['sonner', SONNER],
         ['TanStack Table', /['"]@tanstack\/react-table['"]/],
     ])('no source file imports %s', (_name, pattern) => {
         expect(offenders(pattern)).toEqual([]);
@@ -41,7 +58,7 @@ describe('Brix guards', () => {
 
     it('no source file asks through the browser confirm dialog', () => {
         // `useConfirm`'s result is named `ask` across the app, so any bare `confirm(` is the global one.
-        expect(offenders(/window\.confirm\(|(?<![\w.$])confirm\(/)).toEqual([]);
+        expect(offenders(CONFIRM)).toEqual([]);
     });
 
     it('serves the page in English with the noix theme', () => {

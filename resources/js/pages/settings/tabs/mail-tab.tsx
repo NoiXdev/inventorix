@@ -40,6 +40,7 @@ export function MailTab({ t, values, drivers, schemes }: Props) {
     const [open, setOpen] = useState(false);
     // The test mail is posted by the router, not the settings form, so it keeps its own busy state.
     const [sending, setSending] = useState(false);
+    const [testError, setTestError] = useState('');
 
     const set = (k: string) => (v: string) => form.setData(k as never, v as never);
     const driver = form.data.default_mailer;
@@ -47,9 +48,12 @@ export function MailTab({ t, values, drivers, schemes }: Props) {
     const sendTest = (e: React.FormEvent) => {
         e.preventDefault();
         setSending(true);
+        setTestError('');
         router.post('/app/settings/mail/test', { ...form.data, email: testEmail }, {
             preserveScroll: true,
-            onFinish: () => { setSending(false); setOpen(false); },
+            onSuccess: () => setOpen(false),
+            onError: (errors) => setTestError(errors.email ?? ''),
+            onFinish: () => setSending(false),
         });
     };
 
@@ -113,7 +117,7 @@ export function MailTab({ t, values, drivers, schemes }: Props) {
             {/* Outside the settings form: React bubbles a submit through the portal, and Enter here sends the test only. */}
             <Dialog open={open} onOpenChange={setOpen} title={t.mail.test.action}>
                 <form onSubmit={sendTest} className="space-y-4">
-                    <TextField id="test_email" label={t.mail.test.recipient} value={testEmail} onChange={setTestEmail} />
+                    <TextField id="test_email" label={t.mail.test.recipient} value={testEmail} onChange={setTestEmail} error={testError} />
                     <div className="flex justify-end gap-2">
                         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
                         <Button type="submit" loading={sending}>{t.mail.test.action}</Button>

@@ -84,7 +84,7 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
         const name = row.name ?? row.asset_tag ?? 'asset';
         return (
             <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row)])} aria-label="Print QR" tooltip><QrCode className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row)])} aria-label={`Print QR for ${name}`} tooltip><QrCode className="h-4 w-4" /></Button>
                 <Button asChild variant="ghost" size="icon" aria-label={`View ${name}`} tooltip><Link href={`/app/assets/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
                 {can('assets.edit') && <Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/assets/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>}
                 {can('assets.delete') && <Button variant="ghost" size="icon" onClick={() => void remove(row)} aria-label={`Delete ${name}`} tooltip><Trash2 className="h-4 w-4" /></Button>}

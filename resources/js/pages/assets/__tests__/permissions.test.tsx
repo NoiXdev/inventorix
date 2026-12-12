@@ -36,7 +36,7 @@ describe('AssetsIndex permissions', () => {
         expect(screen.queryByRole('link', { name: 'Export' })).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: /Bulk checkout/ })).not.toBeInTheDocument();
         expect(document.querySelector('a[href="/app/assets/a1/edit"]')).toBeNull();
-        expect(document.querySelector('svg.lucide-trash-2')).toBeNull();
+        expect(screen.queryByRole('button', { name: /^Delete\b/ })).not.toBeInTheDocument();
     });
 
     it('shows each control with its permission', () => {
@@ -47,7 +47,7 @@ describe('AssetsIndex permissions', () => {
         expect(screen.getByRole('link', { name: 'Export' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Bulk checkout/ })).toBeInTheDocument();
         expect(document.querySelector('a[href="/app/assets/a1/edit"]')).not.toBeNull();
-        expect(document.querySelector('svg.lucide-trash-2')).not.toBeNull();
+        expect(screen.getAllByRole('button', { name: /^Delete\b/ }).length).toBeGreaterThan(0);
     });
 
     it('shows Bulk check-in and Bulk edit with assets.checkin / assets.edit', () => {

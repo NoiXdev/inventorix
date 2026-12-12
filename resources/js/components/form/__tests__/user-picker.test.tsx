@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 const post = vi.fn();
@@ -124,5 +124,26 @@ describe('UserPicker', () => {
         expect(screen.getByLabelText(/first name/i)).toHaveValue('');
         expect(screen.getByLabelText(/last name/i)).toHaveValue('');
         expect(screen.getByLabelText(/email/i)).toHaveValue('');
+    });
+
+    it('submits the create dialog with Enter and does not submit an outer page form', async () => {
+        post.mockResolvedValue({ data: { id: 'new-1', name: 'Max Muster' } });
+        const onChange = vi.fn();
+        const outerSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+        render(
+            <form onSubmit={outerSubmit}>
+                <UserPicker id="person_id" label="Person" value="" onChange={onChange} options={options} createUrl="/app/users/quick" />
+            </form>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Create new user' }));
+        fireEvent.change(screen.getByLabelText(/first name/i), { target: { value: 'Max' } });
+        fireEvent.change(screen.getByLabelText(/last name/i), { target: { value: 'Muster' } });
+        const dialogForm = screen.getByLabelText(/first name/i).closest('form')!;
+        expect(dialogForm).not.toBe(screen.getByLabelText('Person').closest('form'));
+        expect(within(dialogForm).getByRole('button', { name: /^create$/i })).toHaveAttribute('type', 'submit');
+        fireEvent.submit(dialogForm);
+        await waitFor(() => expect(onChange).toHaveBeenCalledWith('new-1'));
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(outerSubmit).not.toHaveBeenCalled();
     });
 });

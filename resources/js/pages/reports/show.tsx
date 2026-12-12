@@ -3,9 +3,10 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import {
-    Button, Card, CardContent, EmptyState, Pagination,
+    Button, Card, CardContent, EmptyState,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
+import { AppPagination } from '@/components/app-pagination';
 import { SelectField } from '@/components/form/select-field';
 import { DateField } from '@/components/form/date-field';
 import { NumberField } from '@/components/form/number-field';
@@ -144,7 +145,7 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
 
                     {pagination && pagination.last_page > 1 && (
                         <div className="mt-4">
-                            <Pagination
+                            <AppPagination
                                 currentPage={pagination.current_page}
                                 lastPage={pagination.last_page}
                                 total={pagination.total}
@@ -152,7 +153,7 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
                                 pageSizeSwitch
                                 pageSizes={[25, 50, 100]}
                                 onPageChange={goPage}
-                                onPerPageChange={(size) => setPerPage(size === 'all' ? 100 : size)}
+                                onPerPageChange={setPerPage}
                             />
                         </div>
                     )}

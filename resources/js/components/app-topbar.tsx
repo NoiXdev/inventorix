@@ -19,7 +19,7 @@ export function AppTopbar({ breadcrumbs = [] }: { breadcrumbs?: BreadcrumbItem[]
             <Input placeholder="Search…" aria-label="Search" className="hidden w-64 lg:block" disabled />
             {can('assets.view') && (
                 <>
-                    <Button variant="ghost" size="icon" onClick={() => setScanOpen(true)} aria-label="Scan QR">
+                    <Button variant="ghost" size="icon" onClick={() => setScanOpen(true)} aria-label="Scan QR" tooltip>
                         <ScanLine />
                     </Button>
                     <ScanDialog open={scanOpen} onClose={() => setScanOpen(false)} />

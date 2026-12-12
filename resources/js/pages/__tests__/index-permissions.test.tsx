@@ -51,7 +51,7 @@ describe.each(cases)('$name index permissions', (c) => {
         c.render();
         expect(screen.queryByRole('link', { name: c.newLabel })).not.toBeInTheDocument();
         expect(document.querySelector(`a[href="/app/${c.slug}/r1/edit"]`)).toBeNull();
-        expect(document.querySelector('svg.lucide-trash-2')).toBeNull();
+        expect(screen.queryByRole('button', { name: /^Delete\b/ })).not.toBeInTheDocument();
     });
 
     it('shows New, Edit and Delete with permissions', () => {
@@ -59,7 +59,7 @@ describe.each(cases)('$name index permissions', (c) => {
         c.render();
         expect(screen.getByRole('link', { name: c.newLabel })).toBeInTheDocument();
         expect(document.querySelector(`a[href="/app/${c.slug}/r1/edit"]`)).not.toBeNull();
-        expect(document.querySelector('svg.lucide-trash-2')).not.toBeNull();
+        expect(screen.getAllByRole('button', { name: /^Delete\b/ }).length).toBeGreaterThan(0);
     });
 });
 
