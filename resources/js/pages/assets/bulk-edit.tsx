@@ -1,10 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { TextareaField } from '@/components/form/textarea-field';
 import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { DateField } from '@/components/form/date-field';
@@ -38,7 +35,7 @@ function Clearable({ field, label, cleared, onClear, children }: { field: Field;
             {/* A disabled fieldset also keeps the keyboard out of a cleared field. */}
             <fieldset disabled={cleared} className={cleared ? 'opacity-50' : undefined}>{children}</fieldset>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Checkbox checked={cleared} onCheckedChange={(v) => onClear(field, v === true)} aria-label={`Clear ${label}`} />
+                <Checkbox value={cleared} onValueChange={(v) => onClear(field, v)} aria-label={`Clear ${label}`} />
                 Clear on all selected assets
             </label>
         </div>
@@ -76,7 +73,6 @@ export default function BulkEdit({ availableAssets, preselectedIds, skipped, sta
 
     return (
         <AppLayout title="Bulk edit" breadcrumbs={[{ label: 'Assets', href: '/app/assets' }, { label: 'Bulk edit' }]}>
-            <h1 className="mb-6 text-2xl font-semibold">Bulk edit</h1>
             <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[2fr_3fr]">
                 <BulkAssetPicker
                     assets={availableAssets} value={form.data.asset_ids} onChange={(ids) => form.setData('asset_ids', ids)}
@@ -126,17 +122,12 @@ export default function BulkEdit({ availableAssets, preselectedIds, skipped, sta
                             <SelectField id="depreciate" label="Depreciate" nullable options={YES_NO}
                                 value={form.data.depreciate} onChange={(v) => form.setData('depreciate', v)} error={form.errors.depreciate} />
                         </div>
-                        {clearable('notes', 'Notes', (
-                            <div className="space-y-2">
-                                <Label htmlFor="notes">Notes (replace)</Label>
-                                <Textarea id="notes" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
-                                <FormError message={form.errors.notes} />
-                            </div>
-                        ))}
+                        {clearable('notes', 'Notes', <TextareaField id="notes" label="Notes (replace)" rows={3}
+                            value={form.data.notes} onChange={set('notes')} error={form.errors.notes} />)}
                         <FormError message={(form.errors as Record<string, string>).changes} />
                         <div className="flex justify-end gap-2 pt-2">
                             <Button type="button" variant="ghost" asChild><Link href="/app/assets">Cancel</Link></Button>
-                            <Button type="submit" disabled={form.processing || count === 0 || count > maxAssets}>Update {count || ''}</Button>
+                            <Button type="submit" loading={form.processing} disabled={count === 0 || count > maxAssets}>Update {count || ''}</Button>
                         </div>
                     </CardContent>
                 </Card>

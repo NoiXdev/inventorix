@@ -1,11 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { ScanLine, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Button, Callout, Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, Input, Label,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@noix-dev/brix-react';
 import { FormError } from '@/components/form/form-error';
 
 export interface BulkAsset {
@@ -102,14 +101,11 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
             </CardHeader>
             <CardContent className="space-y-4">
                 {skipped.length > 0 && (
-                    <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                        <p className="font-medium">
-                            {skipped.length === 1 ? '1 selected asset was' : `${skipped.length} selected assets were`} left out:
-                        </p>
-                        <ul className="mt-1 max-h-32 list-disc space-y-0.5 overflow-y-auto pl-5">
+                    <Callout tone="warning" title={`${skipped.length === 1 ? '1 selected asset was' : `${skipped.length} selected assets were`} left out:`}>
+                        <ul className="max-h-32 list-disc space-y-0.5 overflow-y-auto pl-5">
                             {skipped.map((s, i) => <li key={i}>{s.name} — {s.reason}</li>)}
                         </ul>
-                    </div>
+                    </Callout>
                 )}
 
                 <div className="space-y-2">
@@ -146,7 +142,7 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
                 </div>
 
                 {selected.length === 0 ? (
-                    <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">No assets selected yet.</p>
+                    <EmptyState size="block" title="No assets selected yet." description="Search or scan above to add assets." className="rounded-md border border-dashed" />
                 ) : (
                     <div className="rounded-md border">
                         <Table>
@@ -172,7 +168,7 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
                                         <TableCell>{a.status_name ?? '—'}</TableCell>
                                         {showAssignee && <TableCell>{a.assignee_name ?? '—'}</TableCell>}
                                         <TableCell>
-                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label={`Remove ${a.name}`}>
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label={`Remove ${a.name}`} tooltip>
                                                 <X className="h-4 w-4" />
                                             </Button>
                                         </TableCell>

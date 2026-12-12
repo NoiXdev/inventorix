@@ -6,7 +6,9 @@ describe('AssetImportDialog', () => {
     it('opens the dialog with a file input', () => {
         render(<AssetImportDialog />);
         fireEvent.click(screen.getByRole('button', { name: /import/i }));
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-        expect(screen.getByLabelText(/file/i)).toHaveAttribute('type', 'file');
+        expect(screen.getByRole('dialog', { name: 'Import assets' })).toBeInTheDocument();
+        expect(screen.getByText(/CSV with columns/)).toBeInTheDocument();
+        expect(screen.getByLabelText('File')).toBeInTheDocument();
+        expect(screen.getByRole('dialog').querySelector('input[type="file"]')).toHaveAttribute('accept', '.csv,.txt');
     });
 });

@@ -1,16 +1,22 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const page = vi.hoisted(() => ({ url: '/app/assets', props: {} as Record<string, unknown> }));
+const router = vi.hoisted(() => ({ reload: vi.fn(), get: vi.fn(), visit: vi.fn(), delete: vi.fn(), post: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({
     usePage: () => page,
     useForm: (initial: Record<string, unknown>) => ({ data: initial, setData: vi.fn(), post: vi.fn(), put: vi.fn(), reset: vi.fn(), processing: false, errors: {} }),
     Link: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
-    router: { reload: vi.fn(), get: vi.fn(), visit: vi.fn(), delete: vi.fn(), post: vi.fn() },
+    router,
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, badges, actions, children }: { title: string; badges?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1>{badges}{actions}{children}</div>
+    ),
+}));
 vi.mock('@/components/qr-print/qr-print-modal', () => ({ QrPrintModal: () => null }));
 
+import { ConfirmProvider } from '@/hooks/use-confirm';
 import AssetsIndex from '../index';
 import ShowAsset from '../show';
 
@@ -72,7 +78,7 @@ describe('AssetsIndex permissions', () => {
     it('hides the bulk "Check out (n)" button without assets.checkout', () => {
         render(<AssetsIndex {...indexProps} />);
         fireEvent.click(screen.getAllByRole('checkbox')[1]);
-        expect(screen.getByText(/QR drucken/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Print QR (1)' })).toBeInTheDocument();
         expect(screen.queryByText(/Check out \(1\)/)).not.toBeInTheDocument();
     });
 
@@ -81,6 +87,17 @@ describe('AssetsIndex permissions', () => {
         render(<AssetsIndex {...indexProps} />);
         fireEvent.click(screen.getAllByRole('checkbox')[1]);
         expect(screen.getByText(/Check out \(1\)/)).toBeInTheDocument();
+    });
+
+    it('deletes a row only after the question is confirmed', async () => {
+        setCan({ 'assets.delete': true });
+        router.delete.mockClear();
+        render(<><ConfirmProvider /><AssetsIndex {...indexProps} /></>);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete Laptop' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete this asset?' });
+        expect(router.delete).not.toHaveBeenCalled();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+        await vi.waitFor(() => expect(router.delete).toHaveBeenCalledWith('/app/assets/a1'));
     });
 });
 
@@ -110,7 +127,7 @@ describe('ShowAsset permissions', () => {
         render(<ShowAsset {...showProps} />);
         expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Check out/ })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: /Maintenances \(1\)/ })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Maintenances 1' })).toBeInTheDocument();
     });
 
     it('shows Audit only with assets.audit', () => {

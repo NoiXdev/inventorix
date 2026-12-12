@@ -17,7 +17,11 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
     router: { reload: vi.fn(), get: vi.fn() },
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1>{actions}{children}</div>
+    ),
+}));
 
 import BulkCheckout, { type BulkAsset } from '../bulk-checkout';
 
@@ -53,8 +57,10 @@ describe('Bulk checkout page', () => {
 
     it('starts with the list selection and names what was left out', () => {
         render(<BulkCheckout {...props} />);
+        expect(screen.getAllByRole('heading', { level: 1, name: 'Bulk checkout' })).toHaveLength(1);
         expect(rows()).toHaveLength(1);
         expect(screen.getByText('Laptop 1')).toBeInTheDocument();
+        expect(screen.getByText('1 selected asset was left out:')).toBeInTheDocument();
         expect(screen.getByText(/Old laptop/)).toBeInTheDocument();
     });
 

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { HandoverWizard } from '../handover-wizard';
 
@@ -39,5 +39,7 @@ describe('HandoverWizard', () => {
         // recipient_user_id field (labelled "User") must render alongside it —
         // this is the field that was renamed mid-refactor.
         expect(screen.getByLabelText(/^User/)).toBeInTheDocument();
+        const steps = within(screen.getByRole('list', { name: 'Handover steps' })).getAllByRole('listitem');
+        expect(steps[1]).toHaveAttribute('aria-current', 'step');
     });
 });

@@ -1,16 +1,12 @@
 import { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { LogIn, LogOut } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Button, Dialog, Tooltip } from '@noix-dev/brix-react';
 import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { UserPicker } from '@/components/form/user-picker';
 import { DateField } from '@/components/form/date-field';
-import { FormError } from '@/components/form/form-error';
+import { TextareaField } from '@/components/form/textarea-field';
 
 type Option = { value: string; label: string };
 type AssigneeType = 'user' | 'location' | 'asset';
@@ -63,41 +59,35 @@ export function CheckoutDialogs({ assetId, checkedOut, blocker, options }: Props
     return (
         <>
             {blocker && !checkedOut ? (
-                <TooltipProvider>
-                    <Tooltip>
-                        {/* A disabled button gets no pointer events; the span carries the tooltip. */}
-                        <TooltipTrigger asChild><span tabIndex={0}>{button}</span></TooltipTrigger>
-                        <TooltipContent>{blocker}</TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                // A disabled button gets no pointer events; the span carries the tooltip.
+                <Tooltip trigger={<span tabIndex={0}>{button}</span>} content={blocker} />
             ) : button}
 
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent>
-                    {!options ? (
-                        <>
-                            <DialogHeader>
-                                <DialogTitle>{checkedOut ? 'Check in' : 'Check out'}</DialogTitle>
-                                <DialogDescription>Loading…</DialogDescription>
-                            </DialogHeader>
-                        </>
-                    ) : checkedOut ? (
-                        <CheckinForm assetId={assetId} options={options} onDone={() => setOpen(false)} />
-                    ) : (
-                        <CheckoutForm assetId={assetId} options={options} onDone={() => setOpen(false)} />
-                    )}
-                </DialogContent>
+            <Dialog open={open} onOpenChange={setOpen} title={checkedOut ? 'Check in' : 'Check out'} aria-describedby="checkout-dialog-description">
+                <div className="space-y-4">
+                    <p id="checkout-dialog-description" className="text-sm text-muted-foreground">
+                        {!options ? 'Loading…'
+                            : checkedOut ? 'Take this asset back. It is no longer assigned afterwards.'
+                                : 'Assign this asset to a user, a location or another asset.'}
+                    </p>
+                    {options && (checkedOut
+                        ? <CheckinForm assetId={assetId} options={options} onDone={() => setOpen(false)} />
+                        : <CheckoutForm assetId={assetId} options={options} onDone={() => setOpen(false)} />)}
+                </div>
             </Dialog>
         </>
     );
 }
 
 function NoteField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+    return <TextareaField id="note" label="Note" rows={3} value={value} onChange={onChange} error={error} />;
+}
+
+function FormActions({ submitLabel, processing, onCancel }: { submitLabel: string; processing: boolean; onCancel: () => void }) {
     return (
-        <div className="space-y-2">
-            <Label htmlFor="note">Note</Label>
-            <Textarea id="note" value={value} onChange={(e) => onChange(e.target.value)} />
-            <FormError message={error} />
+        <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+            <Button type="submit" loading={processing}>{submitLabel}</Button>
         </div>
     );
 }
@@ -168,19 +158,10 @@ function CheckoutForm({ assetId, options, onDone }: { assetId: string; options: 
     };
 
     return (
-        <>
-            <DialogHeader>
-                <DialogTitle>Check out</DialogTitle>
-                <DialogDescription>Assign this asset to a user, a location or another asset.</DialogDescription>
-            </DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
-                <CheckoutFields data={form.data} setData={form.setData} errors={form.errors} options={options} />
-                <DialogFooter>
-                    <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-                    <Button type="submit" disabled={form.processing}>Check out</Button>
-                </DialogFooter>
-            </form>
-        </>
+        <form onSubmit={submit} className="space-y-4">
+            <CheckoutFields data={form.data} setData={form.setData} errors={form.errors} options={options} />
+            <FormActions submitLabel="Check out" processing={form.processing} onCancel={onDone} />
+        </form>
     );
 }
 
@@ -198,31 +179,18 @@ function CheckinForm({ assetId, options, onDone }: { assetId: string; options: C
     };
 
     return (
-        <>
-            <DialogHeader>
-                <DialogTitle>Check in</DialogTitle>
-                <DialogDescription>Take this asset back. It is no longer assigned afterwards.</DialogDescription>
-            </DialogHeader>
-            <form onSubmit={submit} className="space-y-4">
-                <SelectField id="status_id" label="Status (— keeps the current one)" nullable options={options.statusOptions}
-                    value={form.data.status_id} onChange={(v) => form.setData('status_id', v)} error={form.errors.status_id} />
-                <div>
-                    <ComboboxField id="location_id" label="Location" nullable options={options.locationOptions}
-                        value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id} />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {options.rtdLocationName
-                            ? `Empty: back to the default location (${options.rtdLocationName}).`
-                            : 'Empty: the asset stays where it is (it has no default location).'}
-                    </p>
-                </div>
-                <DateField id="checkin_at" label="Check-in date" value={form.data.checkin_at}
-                    onChange={(v) => form.setData('checkin_at', v)} error={form.errors.checkin_at} />
-                <NoteField value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
-                <DialogFooter>
-                    <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-                    <Button type="submit" disabled={form.processing}>Check in</Button>
-                </DialogFooter>
-            </form>
-        </>
+        <form onSubmit={submit} className="space-y-4">
+            <SelectField id="status_id" label="Status (— keeps the current one)" nullable options={options.statusOptions}
+                value={form.data.status_id} onChange={(v) => form.setData('status_id', v)} error={form.errors.status_id} />
+            <ComboboxField id="location_id" label="Location" nullable options={options.locationOptions}
+                value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id}
+                hint={options.rtdLocationName
+                    ? `Empty: back to the default location (${options.rtdLocationName}).`
+                    : 'Empty: the asset stays where it is (it has no default location).'} />
+            <DateField id="checkin_at" label="Check-in date" value={form.data.checkin_at}
+                onChange={(v) => form.setData('checkin_at', v)} error={form.errors.checkin_at} />
+            <NoteField value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
+            <FormActions submitLabel="Check in" processing={form.processing} onCancel={onDone} />
+        </form>
     );
 }

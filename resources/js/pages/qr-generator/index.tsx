@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { Button, Card, CardContent } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
 import { NumberField } from '@/components/form/number-field';
 import { QrPrintModal } from '@/components/qr-print/qr-print-modal';
 import type { LabelItem } from '@/plugins/qr-print/types';
@@ -24,15 +24,16 @@ export default function QrGenerator() {
     };
 
     return (
-        <AppLayout title="QR Generator" breadcrumbs={[{ label: 'QR Generator' }]}>
-            <h1 className="mb-6 text-2xl font-semibold">QR Generator</h1>
-            <div className="max-w-md space-y-4">
-                <NumberField id="amount" label="Anzahl" step="1" min="1" value={amount} onChange={setAmount} />
-                <div className="flex gap-2">
-                    <Button asChild variant="outline"><a href={`/app/qr-generator/download?amount=${n}`}>TXT herunterladen</a></Button>
-                    <Button type="button" onClick={printLabels} disabled={loading}>Etiketten drucken</Button>
-                </div>
-            </div>
+        <AppLayout title="QR Generator" description="New QR codes with fresh UUIDs, as a text file or printed labels." breadcrumbs={[{ label: 'QR Generator' }]}>
+            <Card className="max-w-md">
+                <CardContent className="space-y-4">
+                    <NumberField id="amount" label="Amount" step="1" min="1" value={amount} onChange={setAmount} />
+                    <div className="flex gap-2">
+                        <Button asChild variant="outline"><a href={`/app/qr-generator/download?amount=${n}`}>Download TXT</a></Button>
+                        <Button type="button" onClick={printLabels} loading={loading}>Print labels</Button>
+                    </div>
+                </CardContent>
+            </Card>
             <QrPrintModal open={!!items} items={items ?? []} onClose={() => setItems(null)} />
         </AppLayout>
     );

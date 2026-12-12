@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { Button, Label, Stepper, type StepperStep } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
+import { TextareaField } from '@/components/form/textarea-field';
 import { SelectField } from '@/components/form/select-field';
 import { FormError } from '@/components/form/form-error';
 import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
@@ -18,6 +17,8 @@ export interface HandoverWizardProps {
     typeOptions: TypeOption[]; recipientKindOptions: Option[]; userOptions: UserOption[];
     assetOptions: AssetOption[]; defaultTerms: string;
 }
+
+const STEPS = ['Type & assets', 'Recipient', 'Details', 'Review & sign'];
 
 const STEP_OF_FIELD: Record<string, number> = {
     type: 1, asset_ids: 1, recipient_kind: 2, recipient_user_id: 2, recipient_name: 2, recipient_email: 2,
@@ -69,11 +70,11 @@ export function HandoverWizard({ typeOptions, recipientKindOptions, userOptions,
 
     return (
         <form onSubmit={submit} className="space-y-6">
-            <ol className="flex gap-2 text-sm">
-                {['Type & assets', 'Recipient', 'Details', 'Review & sign'].map((label, i) => (
-                    <li key={label} className={`rounded px-2 py-1 ${step === i + 1 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{i + 1}. {label}</li>
-                ))}
-            </ol>
+            <Stepper layout="horizontal" label="Handover steps"
+                steps={STEPS.map((label, i): StepperStep => ({
+                    id: label, label, state: i + 1 < step ? 'done' : i + 1 === step ? 'current' : 'upcoming',
+                }))}
+                onStepSelect={(index) => setStep(index + 1)} />
 
             {step === 1 && (
                 <FormCard>
@@ -112,13 +113,12 @@ export function HandoverWizard({ typeOptions, recipientKindOptions, userOptions,
                 <FormCard>
                     <FormCardHeader title="Details" />
                     <FormCardContent>
-                        <div className="space-y-2"><Label htmlFor="accessories">Accessories</Label>
-                            <Textarea id="accessories" value={form.data.accessories} onChange={(e) => form.setData('accessories', e.target.value)} /></div>
-                        <div className="space-y-2"><Label htmlFor="condition_notes">Condition notes</Label>
-                            <Textarea id="condition_notes" value={form.data.condition_notes} onChange={(e) => form.setData('condition_notes', e.target.value)} /></div>
-                        <div className="space-y-2"><Label htmlFor="terms_text">Terms</Label>
-                            <Textarea id="terms_text" rows={6} value={form.data.terms_text} onChange={(e) => form.setData('terms_text', e.target.value)} />
-                            <FormError message={form.errors.terms_text} /></div>
+                        <TextareaField id="accessories" label="Accessories" rows={3} value={form.data.accessories}
+                            onChange={(v) => form.setData('accessories', v)} error={form.errors.accessories} />
+                        <TextareaField id="condition_notes" label="Condition notes" rows={3} value={form.data.condition_notes}
+                            onChange={(v) => form.setData('condition_notes', v)} error={form.errors.condition_notes} />
+                        <TextareaField id="terms_text" label="Terms" rows={6} value={form.data.terms_text}
+                            onChange={(v) => form.setData('terms_text', v)} error={form.errors.terms_text} />
                     </FormCardContent>
                 </FormCard>
             )}
@@ -147,7 +147,7 @@ export function HandoverWizard({ typeOptions, recipientKindOptions, userOptions,
                 <Button type="button" variant="ghost" onClick={() => setStep((s) => Math.max(1, s - 1))} disabled={step === 1}>Back</Button>
                 {step < 4
                     ? <Button type="button" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>Next</Button>
-                    : <Button type="submit" disabled={form.processing || form.data.signature_png === ''}>Create handover</Button>}
+                    : <Button type="submit" loading={form.processing} disabled={form.data.signature_png === ''}>Create handover</Button>}
             </div>
         </form>
     );

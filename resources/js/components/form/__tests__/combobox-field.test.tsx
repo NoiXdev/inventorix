@@ -44,4 +44,9 @@ describe('ComboboxField', () => {
         fireEvent.keyDown(screen.getByTestId('search-select-search'), { key: 'Escape' });
         expect(screen.queryByTestId('search-select-search')).not.toBeInTheDocument();
     });
+
+    it('describes the field with its hint', () => {
+        render(<ComboboxField id="p" label="Person" value="" onChange={() => {}} options={options} hint="Empty: nobody." />);
+        expect(screen.getByLabelText('Person')).toHaveAccessibleDescription('Empty: nobody.');
+    });
 });

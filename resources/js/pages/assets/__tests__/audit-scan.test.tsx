@@ -11,7 +11,11 @@ vi.mock('axios', () => ({
 vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1>{actions}{children}</div>
+    ),
+}));
 
 import AuditScan from '../audit-scan';
 
@@ -34,6 +38,7 @@ describe('Audit scan page', () => {
         expect(post).toHaveBeenCalledWith('/app/assets/audit/scan', { code: 'INV-1', location_id: '', next_audit_date: '2027-11-28', note: '' });
         expect(screen.getByText('1 asset audited in this session.')).toBeInTheDocument();
         expect(screen.getByLabelText('Asset tag or serial')).toHaveValue('');
+        expect(screen.getAllByRole('heading', { level: 1, name: 'Audit' })).toHaveLength(1);
     });
 
     it('shows the server message for a failed scan and does not count it', async () => {

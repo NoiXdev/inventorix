@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Button, Callout, Dialog, Label, RadioGroup } from '@noix-dev/brix-react';
+import { SelectField } from '@/components/form/select-field';
 import { PrintController } from '@/plugins/qr-print/controller';
 import { composeLabel } from '@/plugins/qr-print/layout';
 import { isWebUsbAvailable } from '@/plugins/qr-print/webusb-transport';
@@ -65,70 +65,63 @@ export function QrPrintModal({ open, items, onClose }: Props) {
     };
 
     const doPrint = async () => {
-        if (!paired) { setError('Drucker nicht verbunden.'); return; }
+        if (!paired) { setError('The printer is not connected.'); return; }
         setPrinting(true); setError(null);
         localStorage.setItem(STORAGE_ROLL, rollId);
         localStorage.setItem(STORAGE_LAYOUT, layout);
         try {
             await controller.print({ items, roll: getRollById(rollId), layout }, (p) => setCompleted(p.completedLabels));
-            setStatus(`${items.length} von ${items.length} Etiketten gedruckt.`);
+            setStatus(`${items.length} of ${items.length} labels printed.`);
         } catch (e) { setError((e as Error).message); }
         finally { setPrinting(false); }
     };
 
-    const cancel = async () => { await controller.cancel(); setStatus(`Gestoppt nach ${completed} von ${items.length} Etiketten.`); setPrinting(false); };
+    const cancel = async () => { await controller.cancel(); setStatus(`Stopped after ${completed} of ${items.length} labels.`); setPrinting(false); };
 
     const layouts: { value: LayoutKind; label: string; disabled: boolean }[] = [
-        { value: 'qr-only', label: 'Nur QR-Code', disabled: false },
+        { value: 'qr-only', label: 'QR code only', disabled: false },
         { value: 'qr-uuid', label: 'QR + UUID', disabled: false },
-        { value: 'qr-asset', label: 'QR + Asset-Info', disabled: !canUseAsset },
+        { value: 'qr-asset', label: 'QR + asset info', disabled: !canUseAsset },
     ];
 
     return (
-        <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-            <DialogContent>
-                <DialogHeader><DialogTitle>QR drucken ({items.length})</DialogTitle></DialogHeader>
-
-                {!webUsbSupported ? (
-                    <p className="text-sm text-muted-foreground">
-                        WebUSB wird von diesem Browser nicht unterstützt. Bitte Chrome oder Edge über HTTPS verwenden.
-                    </p>
-                ) : (
-                    <div className="space-y-4">
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="grid gap-1 text-sm">Etikettenrolle
-                                <select className="rounded-md border bg-background px-2 py-1" value={rollId} onChange={(e) => setRollId(e.target.value)}>
-                                    {DK_ROLLS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                                </select>
-                            </label>
-                            <fieldset className="grid gap-1 text-sm">
-                                <legend>Layout</legend>
-                                {layouts.map((l) => (
-                                    <label key={l.value} className="flex items-center gap-2">
-                                        <input type="radio" name="qr-layout" value={l.value} checked={layout === l.value} disabled={l.disabled}
-                                            onChange={() => setLayout(l.value)} aria-label={l.label} />
-                                        {l.label}
-                                    </label>
-                                ))}
-                            </fieldset>
-                        </div>
-
-                        <canvas ref={canvasRef} className="max-h-[320px] max-w-full border object-contain" />
-
-                        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-                        {status && <p className="text-sm text-muted-foreground">{status}</p>}
-                        {printing && <p className="text-sm text-muted-foreground">{completed} / {items.length}</p>}
-
-                        <div className="flex gap-2">
-                            {!paired
-                                ? <Button type="button" onClick={pair} disabled={pairing}>{pairing ? 'Verbinde…' : 'Drucker verbinden'}</Button>
-                                : <Button type="button" onClick={doPrint} disabled={printing}>Drucken</Button>}
-                            {printing && <Button type="button" variant="outline" onClick={cancel}>Abbrechen</Button>}
-                            <Button type="button" variant="ghost" onClick={onClose}>Schließen</Button>
+        <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }} title={`Print QR (${items.length})`}
+            description="Print QR labels on a Brother label printer over WebUSB.">
+            {!webUsbSupported ? (
+                <Callout tone="warning">
+                    This browser does not support WebUSB. Please use Chrome or Edge over HTTPS.
+                </Callout>
+            ) : (
+                <div className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <SelectField id="qr-roll" label="Label roll" value={rollId} onChange={setRollId}
+                            options={DK_ROLLS.map((r) => ({ value: r.id, label: r.label }))} />
+                        <div className="space-y-2">
+                            <Label id="qr-layout-label">Layout</Label>
+                            <RadioGroup aria-labelledby="qr-layout-label" name="qr-layout" value={layout}
+                                onValueChange={(v) => setLayout(v as LayoutKind)}
+                                options={layouts.map((l) => ({
+                                    value: l.value, label: l.label, disabled: l.disabled,
+                                    reason: l.disabled ? 'Needs asset data on every label.' : undefined,
+                                }))} />
                         </div>
                     </div>
-                )}
-            </DialogContent>
+
+                    <canvas ref={canvasRef} className="max-h-[320px] max-w-full rounded-md border object-contain" />
+
+                    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                    {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
+                    {printing && <p className="text-sm text-muted-foreground">{completed} / {items.length}</p>}
+
+                    <div className="flex gap-2">
+                        {!paired
+                            ? <Button type="button" onClick={pair} loading={pairing}>Pair printer</Button>
+                            : <Button type="button" onClick={doPrint} loading={printing}>Print</Button>}
+                        {printing && <Button type="button" variant="outline" onClick={cancel}>Cancel</Button>}
+                        <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
+                    </div>
+                </div>
+            )}
         </Dialog>
     );
 }

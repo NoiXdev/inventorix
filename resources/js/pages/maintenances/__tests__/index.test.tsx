@@ -9,7 +9,11 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
     router,
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1>{actions}{children}</div>
+    ),
+}));
 
 import MaintenancesIndex from '../index';
 import type { MaintenanceRow } from '@/components/maintenances/types';
@@ -35,6 +39,7 @@ describe('Maintenances overview', () => {
 
     it('shows the total cost of all filtered rows and the rows', () => {
         renderIt();
+        expect(screen.getAllByRole('heading', { level: 1, name: 'Maintenances' })).toHaveLength(1);
         expect(screen.getByText('Total cost: 200.00')).toBeInTheDocument();
         expect(screen.getByText('Screen swap')).toBeInTheDocument();
         expect(screen.getAllByText('Acme Service').length).toBeGreaterThan(0);

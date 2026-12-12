@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { AssetHistory } from '../asset-history';
 
@@ -16,6 +16,14 @@ describe('AssetHistory', () => {
         expect(screen.getByText('Owner')).toBeInTheDocument();
         expect(screen.getByText(/Olive Old/)).toBeInTheDocument();
         expect(screen.getByText(/Nate New/)).toBeInTheDocument();
+    });
+
+    it('draws one timeline entry per history entry, newest first, with the server time', () => {
+        render(<AssetHistory history={entries} />);
+        const items = within(screen.getByRole('list', { name: 'History' })).getAllByRole('listitem');
+        expect(items).toHaveLength(2);
+        expect(within(items[0]).getByText('2025-02-01 10:00:00')).toBeInTheDocument();
+        expect(within(items[1]).getByText('Created')).toBeInTheDocument();
     });
 
     it('shows the causer for a system entry', () => {

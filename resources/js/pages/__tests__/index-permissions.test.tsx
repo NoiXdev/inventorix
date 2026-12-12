@@ -8,7 +8,10 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router: { reload: vi.fn(), get: vi.fn(), visit: vi.fn(), delete: vi.fn() },
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+// The page's own buttons move into the layout's `actions`, so the stand-in draws them too.
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) => <div>{actions}{children}</div>,
+}));
 
 import Accessories from '../accessories/index';
 import Manufacturers from '../manufacturers/index';

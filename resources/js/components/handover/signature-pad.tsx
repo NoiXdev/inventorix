@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
 
 interface Props { value: string; onChange: (base64: string) => void; width?: number; height?: number; }
 

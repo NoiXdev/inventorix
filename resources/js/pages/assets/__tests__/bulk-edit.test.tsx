@@ -17,7 +17,11 @@ vi.mock('@inertiajs/react', () => ({
     },
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1>{actions}{children}</div>
+    ),
+}));
 
 import BulkEdit from '../bulk-edit';
 import BulkCheckin from '../bulk-checkin';
@@ -58,6 +62,11 @@ describe('Bulk edit page', () => {
         render(<BulkEdit {...props} />);
         fireEvent.click(screen.getByLabelText('Clear Order number'));
         expect(screen.getByLabelText('Order number')).toBeDisabled();
+    });
+
+    it('shows the title once, as the page heading', () => {
+        render(<BulkEdit {...props} />);
+        expect(screen.getAllByRole('heading', { level: 1, name: 'Bulk edit' })).toHaveLength(1);
     });
 
     it('shows who has each asset', () => {

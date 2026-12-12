@@ -24,20 +24,24 @@ describe('QrPrintModal', () => {
     it('shows a WebUSB-unsupported notice when unavailable', () => {
         webusb = false;
         render(<QrPrintModal open items={items} onClose={() => {}} />);
-        expect(screen.getByText(/WebUSB|nicht unterstützt/i)).toBeInTheDocument();
+        expect(screen.getByRole('dialog', { name: 'Print QR (1)' })).toBeInTheDocument();
+        expect(screen.getByText(/This browser does not support WebUSB/)).toBeInTheDocument();
     });
 
     it('pairs then prints', async () => {
         render(<QrPrintModal open items={items} onClose={() => {}} />);
-        fireEvent.click(screen.getByRole('button', { name: /verbinden|pair/i }));
+        fireEvent.click(screen.getByRole('button', { name: 'Pair printer' }));
         await vi.waitFor(() => expect(pair).toHaveBeenCalled());
-        fireEvent.click(await screen.findByRole('button', { name: /^drucken|print/i }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Print' }));
         await vi.waitFor(() => expect(print).toHaveBeenCalled());
     });
 
     it('disables the asset layout when an item lacks metadata', () => {
         render(<QrPrintModal open items={[{ uuid: 'u2' }]} onClose={() => {}} />);
-        const assetOption = screen.getByLabelText(/Asset-Info/i) as HTMLInputElement;
-        expect(assetOption).toBeDisabled();
+        const asset = screen.getByRole('radio', { name: /QR \+ asset info/ });
+        expect(asset).toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(asset);
+        expect(asset).not.toBeChecked();
+        expect(screen.getByRole('radio', { name: /QR \+ UUID/ })).toBeChecked();
     });
 });

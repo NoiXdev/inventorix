@@ -12,11 +12,12 @@ interface Props {
     required?: boolean;
     placeholder?: string;
     nullable?: boolean;
+    hint?: string;
 }
 
-export function ComboboxField({ id, label, value, onChange, options, error, required, placeholder, nullable }: Props) {
+export function ComboboxField({ id, label, value, onChange, options, error, required, placeholder, nullable, hint }: Props) {
     return (
-        <FormField id={id} label={label} error={error} required={required}>
+        <FormField id={id} label={label} error={error} required={required} hint={hint}>
             {(field) => (
                 <SearchSelect
                     {...field.attrs}

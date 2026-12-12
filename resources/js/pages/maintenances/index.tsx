@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
+import { Badge, Button, Input, Label } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Can } from '@/components/can';
 import { DataTable } from '@/components/data-table/data-table';
 import { visitTable } from '@/components/data-table/use-table-query';
@@ -61,7 +58,7 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
         {
             key: 'title', label: 'Title', sortable: true,
             cell: (m) => (
-                <span className="flex items-center gap-2">{m.title}{m.is_warranty && <Badge variant="secondary">Warranty</Badge>}</span>
+                <span className="flex items-center gap-2">{m.title}{m.is_warranty && <Badge hue="teal">Warranty</Badge>}</span>
             ),
         },
         { key: 'type', label: 'Type', sortable: true, cell: (row) => row.type_label },
@@ -73,7 +70,7 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
         { key: 'cost', label: 'Cost', sortable: true, cell: (row) => row.cost === null ? dash : formatMoney(row.cost) },
         {
             key: 'status', label: 'Status',
-            cell: (row) => <Badge variant={row.status === 'open' ? 'default' : 'outline'}>{row.status === 'open' ? 'Open' : 'Completed'}</Badge>,
+            cell: (row) => <Badge tone={row.status === 'open' ? 'info' : 'success'} dot>{row.status === 'open' ? 'Open' : 'Completed'}</Badge>,
         },
     ];
     const rowActions = (row: MaintenanceRow) => <div className="flex justify-end"><MaintenanceRowActions row={row} onEdit={openEdit} /></div>;
@@ -85,12 +82,9 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title="Maintenances" breadcrumbs={[{ label: 'Maintenances' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Maintenances</h1>
-                <Can permission="maintenances.create"><Button onClick={openCreate}>New maintenance</Button></Can>
-            </div>
-            <div className="mb-4 flex justify-end">
+        <AppLayout title="Maintenances" breadcrumbs={[{ label: 'Maintenances' }]}
+            actions={<Can permission="maintenances.create"><Button onClick={openCreate}>New maintenance</Button></Can>}>
+            <div className="flex justify-end">
                 <div className="text-sm font-medium">Total cost: {formatMoney(totalCost)}</div>
             </div>
             <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances" filters={filters} getRowId={(r) => r.id} actions={rowActions}

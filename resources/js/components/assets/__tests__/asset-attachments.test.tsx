@@ -1,8 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/hooks/use-can', () => ({ useCan: () => () => true }));
+const del = vi.hoisted(() => vi.fn());
+vi.mock('@inertiajs/react', async () => {
+    const actual = await vi.importActual<object>('@inertiajs/react');
+    return { ...actual, router: { delete: del } };
+});
 
+import { ConfirmProvider } from '@/hooks/use-confirm';
 import { AssetAttachments } from '../asset-attachments';
 
 const base = { assetId: 'a1', categoryOptions: [{ value: 'foto', label: 'Foto' }] };
@@ -36,10 +42,26 @@ describe('AssetAttachments', () => {
         expect(screen.getByText('Foto')).toBeInTheDocument();
     });
 
-    it('renders a multi-file file input', () => {
-        render(<AssetAttachments {...base} attachments={[]} />);
-        const input = screen.getByLabelText('Files');
-        expect(input).toHaveAttribute('type', 'file');
+    it('takes several files and lists each picked one', () => {
+        const { container } = render(<AssetAttachments {...base} attachments={[]} />);
+        expect(screen.getByLabelText('Files')).toBeInTheDocument();
+        const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
         expect(input).toHaveAttribute('multiple');
+        expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled();
+        fireEvent.change(input, { target: { files: [new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')] } });
+        expect(screen.getByText('a.pdf')).toBeInTheDocument();
+        expect(screen.getByText('b.pdf')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Upload' })).toBeEnabled();
+    });
+
+    it('deletes an attachment only after the question is confirmed', async () => {
+        render(<><ConfirmProvider /><AssetAttachments {...base} attachments={[
+            { id: 'd1', type: 'document', category_label: null, title: null, note: null, original_name: 'manual.pdf', size: 2048, size_label: '2 KB', uploaded_by_name: null, created_at: null, url: 'http://x/open/d1' },
+        ]} /></>);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete manual.pdf' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete this attachment?' });
+        expect(del).not.toHaveBeenCalled();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+        await vi.waitFor(() => expect(del).toHaveBeenCalledWith('/app/assets/a1/attachments/d1'));
     });
 });

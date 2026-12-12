@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { ClipboardCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button, Dialog } from '@noix-dev/brix-react';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { DateField } from '@/components/form/date-field';
-import { FormError } from '@/components/form/form-error';
+import { TextareaField } from '@/components/form/textarea-field';
 
 export interface AuditOptions {
     locationOptions: { value: string; label: string }[];
@@ -34,14 +31,13 @@ export function AuditDialog({ assetId, locationName, options }: Props) {
     return (
         <>
             <Button variant="outline" onClick={openDialog}><ClipboardCheck className="h-4 w-4" /> Audit</Button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Audit</DialogTitle>
-                        <DialogDescription>{options ? 'Confirm the asset was seen. The last audit becomes today.' : 'Loading…'}</DialogDescription>
-                    </DialogHeader>
+            <Dialog open={open} onOpenChange={setOpen} title="Audit" aria-describedby="audit-dialog-description">
+                <div className="space-y-4">
+                    <p id="audit-dialog-description" className="text-sm text-muted-foreground">
+                        {options ? 'Confirm the asset was seen. The last audit becomes today.' : 'Loading…'}
+                    </p>
                     {options && <AuditForm assetId={assetId} locationName={locationName} options={options} onDone={() => setOpen(false)} />}
-                </DialogContent>
+                </div>
             </Dialog>
         </>
     );
@@ -56,24 +52,17 @@ function AuditForm({ assetId, locationName, options, onDone }: { assetId: string
 
     return (
         <form onSubmit={submit} className="space-y-4">
-            <div>
-                <ComboboxField id="audit_location_id" label="Seen at location" nullable options={options.locationOptions}
-                    value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id} />
-                <p className="mt-1 text-xs text-muted-foreground">
-                    {locationName ? `Empty: the asset stays at ${locationName}.` : 'Empty: the location is left as it is.'}
-                </p>
-            </div>
+            <ComboboxField id="audit_location_id" label="Seen at location" nullable options={options.locationOptions}
+                value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id}
+                hint={locationName ? `Empty: the asset stays at ${locationName}.` : 'Empty: the location is left as it is.'} />
             <DateField id="next_audit_date" label="Next audit" value={form.data.next_audit_date}
                 onChange={(v) => form.setData('next_audit_date', v)} error={form.errors.next_audit_date} />
-            <div className="space-y-2">
-                <Label htmlFor="audit_note">Note</Label>
-                <Textarea id="audit_note" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
-                <FormError message={form.errors.note} />
-            </div>
-            <DialogFooter>
+            <TextareaField id="audit_note" label="Note" rows={3} value={form.data.note}
+                onChange={(v) => form.setData('note', v)} error={form.errors.note} />
+            <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-                <Button type="submit" disabled={form.processing}>Audit</Button>
-            </DialogFooter>
+                <Button type="submit" loading={form.processing}>Audit</Button>
+            </div>
         </form>
     );
 }

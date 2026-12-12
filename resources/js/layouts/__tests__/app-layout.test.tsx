@@ -32,6 +32,12 @@ describe('AppLayout', () => {
         expect(screen.getByText('body')).toBeInTheDocument();
     });
 
+    it('renders badges beside the title', () => {
+        setProps({ 'assets.view': true });
+        render(<AppLayout title="Laptop" badges={<span>Archived</span>}><p>body</p></AppLayout>);
+        expect(screen.getByText('Archived')).toBeInTheDocument();
+    });
+
     it('turns a success flash into a toast', async () => {
         setProps({ 'assets.view': true }, { success: 'Saved.' });
         render(<AppLayout title="Assets"><p>body</p></AppLayout>);

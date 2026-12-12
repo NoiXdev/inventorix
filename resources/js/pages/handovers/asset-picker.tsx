@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { Checkbox, Input } from '@noix-dev/brix-react';
 
 export interface AssetOption { value: string; label: string; status_id: string | null; }
 
@@ -15,12 +14,12 @@ export function AssetPicker({ options, selected, onChange }: Props) {
 
     return (
         <div className="space-y-2">
-            <Input placeholder="Filter assets…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input placeholder="Filter assets…" aria-label="Filter assets" value={q} onValueChange={setQ} />
             <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-2">
                 {shown.length === 0 && <p className="p-2 text-sm text-muted-foreground">No eligible assets.</p>}
                 {shown.map((o) => (
                     <label key={o.value} htmlFor={`asset-${o.value}`} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-accent">
-                        <Checkbox id={`asset-${o.value}`} checked={selected.includes(o.value)} onCheckedChange={() => toggle(o.value)} />
+                        <Checkbox id={`asset-${o.value}`} value={selected.includes(o.value)} onValueChange={() => toggle(o.value)} />
                         <span>{o.label}</span>
                     </label>
                 ))}

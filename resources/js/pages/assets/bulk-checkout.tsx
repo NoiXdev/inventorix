@@ -1,7 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckoutFields, checkoutDefaults, type CheckoutData, type CheckoutOptions } from '@/components/assets/checkout-dialogs';
 import { BulkAssetPicker, assetIdsError, type BulkAsset, type SkippedAsset } from '@/components/assets/bulk-asset-picker';
 
@@ -33,7 +32,6 @@ export default function BulkCheckout({ availableAssets, preselectedIds, skipped,
 
     return (
         <AppLayout title="Bulk checkout" breadcrumbs={[{ label: 'Assets', href: '/app/assets' }, { label: 'Bulk checkout' }]}>
-            <h1 className="mb-6 text-2xl font-semibold">Bulk checkout</h1>
             <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[3fr_2fr]">
                 <BulkAssetPicker
                     assets={availableAssets} value={form.data.asset_ids} onChange={(ids) => form.setData('asset_ids', ids)}
@@ -51,7 +49,7 @@ export default function BulkCheckout({ availableAssets, preselectedIds, skipped,
                         <CheckoutFields data={form.data} setData={form.setData} errors={form.errors} options={checkoutOptions} />
                         <div className="flex justify-end gap-2 pt-2">
                             <Button type="button" variant="ghost" asChild><Link href="/app/assets">Cancel</Link></Button>
-                            <Button type="submit" disabled={form.processing || count === 0 || tooMany}>
+                            <Button type="submit" loading={form.processing} disabled={count === 0 || tooMany}>
                                 Check out {count || ''}
                             </Button>
                         </div>

@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 import { Lock } from 'lucide-react';
+import {
+    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Tabs,
+    type DescriptionItem, type StateTone, type TabItem,
+} from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
 import { AssetAttachments, type AttachmentItem } from '@/components/assets/asset-attachments';
 import { AssetMaintenances } from '@/components/assets/asset-maintenances';
@@ -61,163 +62,165 @@ interface Props {
     components?: InstalledComponent[] | null;
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** A fact whose value is drawn by the page (a link, badges, a multi-line text) rather than as text. */
+type Fact = DescriptionItem & { node?: ReactNode };
+
+/** A titled card of facts. A fact with a `node` is drawn as that node; one without falls back to its text. */
+function Facts({ title, items, columns = 3 }: { title?: string; items: Fact[]; columns?: 1 | 2 | 3 }) {
     return (
-        <div className="space-y-1">
-            <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
-            <div className="text-sm">{children}</div>
-        </div>
+        <Card>
+            {title && <CardHeader><CardTitle>{title}</CardTitle></CardHeader>}
+            <CardContent>
+                <DescriptionList items={items} columns={columns} value={(item) => (item as Fact).node} />
+            </CardContent>
+        </Card>
     );
 }
+
+const ACCEPTANCE: Record<string, { label: string; tone: StateTone }> = {
+    accepted: { label: 'Accepted', tone: 'success' },
+    declined: { label: 'Declined', tone: 'danger' },
+    pending: { label: 'Pending', tone: 'warning' },
+};
 
 export default function ShowAsset({ asset, attachments, attachmentCategoryOptions, maintenances = [], maintenanceTotalCost = '0.00', maintenanceTypeOptions = [], supplierOptions = [], history, customFields = [], checkoutBlocker, checkoutOptions, auditOptions, licenses, accessories, components }: Props) {
     const can = useCan();
     const canCheckout = asset.assignee !== null ? can('assets.checkin') : can('assets.checkout');
     const showMaintenances = can('maintenances.view');
 
+    const assignee = asset.assignee ? (
+        <span>
+            <span className="text-muted-foreground">{ASSIGNEE_LABELS[asset.assignee.type]}: </span>
+            {asset.assignee.url ? <Link href={asset.assignee.url} className="hover:underline">{asset.assignee.name}</Link> : asset.assignee.name}
+        </span>
+    ) : undefined;
+    const acceptance = asset.accepted ? (ACCEPTANCE[asset.accepted] ?? ACCEPTANCE.pending) : null;
+
+    const summary = (
+        <Card>
+            <CardContent className="space-y-4">
+                {asset.image_url && <img src={asset.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
+                <DescriptionList
+                    items={[
+                        { label: 'Status', value: asset.status?.name ?? null },
+                        { label: 'Asset tag', value: asset.asset_tag, copy: asset.asset_tag !== null },
+                        { label: 'Assigned to', value: asset.assignee?.name ?? null },
+                        { label: 'Location', value: asset.location_name },
+                    ]}
+                    value={(item) => (item.label === 'Status' && asset.status ? <StatusBadge status={asset.status} />
+                        : item.label === 'Assigned to' ? assignee : undefined)}
+                />
+            </CardContent>
+        </Card>
+    );
+
+    const general = (
+        <div className="space-y-4">
+            <Facts title="Details" items={[
+                { label: 'Serial', value: asset.serial },
+                { label: 'Category', value: asset.category_name },
+                { label: 'Manufacturer', value: asset.manufacturer_name },
+                { label: 'Model', value: asset.model_name },
+                { label: 'Default location', value: asset.rtd_location_name },
+                { label: 'Requestable', value: yesNo(asset.requestable) },
+                {
+                    label: 'Tags', value: asset.tags.join(', ') || null,
+                    node: asset.tags.length ? <span className="flex flex-wrap gap-1">{asset.tags.map((t) => <Badge key={t}>{t}</Badge>)}</span> : undefined,
+                },
+                { label: 'Created', value: asset.created_at },
+                { label: 'Updated', value: asset.updated_at },
+            ]} />
+            <Facts title="Purchase & lifecycle" items={[
+                { label: 'Supplier', value: asset.supplier_name },
+                { label: 'Order number', value: asset.order_number },
+                { label: 'Purchase date', value: asset.purchase_date },
+                { label: 'Purchase cost', value: asset.purchase_cost },
+                {
+                    label: 'Warranty',
+                    value: asset.warranty_months != null ? `${asset.warranty_months} months${asset.warranty_end ? ` (until ${asset.warranty_end})` : ''}` : null,
+                },
+                { label: 'Depreciate', value: yesNo(asset.depreciate) },
+                { label: 'EOL date', value: asset.asset_eol_date ? `${asset.asset_eol_date}${asset.eol_explicit ? ' (set by hand)' : ''}` : null },
+                { label: 'Last audit', value: asset.last_audit_date },
+                { label: 'Next audit', value: asset.next_audit_date },
+                { label: 'Physical', value: yesNo(asset.physical) },
+                { label: 'BYOD', value: yesNo(asset.byod) },
+            ]} />
+            <Facts title="Check-outs" items={[
+                { label: 'Last checkout', value: asset.last_checkout },
+                { label: 'Last check-in', value: asset.last_checkin },
+                { label: 'Expected check-in', value: asset.expected_checkin },
+                ...(acceptance ? [{ label: 'Acceptance', value: acceptance.label, node: <Badge tone={acceptance.tone}>{acceptance.label}</Badge> }] : []),
+                { label: 'Checkouts', value: asset.checkout_counter },
+                { label: 'Check-ins', value: asset.checkin_counter },
+                { label: 'Requests', value: asset.requests_counter },
+            ]} />
+            {asset.notes && (
+                <Facts columns={1} items={[
+                    { label: 'Notes', value: asset.notes, node: <span className="whitespace-pre-line">{asset.notes}</span> },
+                ]} />
+            )}
+            {customFields.length > 0 && (
+                <Facts title="Custom fields" items={customFields.map((f) => ({
+                    key: f.name,
+                    label: f.name,
+                    value: f.value,
+                    node: f.encrypted || f.value?.includes('\n') ? (
+                        <span className="inline-flex items-center gap-1 whitespace-pre-line">
+                            {f.encrypted && <Lock className="h-3 w-3 text-muted-foreground" aria-label="Encrypted" />}
+                            {f.value ?? '—'}
+                        </span>
+                    ) : undefined,
+                }))} />
+            )}
+        </div>
+    );
+
+    const tabs: TabItem[] = [
+        { value: 'general', label: 'General' },
+        { value: 'attachments', label: 'Attachments' },
+        ...(showMaintenances ? [{ value: 'maintenances', label: 'Maintenances', count: asset.maintenancesCount ?? maintenances.length }] : []),
+        ...(licenses ? [{ value: 'licenses', label: 'Licenses', count: licenses.length }] : []),
+        ...(accessories ? [{ value: 'accessories', label: 'Accessories', count: accessories.length }] : []),
+        ...(components ? [{ value: 'components', label: 'Components', count: components.length }] : []),
+        { value: 'history', label: 'History' },
+    ];
+
     return (
-        <AppLayout title="Asset" breadcrumbs={[{ label: 'Assets', href: '/app/assets' }, { label: asset.name ?? asset.asset_tag ?? asset.serial ?? 'Asset' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-semibold">{asset.name ?? asset.model_name ?? 'Asset'}</h1>
-                    <StatusBadge status={asset.status} />
-                    {asset.archived && <Badge variant="outline">Archived</Badge>}
-                </div>
-                <div className="flex gap-2">
+        <AppLayout
+            title={asset.name ?? asset.model_name ?? 'Asset'}
+            breadcrumbs={[{ label: 'Assets', href: '/app/assets' }, { label: asset.name ?? asset.asset_tag ?? asset.serial ?? 'Asset' }]}
+            badges={asset.archived ? <Badge>Archived</Badge> : undefined}
+            actions={(
+                <>
                     {can('assets.audit') && <AuditDialog assetId={asset.id} locationName={asset.location_name} options={auditOptions} />}
                     {canCheckout && <CheckoutDialogs assetId={asset.id} checkedOut={asset.assignee !== null} blocker={checkoutBlocker} options={checkoutOptions} />}
                     {can('assets.edit') && <Button asChild><Link href={`/app/assets/${asset.id}/edit`}>Edit</Link></Button>}
-                </div>
-            </div>
-
-            <Tabs defaultValue="general">
-                <TabsList>
-                    <TabsTrigger value="general">General</TabsTrigger>
-                    <TabsTrigger value="attachments">Attachments</TabsTrigger>
-                    {showMaintenances && <TabsTrigger value="maintenances">Maintenances ({asset.maintenancesCount ?? maintenances.length})</TabsTrigger>}
-                    {licenses && <TabsTrigger value="licenses">Licenses ({licenses.length})</TabsTrigger>}
-                    {accessories && <TabsTrigger value="accessories">Accessories ({accessories.length})</TabsTrigger>}
-                    {components && <TabsTrigger value="components">Components ({components.length})</TabsTrigger>}
-                    <TabsTrigger value="history">History</TabsTrigger>
-                </TabsList>
-
-                {accessories && (
-                    <TabsContent value="accessories" className="mt-4">
-                        <HeldAccessories accessories={accessories} empty="No accessories are checked out to this asset." />
-                    </TabsContent>
-                )}
-                {components && (
-                    <TabsContent value="components" className="mt-4">
-                        <InstalledComponents components={components} empty="No components are installed in this asset." />
-                    </TabsContent>
-                )}
-                {licenses && (
-                    <TabsContent value="licenses" className="mt-4">
-                        <HeldLicenses licenses={licenses} empty="No license seats are checked out to this asset." />
-                    </TabsContent>
-                )}
-
-                <TabsContent value="general" className="mt-4">
-                    <Card>
-                        <CardContent className="grid grid-cols-2 gap-6 py-6 md:grid-cols-3">
-                            {asset.image_url && (
-                                <div className="col-span-2 md:col-span-3">
-                                    <img src={asset.image_url} alt="" className="h-32 w-auto rounded-md border object-contain" />
-                                </div>
-                            )}
-                            <Field label="Asset tag">{asset.asset_tag ?? '—'}</Field>
-                            <Field label="Serial">{asset.serial ?? '—'}</Field>
-                            <Field label="Category">{asset.category_name ?? '—'}</Field>
-                            <Field label="Manufacturer">{asset.manufacturer_name ?? '—'}</Field>
-                            <Field label="Model">{asset.model_name ?? '—'}</Field>
-                            <Field label="Assigned to">
-                                {asset.assignee ? (
-                                    <span>
-                                        <span className="text-muted-foreground">{ASSIGNEE_LABELS[asset.assignee.type]}: </span>
-                                        {asset.assignee.url ? <Link href={asset.assignee.url} className="hover:underline">{asset.assignee.name}</Link> : asset.assignee.name}
-                                    </span>
-                                ) : '—'}
-                            </Field>
-                            <Field label="Location">{asset.location_name ?? '—'}</Field>
-                            <Field label="Default location">{asset.rtd_location_name ?? '—'}</Field>
-                            <Field label="Requestable">{yesNo(asset.requestable)}</Field>
-                            <Field label="Tags">
-                                {asset.tags.length ? <div className="flex flex-wrap gap-1">{asset.tags.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}</div> : '—'}
-                            </Field>
-                            <Field label="Created">{asset.created_at ?? '—'}</Field>
-                            <Field label="Updated">{asset.updated_at ?? '—'}</Field>
-                        </CardContent>
-                    </Card>
-                    <Card className="mt-4">
-                        <CardContent className="grid grid-cols-2 gap-6 py-6 md:grid-cols-3">
-                            <Field label="Supplier">{asset.supplier_name ?? '—'}</Field>
-                            <Field label="Order number">{asset.order_number ?? '—'}</Field>
-                            <Field label="Purchase date">{asset.purchase_date ?? '—'}</Field>
-                            <Field label="Purchase cost">{asset.purchase_cost ?? '—'}</Field>
-                            <Field label="Warranty">
-                                {asset.warranty_months != null ? `${asset.warranty_months} months${asset.warranty_end ? ` (until ${asset.warranty_end})` : ''}` : '—'}
-                            </Field>
-                            <Field label="Depreciate">{yesNo(asset.depreciate)}</Field>
-                            <Field label="EOL date">{asset.asset_eol_date ? `${asset.asset_eol_date}${asset.eol_explicit ? ' (set by hand)' : ''}` : '—'}</Field>
-                            <Field label="Last audit">{asset.last_audit_date ?? '—'}</Field>
-                            <Field label="Next audit">{asset.next_audit_date ?? '—'}</Field>
-                            <Field label="Physical">{yesNo(asset.physical)}</Field>
-                            <Field label="BYOD">{yesNo(asset.byod)}</Field>
-                        </CardContent>
-                    </Card>
-                    <Card className="mt-4">
-                        <CardContent className="grid grid-cols-2 gap-6 py-6 md:grid-cols-3">
-                            <Field label="Last checkout">{asset.last_checkout ?? '—'}</Field>
-                            <Field label="Last check-in">{asset.last_checkin ?? '—'}</Field>
-                            <Field label="Expected check-in">{asset.expected_checkin ?? '—'}</Field>
-                            {asset.accepted && (
-                                <Field label="Acceptance">
-                                    <Badge variant={asset.accepted === 'declined' ? 'destructive' : asset.accepted === 'accepted' ? 'default' : 'secondary'}>
-                                        {asset.accepted === 'accepted' ? 'Accepted' : asset.accepted === 'declined' ? 'Declined' : 'Pending'}
-                                    </Badge>
-                                </Field>
-                            )}
-                            <Field label="Checkouts">{asset.checkout_counter}</Field>
-                            <Field label="Check-ins">{asset.checkin_counter}</Field>
-                            <Field label="Requests">{asset.requests_counter}</Field>
-                        </CardContent>
-                    </Card>
-                    {asset.notes && (
-                        <Card className="mt-4">
-                            <CardContent className="py-6">
-                                <Field label="Notes"><span className="whitespace-pre-line">{asset.notes}</span></Field>
-                            </CardContent>
-                        </Card>
-                    )}
-                    {customFields.length > 0 && (
-                        <Card className="mt-4">
-                            <CardContent className="grid grid-cols-2 gap-6 py-6 md:grid-cols-3">
-                                {customFields.map((f) => (
-                                    <Field key={f.name} label={f.name}>
-                                        <span className="inline-flex items-center gap-1 whitespace-pre-line">
-                                            {f.encrypted && <Lock className="h-3 w-3 text-muted-foreground" aria-label="Encrypted" />}
-                                            {f.value ?? '—'}
-                                        </span>
-                                    </Field>
-                                ))}
-                            </CardContent>
-                        </Card>
-                    )}
-                </TabsContent>
-
-                <TabsContent value="attachments" className="mt-4">
-                    <AssetAttachments assetId={asset.id} attachments={attachments} categoryOptions={attachmentCategoryOptions} />
-                </TabsContent>
-                {showMaintenances && (
-                    <TabsContent value="maintenances" className="mt-4">
-                        <AssetMaintenances assetId={asset.id} maintenances={maintenances} totalCost={maintenanceTotalCost}
-                            typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
-                    </TabsContent>
-                )}
-                <TabsContent value="history" className="mt-4">
-                    <AssetHistory history={history} />
-                </TabsContent>
-            </Tabs>
+                </>
+            )}
+        >
+            <DetailLayout nav={summary}>
+                <Tabs
+                    className="gap-4"
+                    listLabel="Asset sections"
+                    items={tabs}
+                    defaultValue="general"
+                    panels={{
+                        general,
+                        attachments: <AssetAttachments assetId={asset.id} attachments={attachments} categoryOptions={attachmentCategoryOptions} />,
+                        ...(showMaintenances ? {
+                            maintenances: (
+                                <AssetMaintenances assetId={asset.id} maintenances={maintenances} totalCost={maintenanceTotalCost}
+                                    typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
+                            ),
+                        } : {}),
+                        ...(licenses ? { licenses: <HeldLicenses licenses={licenses} empty="No license seats are checked out to this asset." /> } : {}),
+                        ...(accessories ? { accessories: <HeldAccessories accessories={accessories} empty="No accessories are checked out to this asset." /> } : {}),
+                        ...(components ? { components: <InstalledComponents components={components} empty="No components are installed in this asset." /> } : {}),
+                        history: <AssetHistory history={history} />,
+                    }}
+                />
+            </DetailLayout>
         </AppLayout>
     );
 }

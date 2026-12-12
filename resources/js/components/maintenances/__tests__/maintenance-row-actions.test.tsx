@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { post, del, can, notify } = vi.hoisted(() => ({
@@ -11,6 +11,7 @@ vi.mock('@inertiajs/react', async () => {
 vi.mock('@/hooks/use-can', () => ({ useCan: () => can }));
 vi.mock('@/lib/notify', () => ({ notify }));
 
+import { ConfirmProvider } from '@/hooks/use-confirm';
 import { MaintenanceRowActions } from '../maintenance-row-actions';
 import type { MaintenanceRow } from '../types';
 
@@ -29,7 +30,6 @@ describe('MaintenanceRowActions errors', () => {
     beforeEach(() => {
         [post, del, notify.error].forEach((f) => f.mockClear());
         can.mockImplementation(() => true);
-        vi.stubGlobal('confirm', () => true);
     });
 
     it('toasts the server message when completing fails validation', () => {
@@ -39,12 +39,15 @@ describe('MaintenanceRowActions errors', () => {
         expect(notify.error).toHaveBeenCalledWith('A maintenance cannot be completed before its start date.');
     });
 
-    it('falls back to a generic message for complete, reopen and delete', () => {
-        const { unmount } = render(<MaintenanceRowActions row={open} onEdit={vi.fn()} />);
+    it('falls back to a generic message for complete, reopen and delete', async () => {
+        const { unmount } = render(<><ConfirmProvider /><MaintenanceRowActions row={open} onEdit={vi.fn()} /></>);
         fireEvent.click(screen.getByRole('button', { name: 'Complete Screen swap' }));
         lastOptions(post).onError({});
         expect(notify.error).toHaveBeenLastCalledWith('Could not complete the maintenance.');
         fireEvent.click(screen.getByRole('button', { name: 'Delete Screen swap' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete this maintenance?' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+        await vi.waitFor(() => expect(del).toHaveBeenCalled());
         lastOptions(del).onError({});
         expect(notify.error).toHaveBeenLastCalledWith('Could not delete the maintenance.');
         unmount();
@@ -54,5 +57,14 @@ describe('MaintenanceRowActions errors', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Reopen Screen swap' }));
         lastOptions(post).onError({});
         expect(notify.error).toHaveBeenLastCalledWith('Could not reopen the maintenance.');
+    });
+
+    it('deletes only after the question is confirmed', async () => {
+        render(<><ConfirmProvider /><MaintenanceRowActions row={open} onEdit={vi.fn()} /></>);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete Screen swap' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete this maintenance?' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+        expect(del).not.toHaveBeenCalled();
     });
 });

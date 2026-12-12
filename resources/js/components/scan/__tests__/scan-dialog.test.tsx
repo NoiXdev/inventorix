@@ -12,8 +12,9 @@ describe('ScanDialog', () => {
     it('manual submit navigates to resolve', () => {
         get.mockClear();
         render(<ScanDialog open onClose={() => {}} />);
-        fireEvent.change(screen.getByPlaceholderText(/UUID/i), { target: { value: 'abc-123' } });
-        fireEvent.click(screen.getByRole('button', { name: /öffnen|open/i }));
+        expect(screen.getByRole('dialog', { name: 'Scan QR code' })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('UUID'), { target: { value: 'abc-123' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Open' }));
         expect(get).toHaveBeenCalledWith('/app/scan/resolve', { code: 'abc-123' });
     });
 });

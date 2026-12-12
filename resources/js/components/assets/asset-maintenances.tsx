@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Badge, Button, EmptyState } from '@noix-dev/brix-react';
 import { useCan } from '@/hooks/use-can';
 import { MaintenanceRowActions } from '@/components/maintenances/maintenance-row-actions';
 import { MaintenanceDialog } from '@/components/maintenances/maintenance-dialog';
@@ -31,16 +30,16 @@ export function AssetMaintenances({ assetId, maintenances, totalCost, typeOption
             </div>
 
             {maintenances.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No maintenances.</p>
+                <EmptyState size="block" title="No maintenances." description="Repairs, upgrades and other work on this asset show up here." />
             ) : (
                 <div className="divide-y rounded-md border">
                     {maintenances.map((m) => (
                         <div key={m.id} className="flex items-start gap-3 px-3 py-2 text-sm">
-                            <Badge variant={m.status === 'open' ? 'default' : 'outline'}>{m.type_label}</Badge>
+                            <Badge tone={m.status === 'open' ? 'info' : 'neutral'}>{m.type_label}</Badge>
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-medium">{m.title}</span>
-                                    {m.is_warranty && <Badge variant="secondary">Warranty</Badge>}
+                                    {m.is_warranty && <Badge hue="teal">Warranty</Badge>}
                                 </div>
                                 <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                                     {m.supplier_name && <span>{m.supplier_name}</span>}

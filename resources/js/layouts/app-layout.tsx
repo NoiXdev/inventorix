@@ -11,6 +11,8 @@ interface Props {
     title: string;
     breadcrumbs?: BreadcrumbItem[];
     description?: string;
+    /** Status badges beside the title (a record's state, "Archived"). */
+    badges?: ReactNode;
     actions?: ReactNode;
     children: ReactNode;
 }
@@ -25,7 +27,7 @@ export function FeedbackHosts() {
     );
 }
 
-export default function AppLayout({ title, breadcrumbs, description, actions, children }: Props) {
+export default function AppLayout({ title, breadcrumbs, description, badges, actions, children }: Props) {
     const { url, props } = usePage<PageProps>();
     const flash = props.flash;
 
@@ -46,7 +48,7 @@ export default function AppLayout({ title, breadcrumbs, description, actions, ch
                 scrollKey={url.split('?')[0]}
             >
                 <main className="space-y-6">
-                    <PageHeader title={title} description={description} actions={actions} />
+                    <PageHeader title={title} description={description} badges={badges} actions={actions} />
                     {children}
                 </main>
             </FrameSidebar>

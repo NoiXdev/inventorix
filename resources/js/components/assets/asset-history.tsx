@@ -1,5 +1,4 @@
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { Badge, EmptyState, Timeline, type StateTone, type TimelineItem } from '@noix-dev/brix-react';
 
 export interface HistoryChange { field: string; label: string; old: string | null; new: string | null; }
 export interface HistoryEntry {
@@ -7,42 +6,59 @@ export interface HistoryEntry {
     created_at: string | null; changes: HistoryChange[]; note?: string | null;
 }
 
-const EVENT_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-    created: 'default', updated: 'secondary', deleted: 'destructive', checked_out: 'default', checked_in: 'default',
+const EVENT_TONE: Record<string, StateTone> = {
+    created: 'success', updated: 'info', deleted: 'danger', checked_out: 'info', checked_in: 'info',
 };
 
+/**
+ * The activity of a record as a Brix timeline, in the server's order (newest first). The time is
+ * the server's own text, so the entries carry no `at` and are not grouped by day.
+ */
 export function AssetHistory({ history }: { history: HistoryEntry[] }) {
-    if (history.length === 0) {
-        return <p className="text-sm text-muted-foreground">No history yet.</p>;
-    }
+    const byId = new Map(history.map((e) => [e.id, e]));
+    const items: TimelineItem[] = history.map((e) => ({
+        id: e.id,
+        actor: e.causer_name,
+        tone: EVENT_TONE[e.event] ?? 'neutral',
+    }));
 
     return (
-        <div className="space-y-3">
-            {history.map((e) => (
-                <Card key={e.id}>
-                    <CardContent className="py-4">
-                        <div className="flex items-center gap-3 text-sm">
-                            <Badge variant={EVENT_VARIANT[e.event] ?? 'outline'}>{e.event_label}</Badge>
-                            <span className="font-medium">{e.causer_name}</span>
-                            <span className="text-xs text-muted-foreground">{e.created_at ?? ''}</span>
-                        </div>
-                        {e.note && <p className="mt-2 whitespace-pre-line text-sm">{e.note}</p>}
+        <Timeline
+            items={items}
+            groupByDay={false}
+            label="History"
+            empty={<EmptyState size="block" title="No history yet." description="Changes, check-outs and check-ins show up here." />}
+            action={({ item }) => {
+                const e = byId.get(item.id as number)!;
+                return (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                        <Badge tone={EVENT_TONE[e.event] ?? 'neutral'}>{e.event_label}</Badge>
+                        {e.created_at && <span className="text-xs text-muted-foreground">{e.created_at}</span>}
+                    </span>
+                );
+            }}
+            body={({ item }) => {
+                const e = byId.get(item.id as number)!;
+                if (!e.note && e.changes.length === 0) return null;
+                return (
+                    <div className="space-y-2 text-sm">
+                        {e.note && <p className="whitespace-pre-line">{e.note}</p>}
                         {e.changes.length > 0 && (
-                            <ul className="mt-2 space-y-1 text-sm">
+                            <div className="space-y-1">
                                 {e.changes.map((c) => (
-                                    <li key={c.field} className="text-muted-foreground">
+                                    <div key={c.field} className="text-muted-foreground">
                                         <span className="font-medium text-foreground">{c.label}</span>
                                         {': '}
                                         <span>{c.old ?? '—'}</span>
                                         <span className="mx-1">→</span>
                                         <span className="text-foreground">{c.new ?? '—'}</span>
-                                    </li>
+                                    </div>
                                 ))}
-                            </ul>
+                            </div>
                         )}
-                    </CardContent>
-                </Card>
-            ))}
-        </div>
+                    </div>
+                );
+            }}
+        />
     );
 }

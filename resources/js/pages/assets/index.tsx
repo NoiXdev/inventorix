@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { Eye, LogIn, LogOut, Pencil, PencilLine, QrCode, Trash2 } from 'lucide-react';
+import { Badge, Button, Callout } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
 import { AssetImportDialog } from '@/components/assets/asset-import-dialog';
-import { Card, CardContent } from '@/components/ui/card';
 import { useCan } from '@/hooks/use-can';
+import { useConfirm } from '@/hooks/use-confirm';
 import { QrPrintModal } from '@/components/qr-print/qr-print-modal';
 import type { LabelItem } from '@/plugins/qr-print/types';
 
@@ -49,6 +48,7 @@ interface Props {
 export default function AssetsIndex({ assets, statusOptions, categoryOptions, manufacturerOptions, locationOptions, dueOptions = [], customColumns = [], importResult }: Props) {
     const [printItems, setPrintItems] = useState<LabelItem[] | null>(null);
     const can = useCan();
+    const ask = useConfirm();
     const showMaintenances = can('maintenances.view');
 
     const columns: TableColumn<Row>[] = [
@@ -57,7 +57,7 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
             cell: (row) => (
                 <span className="flex items-center gap-2">
                     {row.name ?? '—'}
-                    {row.archived && <Badge variant="outline">Archived</Badge>}
+                    {row.archived && <Badge>Archived</Badge>}
                 </span>
             ),
         },
@@ -69,62 +69,65 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
         { key: 'assignee_name', label: 'Assigned to', sortable: true, cell: (row) => row.assignee_name ?? '—' },
         { key: 'assets.serial', label: 'Serial', sortable: true, cell: (row) => row.serial ?? '—' },
         { key: 'assets.purchase_cost', label: 'Purchase cost', sortable: true, cell: (row) => row.purchase_cost ?? '—' },
-        ...(showMaintenances ? [{ key: 'maintenances_count', label: 'Maintenances', sortable: true, cell: (row: Row) => <Badge variant="secondary">{row.maintenances_count ?? 0}</Badge> }] : []),
+        ...(showMaintenances ? [{ key: 'maintenances_count', label: 'Maintenances', sortable: true, cell: (row: Row) => <Badge>{row.maintenances_count ?? 0}</Badge> }] : []),
         ...customColumns.map((c): TableColumn<Row> => ({
             key: `assets.${c.key}`, label: c.label, sortable: true,
             cell: (row) => row.custom?.[c.key] ?? '—',
         })),
     ];
 
-    const rowActions = (row: Row) => (
-        <div className="flex justify-end gap-1">
-            <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row)])} aria-label="Print QR"><QrCode className="h-4 w-4" /></Button>
-            <Button asChild variant="ghost" size="icon"><Link href={`/app/assets/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
-            {can('assets.edit') && <Button asChild variant="ghost" size="icon"><Link href={`/app/assets/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>}
-            {can('assets.delete') && <Button variant="ghost" size="icon" onClick={() => { if (confirm('Delete this asset?')) router.delete(`/app/assets/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button>}
-        </div>
-    );
+    const remove = async (row: Row) => {
+        if (await ask({ title: 'Delete this asset?', confirmLabel: 'Delete', destructive: true })) router.delete(`/app/assets/${row.id}`);
+    };
+
+    const rowActions = (row: Row) => {
+        const name = row.name ?? row.asset_tag ?? 'asset';
+        return (
+            <div className="flex justify-end gap-1">
+                <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row)])} aria-label="Print QR" tooltip><QrCode className="h-4 w-4" /></Button>
+                <Button asChild variant="ghost" size="icon"><Link href={`/app/assets/${row.id}`} aria-label={`View ${name}`}><Eye className="h-4 w-4" /></Link></Button>
+                {can('assets.edit') && <Button asChild variant="ghost" size="icon"><Link href={`/app/assets/${row.id}/edit`} aria-label={`Edit ${name}`}><Pencil className="h-4 w-4" /></Link></Button>}
+                {can('assets.delete') && <Button variant="ghost" size="icon" onClick={() => void remove(row)} aria-label={`Delete ${name}`} tooltip><Trash2 className="h-4 w-4" /></Button>}
+            </div>
+        );
+    };
 
     return (
-        <AppLayout title="Assets" breadcrumbs={[{ label: 'Assets' }]}>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-                <h1 className="text-2xl font-semibold">Assets</h1>
-                <div className="flex flex-wrap justify-end gap-2">
-                    {can('assets.view') && (
-                        <Button variant="outline" asChild>
-                            <a href={`/app/assets/export${typeof window !== 'undefined' ? window.location.search : ''}`}>Export</a>
-                        </Button>
-                    )}
-                    {can('import') && can('assets.create') && <AssetImportDialog />}
-                    {can('assets.checkout') && (
-                        <Button variant="outline" asChild>
-                            <Link href="/app/assets/bulk-checkout"><LogOut className="h-4 w-4" /> Bulk checkout</Link>
-                        </Button>
-                    )}
-                    {can('assets.checkin') && (
-                        <Button variant="outline" asChild>
-                            <Link href="/app/assets/bulk-checkin"><LogIn className="h-4 w-4" /> Bulk check-in</Link>
-                        </Button>
-                    )}
-                    {can('assets.edit') && (
-                        <Button variant="outline" asChild>
-                            <Link href="/app/assets/bulk-edit"><PencilLine className="h-4 w-4" /> Bulk edit</Link>
-                        </Button>
-                    )}
-                    {can('assets.create') && <Button asChild><Link href="/app/assets/create">New asset</Link></Button>}
-                </div>
-            </div>
+        <AppLayout title="Assets" breadcrumbs={[{ label: 'Assets' }]} actions={(
+            <>
+                {can('assets.view') && (
+                    <Button variant="outline" asChild>
+                        <a href={`/app/assets/export${typeof window !== 'undefined' ? window.location.search : ''}`}>Export</a>
+                    </Button>
+                )}
+                {can('import') && can('assets.create') && <AssetImportDialog />}
+                {can('assets.checkout') && (
+                    <Button variant="outline" asChild>
+                        <Link href="/app/assets/bulk-checkout"><LogOut className="h-4 w-4" /> Bulk checkout</Link>
+                    </Button>
+                )}
+                {can('assets.checkin') && (
+                    <Button variant="outline" asChild>
+                        <Link href="/app/assets/bulk-checkin"><LogIn className="h-4 w-4" /> Bulk check-in</Link>
+                    </Button>
+                )}
+                {can('assets.edit') && (
+                    <Button variant="outline" asChild>
+                        <Link href="/app/assets/bulk-edit"><PencilLine className="h-4 w-4" /> Bulk edit</Link>
+                    </Button>
+                )}
+                {can('assets.create') && <Button asChild><Link href="/app/assets/create">New asset</Link></Button>}
+            </>
+        )}>
             {importResult && (
-                <Card className="mb-4">
-                    <CardContent className="py-4 text-sm">
-                        <div className="font-medium">Imported {importResult.imported}{importResult.failed.length ? `, ${importResult.failed.length} failed` : ''}.</div>
-                        {importResult.failed.length > 0 && (
-                            <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-muted-foreground">
-                                {importResult.failed.map((f) => <li key={f.row}>Row {f.row}: {f.message}</li>)}
-                            </ul>
-                        )}
-                    </CardContent>
-                </Card>
+                <Callout tone={importResult.failed.length ? 'warning' : 'success'}
+                    title={`Imported ${importResult.imported}${importResult.failed.length ? `, ${importResult.failed.length} failed` : ''}.`}>
+                    {importResult.failed.length > 0 && (
+                        <ul className="max-h-48 space-y-1 overflow-y-auto">
+                            {importResult.failed.map((f) => <li key={f.row}>Row {f.row}: {f.message}</li>)}
+                        </ul>
+                    )}
+                </Callout>
             )}
             <DataTable
                 columns={columns}
@@ -160,7 +163,9 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                                 <PencilLine className="h-4 w-4" /> Edit ({ids.length})
                             </Button>
                         )}
-                        <Button size="sm" onClick={() => { setPrintItems(assets.data.filter((r) => ids.includes(r.id)).map(itemFor)); clear(); }}>QR drucken ({ids.length})</Button>
+                        <Button size="sm" onClick={() => { setPrintItems(assets.data.filter((r) => ids.includes(r.id)).map(itemFor)); clear(); }}>
+                            <QrCode className="h-4 w-4" /> Print QR ({ids.length})
+                        </Button>
                     </>
                 )}
             />

@@ -2,13 +2,11 @@ import { useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import axios from 'axios';
 import { CheckCircle2, ScanLine, XCircle } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { DateField } from '@/components/form/date-field';
+import { TextareaField } from '@/components/form/textarea-field';
 
 type Option = { value: string; label: string };
 
@@ -87,7 +85,6 @@ export default function AuditScan({ locationOptions, nextAuditDate }: Props) {
 
     return (
         <AppLayout title="Audit" breadcrumbs={[{ label: 'Assets', href: '/app/assets' }, { label: 'Audit' }]}>
-            <h1 className="mb-6 text-2xl font-semibold">Audit</h1>
             <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
                 <Card className="h-fit">
                     <CardHeader>
@@ -98,10 +95,7 @@ export default function AuditScan({ locationOptions, nextAuditDate }: Props) {
                         <ComboboxField id="scan_location_id" label="Seen at location" nullable options={locationOptions}
                             value={locationId} onChange={setLocationId} />
                         <DateField id="scan_next_audit_date" label="Next audit" value={nextAudit} onChange={setNextAudit} />
-                        <div className="space-y-2">
-                            <Label htmlFor="scan_note">Note</Label>
-                            <Textarea id="scan_note" value={note} onChange={(e) => setNote(e.target.value)} />
-                        </div>
+                        <TextareaField id="scan_note" label="Note" rows={3} value={note} onChange={setNote} />
                     </CardContent>
                 </Card>
 
@@ -129,7 +123,7 @@ export default function AuditScan({ locationOptions, nextAuditDate }: Props) {
                                 {results.map((r) => (
                                     <li key={r.key} className="flex items-start gap-3 px-3 py-2">
                                         {r.ok
-                                            ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" aria-label="Audited" />
+                                            ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label="Audited" />
                                             : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-label="Failed" />}
                                         <div className="min-w-0 flex-1">
                                             {r.asset
