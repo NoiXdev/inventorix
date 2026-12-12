@@ -27,7 +27,7 @@ describe('HandoverWizard', () => {
     it('advances to the recipient step via Next', () => {
         render(<HandoverWizard {...props} />);
         // pick the eligible asset so step 1 is valid
-        // (radix-ui's Checkbox renders a hidden bubble <input> alongside the
+        // (the Checkbox renders a hidden bubble <input> alongside the
         // visible checkbox button for native form association, so the query
         // is scoped to the button to avoid ambiguous matches)
         fireEvent.click(screen.getByLabelText('(Acme) X1 — SN1', { selector: 'button' }));

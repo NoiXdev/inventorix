@@ -1,6 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@noix-dev/brix-react';
 import { PasswordField } from '@/components/form/password-field';
 import { FormError } from '@/components/form/form-error';
 
@@ -13,7 +12,7 @@ export default function ResetPassword({ token, email }: Props) {
         <div className="flex min-h-screen items-center justify-center bg-background p-4">
             <Head title="Set your password" />
             <Card className="w-full max-w-sm">
-                <CardHeader><CardTitle>Set your password</CardTitle></CardHeader>
+                <CardHeader><CardTitle as="h1">Set your password</CardTitle></CardHeader>
                 <CardContent>
                     <form onSubmit={submit} className="space-y-4">
                         <p className="text-sm text-muted-foreground">Setting the password for <strong>{email}</strong>.</p>
@@ -23,7 +22,7 @@ export default function ResetPassword({ token, email }: Props) {
                         <PasswordField id="password_confirmation" label="Confirm password" autoComplete="new-password"
                             value={form.data.password_confirmation} onChange={(v) => form.setData('password_confirmation', v)}
                             error={form.errors.password_confirmation} />
-                        <Button type="submit" className="w-full" disabled={form.processing}>Set password</Button>
+                        <Button type="submit" className="w-full" loading={form.processing}>Set password</Button>
                     </form>
                 </CardContent>
             </Card>

@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Card } from '@/components/ui/card';
+import { Card } from '@noix-dev/brix-react';
 import { AcceptanceForm, type AcceptanceData } from '@/components/acceptance/acceptance-form';
 
 interface Props {

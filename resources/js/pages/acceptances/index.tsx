@@ -2,8 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { Copy, Send } from 'lucide-react';
 import { notify } from '@/lib/notify';
 import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Badge, Button, type StateTone } from '@noix-dev/brix-react';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
@@ -15,10 +14,10 @@ interface Row {
     status: 'pending' | 'accepted' | 'declined'; sent_at: string | null; answered_at: string | null; note: string | null;
 }
 
-const STATUS_BADGE: Record<Row['status'], { label: string; variant: 'secondary' | 'default' | 'destructive' }> = {
-    pending: { label: 'Pending', variant: 'secondary' },
-    accepted: { label: 'Accepted', variant: 'default' },
-    declined: { label: 'Declined', variant: 'destructive' },
+const STATUS_BADGE: Record<Row['status'], { label: string; tone: StateTone }> = {
+    pending: { label: 'Pending', tone: 'warning' },
+    accepted: { label: 'Accepted', tone: 'success' },
+    declined: { label: 'Declined', tone: 'danger' },
 };
 const TYPE_LABEL: Record<string, string> = { asset: 'Asset', accessory: 'Accessory', license: 'License', consumable: 'Consumable' };
 
@@ -33,31 +32,35 @@ const columns: TableColumn<Row>[] = [
         ),
     },
     { key: 'user', label: 'User', cell: (row) => row.user_url ? <Link href={row.user_url} className="hover:underline">{row.user_name}</Link> : (row.user_name ?? '—') },
-    { key: 'status', label: 'Status', cell: (row) => <Badge variant={STATUS_BADGE[row.status].variant}>{STATUS_BADGE[row.status].label}</Badge> },
+    { key: 'status', label: 'Status', cell: (row) => <Badge tone={STATUS_BADGE[row.status].tone} dot>{STATUS_BADGE[row.status].label}</Badge> },
     { key: 'sent', label: 'Link sent', cell: (row) => row.sent_at ?? '—' },
     { key: 'answered', label: 'Answered', cell: (row) => row.answered_at ?? '—' },
     { key: 'note', label: 'Note', cell: (row) => <span className="line-clamp-1 max-w-64">{row.note ?? ''}</span> },
 ];
 
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        {row.link && (
-            <Button size="sm" variant="ghost" onClick={() => {
-                void navigator.clipboard?.writeText(row.link!).then(
-                    () => notify.success('Link copied. It is valid for 30 days.'),
-                    () => notify.error('Could not copy the link.'),
-                );
-            }}>
-                <Copy className="h-4 w-4" /> Copy link
-            </Button>
-        )}
-        {row.can_remind && (
-            <Button size="sm" variant="ghost" onClick={() => router.post(`/app/acceptances/${row.id}/remind`, {}, { preserveScroll: true })}>
-                <Send className="h-4 w-4" /> Send again
-            </Button>
-        )}
-    </div>
-);
+const rowActions = (row: Row) => {
+    const who = row.user_name ?? row.item_name;
+    return (
+        <div className="flex justify-end gap-1">
+            {row.link && (
+                <Button size="icon" variant="ghost" aria-label={`Copy link for ${who}`} tooltip onClick={() => {
+                    void navigator.clipboard?.writeText(row.link!).then(
+                        () => notify.success('Link copied. It is valid for 30 days.'),
+                        () => notify.error('Could not copy the link.'),
+                    );
+                }}>
+                    <Copy className="h-4 w-4" />
+                </Button>
+            )}
+            {row.can_remind && (
+                <Button size="icon" variant="ghost" aria-label={`Send again to ${who}`} tooltip
+                    onClick={() => router.post(`/app/acceptances/${row.id}/remind`, {}, { preserveScroll: true })}>
+                    <Send className="h-4 w-4" />
+                </Button>
+            )}
+        </div>
+    );
+};
 
 const STATUS_OPTIONS = [
     { value: 'pending', label: 'Pending' },
@@ -68,11 +71,8 @@ const STATUS_OPTIONS = [
 
 export default function AcceptancesIndex({ acceptances }: { acceptances: { data: Row[]; meta: PaginationMeta }; status: string }) {
     return (
-        <AppLayout title="Acceptances" breadcrumbs={[{ label: 'Acceptances' }]}>
-            <div className="mb-6">
-                <h1 className="text-2xl font-semibold">Acceptances</h1>
-                <p className="text-sm text-muted-foreground">Items from categories that require acceptance. Users answer through the link in their email, without logging in.</p>
-            </div>
+        <AppLayout title="Acceptances" breadcrumbs={[{ label: 'Acceptances' }]}
+            description="Items from categories that require acceptance. Users answer through the link in their email, without logging in.">
             <DataTable columns={columns} rows={acceptances.data} pagination={acceptances.meta} baseUrl="/app/acceptances"
                 filters={[{ key: 'status', label: 'Status', options: STATUS_OPTIONS }]} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { LogIn, LogOut } from 'lucide-react';
-import { Button, Dialog, Tooltip } from '@noix-dev/brix-react';
+import { Button, Dialog } from '@noix-dev/brix-react';
+import { DisabledReason } from '@/components/disabled-reason';
 import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { UserPicker } from '@/components/form/user-picker';
@@ -50,18 +51,19 @@ export function CheckoutDialogs({ assetId, checkedOut, blocker, options }: Props
         if (!options) router.reload({ only: ['checkoutOptions'] });
     };
 
-    const button = checkedOut ? (
-        <Button variant="outline" onClick={openDialog}><LogIn className="h-4 w-4" /> Check in</Button>
-    ) : (
-        <Button variant="outline" onClick={openDialog} disabled={blocker !== null}><LogOut className="h-4 w-4" /> Check out</Button>
-    );
-
     return (
         <>
-            {blocker && !checkedOut ? (
-                // A disabled button gets no pointer events; the span carries the tooltip.
-                <Tooltip trigger={<span tabIndex={0}>{button}</span>} content={blocker} />
-            ) : button}
+            {checkedOut ? (
+                <Button variant="outline" onClick={openDialog}><LogIn className="h-4 w-4" /> Check in</Button>
+            ) : (
+                <DisabledReason reason={blocker}>
+                    {(describedBy) => (
+                        <Button variant="outline" onClick={openDialog} disabled={blocker !== null} aria-describedby={describedBy}>
+                            <LogOut className="h-4 w-4" /> Check out
+                        </Button>
+                    )}
+                </DisabledReason>
+            )}
 
             <Dialog open={open} onOpenChange={setOpen} title={checkedOut ? 'Check in' : 'Check out'} aria-describedby="checkout-dialog-description">
                 <div className="space-y-4">

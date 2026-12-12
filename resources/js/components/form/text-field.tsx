@@ -1,4 +1,5 @@
 import { FormField, Input } from '@noix-dev/brix-react';
+import { autofillProps } from '@/lib/autofill';
 
 interface Props {
     id: string;
@@ -18,7 +19,7 @@ export function TextField({ id, label, value, onChange, error, required, autoFoc
         <FormField id={id} label={label} error={error} required={required} hint={hint}>
             {(field) => (
                 <Input {...field.attrs} value={value} onValueChange={onChange} autoFocus={autoFocus}
-                    autoComplete={autoComplete} placeholder={placeholder} />
+                    {...autofillProps(autoComplete)} placeholder={placeholder} />
             )}
         </FormField>
     );

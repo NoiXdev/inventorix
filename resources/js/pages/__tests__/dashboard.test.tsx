@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, children }: { title: string; children: React.ReactNode }) => <div><h1>{title}</h1>{children}</div>,
+}));
 
 import Dashboard from '../dashboard';
+
+/** A stat tile is a one-pair list: its label and its value. */
+const tile = (label: string) => screen.getByText(label, { selector: 'dt, dt *' }).closest('dl');
 
 const base = {
     stats: { assets: 42 },
@@ -16,17 +21,22 @@ const base = {
 describe('Dashboard', () => {
     it('shows due and overdue counts linking to the filtered asset list', () => {
         render(<Dashboard due={{ checkin_overdue: 4, checkin_due: 6, audit_overdue: 7, audit_due: 8 }} />);
-        expect(screen.getByText('Check-ins overdue').closest('a')).toHaveAttribute('href', '/app/assets?filter[due]=checkin_overdue');
-        expect(screen.getByText('Audits due soon').closest('a')).toHaveAttribute('href', '/app/assets?filter[due]=audit_due');
-        expect(screen.getByText('7')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /^Check-ins overdue, 4/ })).toHaveAttribute('href', '/app/assets?filter[due]=checkin_overdue');
+        expect(screen.getByRole('link', { name: /^Audits due soon, 8/ })).toHaveAttribute('href', '/app/assets?filter[due]=audit_due');
+        expect(screen.getByRole('link', { name: /^Audits overdue, 7/ })).toHaveAttribute('href', '/app/assets?filter[due]=audit_overdue');
     });
 
     it('renders the assets stat and warranty buckets', () => {
         render(<Dashboard {...base} />);
-        expect(screen.getByText('42')).toBeInTheDocument();
-        expect(screen.getByText('3')).toBeInTheDocument();
-        expect(screen.getByText('5')).toBeInTheDocument();
-        expect(screen.getByText('9')).toBeInTheDocument();
+        expect(tile('Assets')).toHaveTextContent('42');
+        expect(tile('Warranty expired')).toHaveTextContent('3');
+        expect(tile('Expiring ≤ 30 days')).toHaveTextContent('5');
+        expect(tile('Expiring ≤ 90 days')).toHaveTextContent('9');
+    });
+
+    it('has one page heading, from the layout', () => {
+        render(<Dashboard {...base} />);
+        expect(screen.getAllByRole('heading', { name: 'Dashboard' })).toHaveLength(1);
     });
 
     it('renders a row in each mini-table', () => {
@@ -47,6 +57,19 @@ describe('Dashboard', () => {
         expect(warrantyLink.getAttribute('href')).toBe('/app/assets/a1');
     });
 
+    it('shows a maintenance without an asset as plain text', () => {
+        render(<Dashboard openMaintenances={[{ ...base.openMaintenances[0], asset_url: null }]} />);
+        expect(screen.getByText('Broken screen')).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Broken screen' })).not.toBeInTheDocument();
+    });
+
+    it('draws each panel as a region named by its title', () => {
+        render(<Dashboard {...base} />);
+        expect(screen.getByRole('region', { name: 'Open maintenances' })).toHaveTextContent('Broken screen');
+        expect(screen.getByRole('region', { name: 'Latest documents' })).toHaveTextContent('Invoice');
+        expect(screen.getByRole('region', { name: 'Warranty expiring' })).toHaveTextContent('Bob');
+    });
+
     it('shows empty states when lists are empty', () => {
         render(<Dashboard {...base} latestDocuments={[]} openMaintenances={[]} warrantyExpiring={[]} />);
         expect(screen.getAllByText(/nothing|none|no /i).length).toBeGreaterThan(0);
@@ -55,6 +78,7 @@ describe('Dashboard', () => {
     it('renders without the asset widgets when assets.view is missing', () => {
         render(<Dashboard openMaintenances={base.openMaintenances} />);
         expect(screen.queryByText('Assets')).not.toBeInTheDocument();
+        expect(screen.queryByText('Warranty expired')).not.toBeInTheDocument();
         expect(screen.queryByText('Latest documents')).not.toBeInTheDocument();
         expect(screen.queryByText('Warranty expiring')).not.toBeInTheDocument();
         expect(screen.getByText('Broken screen')).toBeInTheDocument();

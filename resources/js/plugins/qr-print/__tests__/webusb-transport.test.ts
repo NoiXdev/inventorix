@@ -80,6 +80,24 @@ describe('WebUsbTransport', () => {
     it('throws if user picks a non-QL-800 device', async () => {
         device.productId = 0x1234;
         const transport = new WebUsbTransport();
-        await expect(transport.pair()).rejects.toThrow(/QL-800/);
+        await expect(transport.pair()).rejects.toThrow('The device is not a Brother QL-800.');
+    });
+
+    it('explains in English what is missing', async () => {
+        const transport = new WebUsbTransport();
+        await expect(transport.open()).rejects.toThrow('No printer connected.');
+        await expect(transport.send(new Uint8Array(1))).rejects.toThrow('No printer connected.');
+
+        device.configuration!.interfaces[0].alternate.endpoints = [];
+        await transport.pair();
+        await expect(transport.open()).rejects.toThrow('The printer has no output endpoint.');
+
+        device.configuration!.interfaces[0].alternate.endpoints = [{ endpointNumber: 1, direction: 'out' }];
+        device.transferOut = async () => ({ bytesWritten: 0, status: 'stall' });
+        await transport.open();
+        await expect(transport.send(new Uint8Array(1))).rejects.toThrow('USB write failed: stall');
+
+        (globalThis as unknown as { navigator: object }).navigator = {};
+        await expect(new WebUsbTransport().pair()).rejects.toThrow('WebUSB is not available in this browser.');
     });
 });

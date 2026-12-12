@@ -18,7 +18,11 @@ vi.mock('@inertiajs/react', () => ({
         };
     },
 }));
-vi.mock('@/components/handover/signature-pad', () => ({ SignaturePad: () => <div data-testid="signature" /> }));
+vi.mock('@/components/handover/signature-pad', () => ({
+    SignaturePad: ({ onChange }: { onChange: (v: string) => void }) => (
+        <button type="button" data-testid="signature" onClick={() => onChange('data:image/png;base64,AAAA')}>Sign</button>
+    ),
+}));
 
 import AcceptanceRespond from '../respond';
 
@@ -29,14 +33,22 @@ describe('Acceptance page (signed link)', () => {
 
     it('shows the item and the terms and posts the decision', () => {
         render(<AcceptanceRespond acceptance={acceptance} submitUrl="/acceptance/a1?signature=x" />);
-        expect(screen.getByText('ThinkPad 7')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'ThinkPad 7' })).toBeInTheDocument();
         expect(screen.getByText('Handle with care.')).toBeInTheDocument();
+        expect(screen.getByTestId('signature')).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Note (optional)'), { target: { value: 'Got it' } });
         fireEvent.click(screen.getByRole('button', { name: 'I accept the item and the terms' }));
         expect(post).toHaveBeenCalledWith('/acceptance/a1?signature=x', expect.objectContaining({ decision: 'accept', note: 'Got it' }));
 
         fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
         expect(post).toHaveBeenLastCalledWith('/acceptance/a1?signature=x', expect.objectContaining({ decision: 'decline' }));
+    });
+
+    it('posts the drawn signature without its data-URL prefix', () => {
+        render(<AcceptanceRespond acceptance={acceptance} submitUrl="/acceptance/a1?signature=x" />);
+        fireEvent.click(screen.getByTestId('signature'));
+        fireEvent.click(screen.getByRole('button', { name: 'I accept the item and the terms' }));
+        expect(post).toHaveBeenCalledWith('/acceptance/a1?signature=x', expect.objectContaining({ decision: 'accept', signature_png: 'AAAA' }));
     });
 
     it('shows the answer once given, without buttons', () => {

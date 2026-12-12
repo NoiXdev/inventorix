@@ -1,8 +1,9 @@
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
+import {
+    Card, CardContent, CardHeader, CardTitle, EmptyState, StatTile,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn,
+} from '@noix-dev/brix-react';
 
 // Don't hijack clicks that land on the row's own links.
 const isInteractive = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('a, button');
@@ -29,58 +30,48 @@ interface Props {
     warrantyExpiring?: Warranty[];
 }
 
-function StatCard({ label, value, tone, href }: { label: string; value: number; tone?: string; href?: string }) {
-    const card = (
-        <Card className={href ? 'h-full transition-colors hover:bg-accent' : undefined}>
-            <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{label}</CardTitle></CardHeader>
-            <CardContent className={cn('text-3xl font-semibold', tone)}>{value}</CardContent>
-        </Card>
-    );
-
-    return href ? <Link href={href}>{card}</Link> : card;
-}
-
 const dueHref = (key: string) => `/app/assets?filter[due]=${key}`;
 
+/** A panel of the dashboard: a card that is a region named by its title. */
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">{title}</CardTitle></CardHeader>
+        <Card region>
+            <CardHeader><CardTitle as="h2">{title}</CardTitle></CardHeader>
             <CardContent>{children}</CardContent>
         </Card>
     );
 }
+
+const Empty = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
 
 export default function Dashboard({ stats, due, warranty, latestDocuments, openMaintenances, warrantyExpiring }: Props) {
     const nothing = !stats && !due && !warranty && !latestDocuments && !openMaintenances && !warrantyExpiring;
 
     return (
         <AppLayout title="Dashboard" breadcrumbs={[{ label: 'Dashboard' }]}>
-            <h1 className="mb-6 text-2xl font-semibold">Dashboard</h1>
-
-            {nothing && <p className="text-sm text-muted-foreground">Nothing to show yet: your account has no dashboard widgets.</p>}
+            {nothing && <EmptyState title="Nothing to show yet" description="Your account has no dashboard widgets." />}
 
             {(stats || warranty) && (
-                <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {stats && <StatCard label="Assets" value={stats.assets} />}
-                    {warranty && <StatCard label="Warranty expired" value={warranty.expired} tone="text-red-600 dark:text-red-400" />}
-                    {warranty && <StatCard label="Expiring ≤ 30 days" value={warranty.soon_30} tone="text-amber-600 dark:text-amber-400" />}
-                    {warranty && <StatCard label="Expiring ≤ 90 days" value={warranty.soon_90} tone="text-blue-600 dark:text-blue-400" />}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {stats && <StatTile label="Assets" value={stats.assets} />}
+                    {warranty && <StatTile label="Warranty expired" value={warranty.expired} state={{ label: 'Expired', tone: 'danger' }} valueTone />}
+                    {warranty && <StatTile label="Expiring ≤ 30 days" value={warranty.soon_30} state={{ label: 'Soon', tone: 'warning' }} valueTone />}
+                    {warranty && <StatTile label="Expiring ≤ 90 days" value={warranty.soon_90} state={{ label: 'Upcoming', tone: 'info' }} valueTone />}
                 </div>
             )}
 
             {due && (
-                <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <StatCard label="Check-ins overdue" value={due.checkin_overdue} href={dueHref('checkin_overdue')} tone="text-red-600 dark:text-red-400" />
-                    <StatCard label="Check-ins due soon" value={due.checkin_due} href={dueHref('checkin_due')} tone="text-amber-600 dark:text-amber-400" />
-                    <StatCard label="Audits overdue" value={due.audit_overdue} href={dueHref('audit_overdue')} tone="text-red-600 dark:text-red-400" />
-                    <StatCard label="Audits due soon" value={due.audit_due} href={dueHref('audit_due')} tone="text-amber-600 dark:text-amber-400" />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatTile label="Check-ins overdue" value={due.checkin_overdue} to={dueHref('checkin_overdue')} state={{ label: 'Overdue', tone: 'danger' }} valueTone />
+                    <StatTile label="Check-ins due soon" value={due.checkin_due} to={dueHref('checkin_due')} state={{ label: 'Due', tone: 'warning' }} valueTone />
+                    <StatTile label="Audits overdue" value={due.audit_overdue} to={dueHref('audit_overdue')} state={{ label: 'Overdue', tone: 'danger' }} valueTone />
+                    <StatTile label="Audits due soon" value={due.audit_due} to={dueHref('audit_due')} state={{ label: 'Due', tone: 'warning' }} valueTone />
                 </div>
             )}
 
             <div className="grid gap-4 lg:grid-cols-3">
                 {latestDocuments && <Panel title="Latest documents">
-                    {latestDocuments.length === 0 ? <p className="text-sm text-muted-foreground">No documents.</p> : (
+                    {latestDocuments.length === 0 ? <Empty>No documents.</Empty> : (
                         <Table>
                             <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Category</TableHead><TableHead>Attached to</TableHead><TableHead>Uploaded by</TableHead></TableRow></TableHeader>
                             <TableBody>
@@ -98,7 +89,7 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                 </Panel>}
 
                 {openMaintenances && <Panel title="Open maintenances">
-                    {openMaintenances.length === 0 ? <p className="text-sm text-muted-foreground">No open maintenances.</p> : (
+                    {openMaintenances.length === 0 ? <Empty>No open maintenances.</Empty> : (
                         <Table>
                             <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Model</TableHead><TableHead>Serial</TableHead><TableHead>Days open</TableHead></TableRow></TableHeader>
                             <TableBody>
@@ -117,7 +108,7 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                 </Panel>}
 
                 {warrantyExpiring && <Panel title="Warranty expiring">
-                    {warrantyExpiring.length === 0 ? <p className="text-sm text-muted-foreground">No upcoming expirations.</p> : (
+                    {warrantyExpiring.length === 0 ? <Empty>No upcoming expirations.</Empty> : (
                         <Table>
                             <TableHeader><TableRow><TableHead>Assigned to</TableHead><TableHead>Model</TableHead><TableHead>Warranty end</TableHead><TableHead>Days left</TableHead></TableRow></TableHeader>
                             <TableBody>
@@ -126,7 +117,7 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                                         <TableCell><a href={w.asset_url} className="hover:underline">{w.assignee ?? '—'}</a></TableCell>
                                         <TableCell>{w.model ?? '—'}</TableCell>
                                         <TableCell>{w.warranty_end ?? '—'}</TableCell>
-                                        <TableCell className={cn(w.days_left !== null && w.days_left < 0 && 'text-red-600 dark:text-red-400')}>{w.days_left ?? '—'}</TableCell>
+                                        <TableCell className={cn(w.days_left !== null && w.days_left < 0 && 'text-destructive')}>{w.days_left ?? '—'}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

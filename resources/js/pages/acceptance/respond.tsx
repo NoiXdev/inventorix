@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Card } from '@/components/ui/card';
+import { Card } from '@noix-dev/brix-react';
 import { AcceptanceForm, type AcceptanceData } from '@/components/acceptance/acceptance-form';
 
 interface Props {
@@ -17,7 +17,7 @@ export default function AcceptanceRespond({ acceptance, submitUrl }: Props) {
         <div className="flex min-h-screen items-start justify-center bg-background p-4 sm:items-center">
             <Head title="Confirm receipt" />
             <Card className="w-full max-w-2xl">
-                <AcceptanceForm acceptance={acceptance} submitUrl={submitUrl} />
+                <AcceptanceForm acceptance={acceptance} submitUrl={submitUrl} headingAs="h1" />
             </Card>
         </div>
     );

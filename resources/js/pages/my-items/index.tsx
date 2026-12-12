@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type StateTone,
+} from '@noix-dev/brix-react';
 
 type Acceptance = 'pending' | 'accepted' | 'declined';
 interface AssetRow { id: string; name: string | null; asset_tag: string | null; model: string | null; serial: string | null; checked_out_at: string | null; acceptance: Acceptance | null; href: string | null }
@@ -18,10 +18,10 @@ interface Props {
     pendingAcceptances: Pending[];
 }
 
-const ACCEPTANCE: Record<Acceptance, { label: string; variant: 'secondary' | 'default' | 'destructive' }> = {
-    pending: { label: 'Pending', variant: 'secondary' },
-    accepted: { label: 'Accepted', variant: 'default' },
-    declined: { label: 'Declined', variant: 'destructive' },
+const ACCEPTANCE: Record<Acceptance, { label: string; tone: StateTone }> = {
+    pending: { label: 'Pending', tone: 'warning' },
+    accepted: { label: 'Accepted', tone: 'success' },
+    declined: { label: 'Declined', tone: 'danger' },
 };
 
 function Name({ name, href }: { name: string | null; href: string | null }) {
@@ -33,8 +33,8 @@ const dash = (v: string | null | undefined) => v || '-';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <Card>
-            <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
+        <Card region>
+            <CardHeader><CardTitle as="h2">{title}</CardTitle></CardHeader>
             <CardContent>{children}</CardContent>
         </Card>
     );
@@ -48,7 +48,7 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
             <div className="space-y-6">
                 {pendingAcceptances.length > 0 && (
                     <Section title="Pending acceptances">
-                        <ul className="divide-y">
+                        <ul className="divide-y divide-border">
                             {pendingAcceptances.map((p) => (
                                 <li key={p.id} className="flex items-center justify-between py-2">
                                     <span>{p.item_name}{p.sent_at && <span className="ml-2 text-sm text-muted-foreground">sent {p.sent_at}</span>}</span>
@@ -73,7 +73,7 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
                                         <TableCell>{dash(a.model)}</TableCell>
                                         <TableCell>{dash(a.serial)}</TableCell>
                                         <TableCell>{dash(a.checked_out_at)}</TableCell>
-                                        <TableCell>{a.acceptance ? <Badge variant={ACCEPTANCE[a.acceptance].variant}>{ACCEPTANCE[a.acceptance].label}</Badge> : '-'}</TableCell>
+                                        <TableCell>{a.acceptance ? <Badge tone={ACCEPTANCE[a.acceptance].tone} dot>{ACCEPTANCE[a.acceptance].label}</Badge> : '-'}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -97,7 +97,7 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
                 {accessories.length > 0 && <QtySection title="Accessories" rows={accessories} />}
                 {consumables.length > 0 && <QtySection title="Consumables" rows={consumables} />}
 
-                {empty && <p className="text-muted-foreground">You have no items checked out.</p>}
+                {empty && <EmptyState title="No items" description="You have no items checked out." />}
             </div>
         </AppLayout>
     );

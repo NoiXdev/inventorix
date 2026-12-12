@@ -1,7 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { Check, Lock, Pencil, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
-import { Badge, Button } from '@noix-dev/brix-react';
+import { Button } from '@noix-dev/brix-react';
 import { DisabledReason } from '@/components/disabled-reason';
 import { useConfirm } from '@/hooks/use-confirm';
 import { Can } from '@/components/can';

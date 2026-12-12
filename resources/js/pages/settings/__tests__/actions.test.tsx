@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ post: vi.fn() }));
@@ -61,6 +61,22 @@ describe('Settings actions', () => {
         fireEvent.change(within(dialog).getByLabelText('Recipient'), { target: { value: 'me@example.test' } });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Send test mail' }));
         expect(router.post).toHaveBeenCalledWith('/app/settings/mail/test', expect.objectContaining({ email: 'me@example.test' }), expect.anything());
+    });
+
+    it('sends the test mail with Enter and shows its own busy state', async () => {
+        render(<Settings {...(props as any)} />);
+        openTab('Mail');
+        fireEvent.click(screen.getByRole('button', { name: 'Send test mail' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Send test mail' });
+        const recipient = within(dialog).getByLabelText('Recipient');
+        fireEvent.change(recipient, { target: { value: 'me@example.test' } });
+        fireEvent.submit(recipient.closest('form')!);
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post).toHaveBeenCalledWith('/app/settings/mail/test', expect.objectContaining({ email: 'me@example.test' }), expect.anything());
+        // The send button is busy while the request runs, then the dialog closes.
+        expect(within(dialog).getByRole('button', { name: /Send test mail/ })).toHaveAttribute('aria-busy', 'true');
+        act(() => router.post.mock.calls[0][2].onFinish());
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Send test mail' })).not.toBeInTheDocument());
     });
 
     it.each([

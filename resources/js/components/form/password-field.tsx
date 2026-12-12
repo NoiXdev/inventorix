@@ -1,4 +1,5 @@
 import { FormField, Input } from '@noix-dev/brix-react';
+import { autofillProps } from '@/lib/autofill';
 
 interface Props {
     id: string;
@@ -16,7 +17,7 @@ export function PasswordField({ id, label, value, onChange, error, required, aut
         <FormField id={id} label={label} error={error} required={required}>
             {(field) => (
                 <Input {...field.attrs} type="password" value={value} onValueChange={onChange}
-                    autoFocus={autoFocus} autoComplete={autoComplete} />
+                    autoFocus={autoFocus} {...autofillProps(autoComplete)} />
             )}
         </FormField>
     );

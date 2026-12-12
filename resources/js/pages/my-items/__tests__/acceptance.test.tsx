@@ -16,7 +16,7 @@ const acceptance = { item_name: 'ThinkPad 7', user_name: 'Ada', eula_text: null,
 describe('My acceptance page', () => {
     it('shows the item, the buttons and a link back', () => {
         render(<MyAcceptance acceptance={acceptance} submitUrl="/app/my-items/acceptances/1" />);
-        expect(screen.getByText('ThinkPad 7')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'ThinkPad 7' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'I accept the item' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Back to my items' })).toHaveAttribute('href', '/app/my-items');
     });

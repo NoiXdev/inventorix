@@ -27,7 +27,7 @@ interface UsbLikeNavigator {
 function usb(): UsbLikeNavigator {
     const nav = (globalThis as unknown as { navigator?: { usb?: UsbLikeNavigator } }).navigator;
     if (!nav?.usb) {
-        throw new Error('WebUSB nicht verfügbar');
+        throw new Error('WebUSB is not available in this browser.');
     }
     return nav.usb;
 }
@@ -44,7 +44,7 @@ export class WebUsbTransport {
     async pair(): Promise<void> {
         const device = await usb().requestDevice({ filters: [{ vendorId: BROTHER_VID, productId: QL800_PID }] });
         if (device.vendorId !== BROTHER_VID || device.productId !== QL800_PID) {
-            throw new Error('Gerät ist kein Brother QL-800');
+            throw new Error('The device is not a Brother QL-800.');
         }
         this.device = device;
     }
@@ -60,7 +60,7 @@ export class WebUsbTransport {
     }
 
     async open(): Promise<void> {
-        if (!this.device) throw new Error('Kein Drucker verbunden');
+        if (!this.device) throw new Error('No printer connected.');
         await this.device.open();
         if (!this.device.configuration) {
             await this.device.selectConfiguration(1);
@@ -69,12 +69,12 @@ export class WebUsbTransport {
 
         const endpoints = this.device.configuration?.interfaces[0]?.alternate.endpoints ?? [];
         const out = endpoints.find(e => e.direction === 'out');
-        if (!out) throw new Error('Kein OUT-Endpoint gefunden');
+        if (!out) throw new Error('The printer has no output endpoint.');
         this.outEndpoint = out.endpointNumber;
     }
 
     async send(bytes: Uint8Array, onProgress?: ProgressCallback): Promise<void> {
-        if (!this.device) throw new Error('Kein Drucker verbunden');
+        if (!this.device) throw new Error('No printer connected.');
         let offset = 0;
         while (offset < bytes.length) {
             const end = Math.min(offset + CHUNK_SIZE, bytes.length);
@@ -84,7 +84,7 @@ export class WebUsbTransport {
             chunk.set(bytes.subarray(offset, end));
             const result = await this.device.transferOut(this.outEndpoint, chunk);
             if (result.status !== 'ok') {
-                throw new Error(`USB Schreibfehler: ${result.status}`);
+                throw new Error(`USB write failed: ${result.status}`);
             }
             offset = end;
             onProgress?.(offset);
