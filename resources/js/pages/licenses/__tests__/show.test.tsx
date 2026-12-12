@@ -69,17 +69,18 @@ describe('License page', () => {
         expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Check in the seat of Ada' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Check in the seat of Ada?' });
+        const dialog = await screen.findByRole('alertdialog', { name: 'Check in the seat of Ada?' });
         expect(dialog).toHaveTextContent('The license is not reassignable: the seat will be used up.');
         expect(post).not.toHaveBeenCalled();
         fireEvent.click(within(dialog).getByRole('button', { name: 'Check in' }));
         await vi.waitFor(() => expect(post).toHaveBeenCalledWith('/app/license-seats/s1/checkin', {}, { preserveScroll: true }));
     });
 
-    it('disables check-out without free seats', () => {
+    it('disables check-out without free seats, and says why', () => {
         setCan({ 'licenses.checkout': true });
         render(<ShowLicense license={{ ...license, free_seats: 0 }} seats={seats} history={[]} />);
         expect(screen.getByRole('button', { name: /Check out seat/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Check out seat/ })).toHaveAccessibleDescription('No free seats');
     });
 
     it('shows the license\'s main fields beside the tabs, with one heading', () => {
@@ -113,5 +114,14 @@ describe('License page', () => {
         expect(within(entries[0]).getByText('Checked out')).toBeInTheDocument();
         expect(within(entries[0]).getByText('Seat for Ada')).toBeInTheDocument();
         expect(within(entries[1]).getByText('System')).toBeInTheDocument();
+    });
+
+    it('asks a plain question to check in the seat of a reassignable license', async () => {
+        setCan({ 'licenses.checkin': true });
+        render(<><ConfirmProvider /><ShowLicense license={{ ...license, reassignable: true }} seats={seats} history={[]} /></>);
+        fireEvent.click(screen.getByRole('button', { name: 'Check in the seat of Ada' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Check in the seat of Ada?' });
+        expect(dialog).not.toHaveTextContent('used up');
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
 });

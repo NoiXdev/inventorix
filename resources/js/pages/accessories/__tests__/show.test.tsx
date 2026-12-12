@@ -66,9 +66,11 @@ describe('Accessory page', () => {
         setCan({ 'accessories.checkout': true });
         const { unmount } = render(<ShowAccessory accessory={{ ...accessory, remaining: 0 }} checkouts={[]} history={[]} />);
         expect(screen.getByRole('button', { name: /Check out/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Check out/ })).toHaveAccessibleDescription('None left');
         unmount();
         render(<ShowAccessory accessory={{ ...accessory, archived: true }} checkouts={[]} history={[]} />);
         expect(screen.getByRole('button', { name: /Check out/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Check out/ })).toHaveAccessibleDescription('Archived accessories cannot be checked out');
     });
 
     it('shows the accessory\'s main fields beside the tabs, with one heading', () => {

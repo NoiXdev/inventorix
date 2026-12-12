@@ -25,6 +25,8 @@ const TRISTATE = [
 ];
 const toChoice = (state: PermissionState | null) => (state === 1 ? 'grant' : state === -1 ? 'deny' : 'inherit');
 const fromChoice = (choice: string): PermissionState | null => (choice === 'grant' ? 1 : choice === 'deny' ? -1 : null);
+/** A chosen Deny is tinted in the danger role, so it does not look like a chosen Grant. */
+const DENY_TINT = '[&_[aria-checked=true]]:border-destructive [&_[aria-checked=true]]:bg-destructive/10 [&_[aria-checked=true]]:text-destructive-on-wash';
 
 function effectiveText(e?: EffectivePermission): string | null {
     if (!e) return null;
@@ -99,6 +101,8 @@ export function PermissionMatrix({ catalogue, mode, value, onChange, effective, 
                                                     value={toChoice(current)}
                                                     onValueChange={(choice) => set(p.value, fromChoice(choice))}
                                                     testidPrefix={`permission-${p.value}`}
+                                                    data-choice={toChoice(current)}
+                                                    className={current === -1 ? DENY_TINT : undefined}
                                                 />
                                                 {effectiveLabel && <span className="text-xs text-muted-foreground">{effectiveLabel}</span>}
                                             </>

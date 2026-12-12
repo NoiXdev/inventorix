@@ -71,4 +71,15 @@ describe('PermissionMatrix', () => {
         expect(screen.getByText('Full access to everything, including settings and groups.')).toBeInTheDocument();
         expect(screen.getByText('Everything except superuser-only actions.')).toBeInTheDocument();
     });
+
+    it('tristate mode tints a chosen Deny in the danger role, unlike a chosen Grant', () => {
+        const { rerender } = render(<PermissionMatrix catalogue={catalogue} mode="tristate" value={{ 'assets.view': -1 }} onChange={() => {}} />);
+        const group = () => screen.getByRole('radiogroup', { name: 'Assets View' });
+        expect(within(group()).getByRole('radio', { name: 'Deny' })).toHaveAttribute('aria-checked', 'true');
+        expect(group()).toHaveAttribute('data-choice', 'deny');
+        expect(group()).toHaveClass('[&_[aria-checked=true]]:border-destructive');
+        rerender(<PermissionMatrix catalogue={catalogue} mode="tristate" value={{ 'assets.view': 1 }} onChange={() => {}} />);
+        expect(group()).toHaveAttribute('data-choice', 'grant');
+        expect(group()).not.toHaveClass('[&_[aria-checked=true]]:border-destructive');
+    });
 });

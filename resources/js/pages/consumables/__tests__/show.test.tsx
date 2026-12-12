@@ -54,6 +54,7 @@ describe('Consumable page', () => {
         second.unmount();
         render(<ShowConsumable consumable={{ ...consumable, remaining: 0 }} assignments={[]} history={[]} />);
         expect(screen.getByRole('button', { name: /Check out/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Check out/ })).toHaveAccessibleDescription('None left');
     });
 
     it('shows the consumable\'s main fields beside the tabs, with one heading', () => {

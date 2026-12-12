@@ -3,7 +3,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, LogIn, LogOut } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, EmptyState, Tabs, Tooltip,
+    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, EmptyState, Tabs,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
 } from '@noix-dev/brix-react';
 import { SelectField } from '@/components/form/select-field';
@@ -12,6 +12,7 @@ import { NumberField } from '@/components/form/number-field';
 import { UserPicker } from '@/components/form/user-picker';
 import { TextareaField } from '@/components/form/textarea-field';
 import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-history';
+import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 
@@ -58,16 +59,15 @@ function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?
         form.post(`/app/accessories/${accessory.id}/checkout`, { preserveScroll: true, onSuccess: () => { setOpen(false); form.reset(); } });
     };
 
-    const button = (
-        <Button variant="outline" onClick={openDialog} disabled={blocker !== null}>
-            <LogOut className="h-4 w-4" /> Check out
-        </Button>
-    );
-
     return (
         <>
-            {/* A disabled button gets no pointer events; the span carries the tooltip. */}
-            {blocker ? <Tooltip trigger={<span tabIndex={0}>{button}</span>} content={blocker} /> : button}
+            <DisabledReason reason={blocker}>
+                {(describedBy) => (
+                    <Button variant="outline" onClick={openDialog} disabled={blocker !== null} aria-describedby={describedBy}>
+                        <LogOut className="h-4 w-4" /> Check out
+                    </Button>
+                )}
+            </DisabledReason>
             <Dialog open={open} onOpenChange={setOpen} title="Check out" aria-describedby="accessory-checkout-description">
                 <div className="space-y-4">
                     <p id="accessory-checkout-description" className="text-sm text-muted-foreground">{options ? `${accessory.remaining} left.` : 'Loading…'}</p>

@@ -3,7 +3,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, LogIn, LogOut } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, Tabs, Tooltip,
+    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, Tabs,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
 } from '@noix-dev/brix-react';
 import { SelectField } from '@/components/form/select-field';
@@ -11,6 +11,7 @@ import { ComboboxField } from '@/components/form/combobox-field';
 import { UserPicker } from '@/components/form/user-picker';
 import { TextareaField } from '@/components/form/textarea-field';
 import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-history';
+import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 import type { LicenseInitial } from './license-form';
@@ -56,16 +57,15 @@ function CheckoutDialog({ licenseId, options, disabled }: { licenseId: string; o
         form.post(`/app/licenses/${licenseId}/checkout`, { preserveScroll: true, onSuccess: () => { setOpen(false); form.reset(); } });
     };
 
-    const button = (
-        <Button variant="outline" onClick={openDialog} disabled={disabled}>
-            <LogOut className="h-4 w-4" /> Check out seat
-        </Button>
-    );
-
     return (
         <>
-            {/* A disabled button gets no pointer events; the span carries the tooltip. */}
-            {disabled ? <Tooltip trigger={<span tabIndex={0}>{button}</span>} content="No free seats" /> : button}
+            <DisabledReason reason={disabled ? 'No free seats' : null}>
+                {(describedBy) => (
+                    <Button variant="outline" onClick={openDialog} disabled={disabled} aria-describedby={describedBy}>
+                        <LogOut className="h-4 w-4" /> Check out seat
+                    </Button>
+                )}
+            </DisabledReason>
             <Dialog open={open} onOpenChange={setOpen} title="Check out a seat" aria-describedby="license-checkout-description">
                 <div className="space-y-4">
                     <p id="license-checkout-description" className="text-sm text-muted-foreground">
@@ -109,6 +109,7 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
             title: `Check in the seat of ${holder}?`,
             description: license.reassignable ? undefined : 'The license is not reassignable: the seat will be used up.',
             confirmLabel: 'Check in',
+            destructive: !license.reassignable,
         });
         if (confirmed) router.post(`/app/license-seats/${seat.id}/checkin`, {}, { preserveScroll: true });
     };

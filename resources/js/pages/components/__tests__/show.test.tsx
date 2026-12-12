@@ -71,6 +71,7 @@ describe('Component page', () => {
         setCan({ 'components.checkout': true });
         render(<ShowComponent component={{ ...component, remaining: 0 }} checkouts={[]} history={[]} />);
         expect(screen.getByRole('button', { name: /Check out/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Check out/ })).toHaveAccessibleDescription('None left');
     });
 
     it('shows the component\'s main fields beside the tabs, with one heading', () => {
