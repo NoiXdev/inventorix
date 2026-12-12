@@ -1,31 +1,17 @@
 import { router, usePage } from '@inertiajs/react';
-import { LogOut } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
-    DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { UserMenu as BrixUserMenu } from '@noix-dev/brix-react';
 import type { PageProps } from '@/types';
 
 export function UserMenu() {
-    const { auth } = usePage<PageProps>().props;
-    const user = auth.user;
-    const initials = user ? (user.name || user.email || '?').slice(0, 2).toUpperCase() : '?';
+    const user = usePage<PageProps>().props.auth.user;
+    const name = user?.name || user?.email || 'Account';
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account">
-                    <Avatar className="h-8 w-8"><AvatarFallback>{initials}</AvatarFallback></Avatar>
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="truncate">{user?.email}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.post('/app/logout')}>
-                    <LogOut className="mr-2 h-4 w-4" /> Log out
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <BrixUserMenu
+            name={name}
+            secondary={user?.name ? (user.email ?? undefined) : undefined}
+            items={[]}
+            leave={{ id: 'logout', label: 'Log out' }}
+            onSelect={(id) => { if (id === 'logout') router.post('/app/logout'); }}
+        />
     );
 }

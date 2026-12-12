@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { ScanLine } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { Button, Input } from '@noix-dev/brix-react';
+import { AppearanceControl } from '@/components/appearance-control';
 import { UserMenu } from '@/components/user-menu';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { useCan } from '@/hooks/use-can';
@@ -15,17 +14,18 @@ export function AppTopbar({ breadcrumbs = [] }: { breadcrumbs?: BreadcrumbItem[]
 
     return (
         <header className="flex h-14 items-center gap-4 border-b bg-card px-4">
-            <div className="flex-1"><Breadcrumbs items={breadcrumbs} /></div>
-            <Input placeholder="Search…" className="hidden w-64 lg:block" disabled />
+            <span className="w-[184px] shrink-0 font-semibold max-md:w-auto">Inventorix</span>
+            <div className="min-w-0 flex-1"><Breadcrumbs items={breadcrumbs} /></div>
+            <Input placeholder="Search…" aria-label="Search" className="hidden w-64 lg:block" disabled />
             {can('assets.view') && (
                 <>
                     <Button variant="ghost" size="icon" onClick={() => setScanOpen(true)} aria-label="Scan QR">
-                        <ScanLine className="h-5 w-5" />
+                        <ScanLine />
                     </Button>
                     <ScanDialog open={scanOpen} onClose={() => setScanOpen(false)} />
                 </>
             )}
-            <ThemeToggle />
+            <AppearanceControl />
             <UserMenu />
         </header>
     );

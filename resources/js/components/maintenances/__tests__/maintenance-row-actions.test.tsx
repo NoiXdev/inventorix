@@ -1,15 +1,15 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { post, del, can, toast } = vi.hoisted(() => ({
-    post: vi.fn(), del: vi.fn(), can: vi.fn(), toast: { error: vi.fn(), success: vi.fn() },
+const { post, del, can, notify } = vi.hoisted(() => ({
+    post: vi.fn(), del: vi.fn(), can: vi.fn(), notify: { error: vi.fn(), success: vi.fn() },
 }));
 vi.mock('@inertiajs/react', async () => {
     const actual = await vi.importActual<object>('@inertiajs/react');
     return { ...actual, router: { post, delete: del } };
 });
 vi.mock('@/hooks/use-can', () => ({ useCan: () => can }));
-vi.mock('sonner', () => ({ toast }));
+vi.mock('@/lib/notify', () => ({ notify }));
 
 import { MaintenanceRowActions } from '../maintenance-row-actions';
 import type { MaintenanceRow } from '../types';
@@ -27,7 +27,7 @@ const lastOptions = (fn: ReturnType<typeof vi.fn>): Options => fn.mock.calls[0].
 
 describe('MaintenanceRowActions errors', () => {
     beforeEach(() => {
-        [post, del, toast.error].forEach((f) => f.mockClear());
+        [post, del, notify.error].forEach((f) => f.mockClear());
         can.mockImplementation(() => true);
         vi.stubGlobal('confirm', () => true);
     });
@@ -36,23 +36,23 @@ describe('MaintenanceRowActions errors', () => {
         render(<MaintenanceRowActions row={open} onEdit={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: 'Complete Screen swap' }));
         lastOptions(post).onError({ completion_date: 'A maintenance cannot be completed before its start date.' });
-        expect(toast.error).toHaveBeenCalledWith('A maintenance cannot be completed before its start date.');
+        expect(notify.error).toHaveBeenCalledWith('A maintenance cannot be completed before its start date.');
     });
 
     it('falls back to a generic message for complete, reopen and delete', () => {
         const { unmount } = render(<MaintenanceRowActions row={open} onEdit={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: 'Complete Screen swap' }));
         lastOptions(post).onError({});
-        expect(toast.error).toHaveBeenLastCalledWith('Could not complete the maintenance.');
+        expect(notify.error).toHaveBeenLastCalledWith('Could not complete the maintenance.');
         fireEvent.click(screen.getByRole('button', { name: 'Delete Screen swap' }));
         lastOptions(del).onError({});
-        expect(toast.error).toHaveBeenLastCalledWith('Could not delete the maintenance.');
+        expect(notify.error).toHaveBeenLastCalledWith('Could not delete the maintenance.');
         unmount();
 
         post.mockClear();
         render(<MaintenanceRowActions row={done} onEdit={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: 'Reopen Screen swap' }));
         lastOptions(post).onError({});
-        expect(toast.error).toHaveBeenLastCalledWith('Could not reopen the maintenance.');
+        expect(notify.error).toHaveBeenLastCalledWith('Could not reopen the maintenance.');
     });
 });

@@ -1,36 +1,56 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useEffect, type ReactNode } from 'react';
-import { toast } from 'sonner';
-import { Toaster } from '@/components/ui/sonner';
+import { FrameSidebar, PageHeader, ToastHost } from '@noix-dev/brix-react';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppTopbar } from '@/components/app-topbar';
+import { ConfirmProvider } from '@/hooks/use-confirm';
+import { notify } from '@/lib/notify';
 import type { BreadcrumbItem, PageProps } from '@/types';
 
 interface Props {
     title: string;
     breadcrumbs?: BreadcrumbItem[];
+    description?: string;
+    actions?: ReactNode;
     children: ReactNode;
 }
 
-export default function AppLayout({ title, breadcrumbs, children }: Props) {
-    const { flash } = usePage<PageProps>().props;
+/** The toast stack and the confirm dialog; every page draws them once, through its layout. */
+export function FeedbackHosts() {
+    return (
+        <>
+            <ToastHost />
+            <ConfirmProvider />
+        </>
+    );
+}
+
+export default function AppLayout({ title, breadcrumbs, description, actions, children }: Props) {
+    const { url, props } = usePage<PageProps>();
+    const flash = props.flash;
 
     useEffect(() => {
-        if (flash?.success) toast.success(flash.success);
-        if (flash?.error) toast.error(flash.error);
-        if (flash?.warning) toast.warning(flash.warning);
+        if (flash?.success) notify.success(flash.success);
+        if (flash?.error) notify.error(flash.error);
+        if (flash?.warning) notify.warning(flash.warning);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [flash?.success, flash?.error, flash?.warning]);
 
     return (
-        <div className="flex h-screen overflow-hidden">
+        <>
             <Head title={title} />
-            <AppSidebar />
-            <div className="flex min-w-0 flex-1 flex-col">
-                <AppTopbar breadcrumbs={breadcrumbs} />
-                <main className="flex-1 overflow-y-auto p-6">{children}</main>
-            </div>
-            <Toaster richColors position="top-right" />
-        </div>
+            <FrameSidebar
+                className="h-screen"
+                bar={<AppTopbar breadcrumbs={breadcrumbs} />}
+                nav={<AppSidebar className="max-md:hidden" />}
+                scrollKey={url.split('?')[0]}
+            >
+                <main className="space-y-6">
+                    <PageHeader title={title} description={description} actions={actions} />
+                    {children}
+                </main>
+            </FrameSidebar>
+            <FeedbackHosts />
+        </>
     );
 }

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { toast } from 'sonner';
+import { notify } from '@/lib/notify';
 import { Pencil, Trash2, CheckCircle2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/hooks/use-can';
@@ -16,13 +16,13 @@ export function MaintenanceRowActions({ row, onEdit }: Props) {
     const act = (action: 'complete' | 'reopen') =>
         router.post(`/app/maintenances/${row.id}/${action}`, {}, {
             preserveScroll: true,
-            onError: (errors) => toast.error(errors.completion_date ?? `Could not ${action === 'complete' ? 'complete' : 'reopen'} the maintenance.`),
+            onError: (errors) => notify.error(errors.completion_date ?? `Could not ${action === 'complete' ? 'complete' : 'reopen'} the maintenance.`),
         });
     const remove = () => {
         if (confirm('Delete this maintenance?')) {
             router.delete(`/app/maintenances/${row.id}`, {
                 preserveScroll: true,
-                onError: () => toast.error('Could not delete the maintenance.'),
+                onError: () => notify.error('Could not delete the maintenance.'),
             });
         }
     };

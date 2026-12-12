@@ -1,7 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Copy, Send } from 'lucide-react';
-import { toast } from 'sonner';
+import { notify } from '@/lib/notify';
 import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,8 +45,8 @@ const columns: ColumnDef<Row>[] = [
                 {row.original.link && (
                     <Button size="sm" variant="ghost" onClick={() => {
                         void navigator.clipboard?.writeText(row.original.link!).then(
-                            () => toast.success('Link copied. It is valid for 30 days.'),
-                            () => toast.error('Could not copy the link.'),
+                            () => notify.success('Link copied. It is valid for 30 days.'),
+                            () => notify.error('Could not copy the link.'),
                         );
                     }}>
                         <Copy className="h-4 w-4" /> Copy link

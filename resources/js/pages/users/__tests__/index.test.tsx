@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { toast } from 'sonner';
+import { notify } from '@/lib/notify';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ can: {} as Record<string, boolean>, post: vi.fn() }));
@@ -9,7 +9,7 @@ vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: { auth: { user: nu
 
 import UsersIndex from '../index';
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/lib/notify', () => ({ notify: { error: vi.fn(), success: vi.fn() } }));
 
 describe('UsersIndex', () => {
     beforeEach(() => {
@@ -65,7 +65,7 @@ describe('UsersIndex', () => {
         fireEvent.click(screen.getByRole('button', { name: /Enable login \(1\)/ }));
         const opts = h.post.mock.calls[0][2];
         opts.onError({ ids: 'Ada Admin cannot be managed.' });
-        expect(toast.error).toHaveBeenCalledWith('Ada Admin cannot be managed.');
+        expect(notify.error).toHaveBeenCalledWith('Ada Admin cannot be managed.');
     });
 
     it('has no selection column without users.edit', () => {

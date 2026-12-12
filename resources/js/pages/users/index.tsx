@@ -1,7 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Eye, KeyRound, Pencil, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { notify } from '@/lib/notify';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Can } from '@/components/can';
@@ -33,7 +33,7 @@ const columns: ColumnDef<Row>[] = [
             <div className="flex justify-end gap-1">
                 <Button asChild variant="ghost" size="icon"><Link href={`/app/users/${row.original.id}`}><Eye className="h-4 w-4" /></Link></Button>
                 <Can permission="users.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/users/${row.original.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="users.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.original.name ?? row.original.email}?`)) router.delete(`/app/users/${row.original.id}`, { onError: (errors) => toast.error(errors.user ?? 'Could not delete the user.') }); }}><Trash2 className="h-4 w-4" /></Button></Can>
+                <Can permission="users.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.original.name ?? row.original.email}?`)) router.delete(`/app/users/${row.original.id}`, { onError: (errors) => notify.error(errors.user ?? 'Could not delete the user.') }); }}><Trash2 className="h-4 w-4" /></Button></Can>
             </div>
         ),
     },
@@ -64,7 +64,7 @@ export default function UsersIndex({ users, departmentOptions = [], locationOpti
                 enableSelection={can('users.edit')}
                 getRowId={(r) => r.id}
                 renderBulkActions={(rows, clear) => can('users.edit') ? (
-                    <Button size="sm" variant="outline" onClick={() => router.post('/app/users/bulk-enable-login', { ids: rows.map((r) => r.id) }, { preserveScroll: true, onSuccess: clear, onError: (e) => toast.error(e.ids ?? 'Could not enable login.') })}>
+                    <Button size="sm" variant="outline" onClick={() => router.post('/app/users/bulk-enable-login', { ids: rows.map((r) => r.id) }, { preserveScroll: true, onSuccess: clear, onError: (e) => notify.error(e.ids ?? 'Could not enable login.') })}>
                         <KeyRound className="h-4 w-4" /> Enable login ({rows.length})
                     </Button>
                 ) : null} />

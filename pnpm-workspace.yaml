@@ -1,0 +1,4 @@
+minimumReleaseAgeExclude:
+  - '@noix-dev/brix-core@1.2.0'
+  - '@noix-dev/brix-react@1.2.0'
+  - '@noix-dev/brix-tokens@1.2.0'

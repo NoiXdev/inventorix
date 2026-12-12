@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { toast } from 'sonner';
+import { notify } from '@/lib/notify';
 import { UserMinus } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
@@ -63,7 +63,7 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
                 <div className="flex gap-2">
                     {canOffboard && <Button asChild variant="outline"><Link href={`/app/users/${user.id}/offboard`}><UserMinus className="mr-1 h-4 w-4" />Offboarding</Link></Button>}
                     {can('users.edit') && canManage && <Button asChild variant="outline"><Link href={`/app/users/${user.id}/edit`}>Edit</Link></Button>}
-                    {can('users.delete') && canManage && <Button variant="outline" onClick={() => { if (confirm('Delete this user?')) router.delete(`/app/users/${user.id}`, { onError: (errors) => toast.error(errors.user ?? 'Could not delete the user.') }); }}>Delete</Button>}
+                    {can('users.delete') && canManage && <Button variant="outline" onClick={() => { if (confirm('Delete this user?')) router.delete(`/app/users/${user.id}`, { onError: (errors) => notify.error(errors.user ?? 'Could not delete the user.') }); }}>Delete</Button>}
                 </div>
             </div>
 

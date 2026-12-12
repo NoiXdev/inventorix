@@ -1,6 +1,10 @@
-import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
+import { createInertiaApp, Link, type ResolvedComponent } from '@inertiajs/react';
+import { LinkDoorProvider, UiLabelsProvider, type LinkDoor } from '@noix-dev/brix-react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
+
+// Every Brix link (nav rows, breadcrumbs, back links, toast links) goes through Inertia's Link.
+const linkDoor: LinkDoor = { component: Link, prop: 'href' };
 
 createInertiaApp({
     title: (title) => (title ? `${title} · Inventorix` : 'Inventorix'),
@@ -14,7 +18,13 @@ createInertiaApp({
             ]),
         ),
     setup({ el, App, props }) {
-        createRoot(el).render(<App {...props} />);
+        createRoot(el).render(
+            <UiLabelsProvider labels={{}}>
+                <LinkDoorProvider door={linkDoor}>
+                    <App {...props} />
+                </LinkDoorProvider>
+            </UiLabelsProvider>,
+        );
     },
     progress: { color: '#18181b' },
 });
