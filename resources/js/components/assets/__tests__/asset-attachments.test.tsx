@@ -64,4 +64,14 @@ describe('AssetAttachments', () => {
         fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
         await vi.waitFor(() => expect(del).toHaveBeenCalledWith('/app/assets/a1/attachments/d1'));
     });
+
+    it('removes only the one of two picked files with the same name and size', () => {
+        const { container } = render(<AssetAttachments {...base} attachments={[]} />);
+        const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+        fireEvent.change(input, { target: { files: [new File(['a'], 'scan.pdf'), new File(['b'], 'scan.pdf')] } });
+        expect(screen.getAllByText('scan.pdf')).toHaveLength(2);
+        fireEvent.click(screen.getAllByRole('button', { name: /remove/i })[0]);
+        expect(screen.getAllByText('scan.pdf')).toHaveLength(1);
+        expect(screen.getByRole('button', { name: 'Upload' })).toBeEnabled();
+    });
 });

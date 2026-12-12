@@ -35,6 +35,15 @@ describe('HandoverShow', () => {
         expect(fact('Condition')).toHaveTextContent('Not set');
     });
 
+    it('shows a long multi-line condition note in full, wrapped', () => {
+        const note = 'Scratch on the lid, about two centimetres long, next to the hinge on the left side\nBattery holds 80 percent\nCharger cable frayed near the plug';
+        render(<HandoverShow handover={{ ...handover, condition_notes: note }} assets={assets} />);
+        const value = within(fact('Condition')).getByText(/Scratch on the lid/);
+        expect(value.textContent).toBe(note);
+        expect(value).toHaveClass('whitespace-pre-line');
+        expect(value).not.toHaveClass('truncate');
+    });
+
     it('lists the assets with their state change', () => {
         render(<HandoverShow handover={handover} assets={assets} />);
         const row = within(screen.getByRole('table')).getByRole('row', { name: /Laptop \(INV-1\)/ });

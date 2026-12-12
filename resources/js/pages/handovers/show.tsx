@@ -40,10 +40,14 @@ export default function HandoverShow({ handover, assets }: { handover: HandoverD
                 <Card>
                     <CardHeader><CardTitle>Details</CardTitle></CardHeader>
                     <CardContent>
-                        <DescriptionList items={[
-                            { label: 'Accessories', value: handover.accessories },
-                            { label: 'Condition', value: handover.condition_notes },
-                        ]} />
+                        {/* Free text: drawn wrapped and in full, not cut to one line. */}
+                        <DescriptionList
+                            items={[
+                                { label: 'Accessories', value: handover.accessories },
+                                { label: 'Condition', value: handover.condition_notes },
+                            ]}
+                            value={(item) => (typeof item.value === 'string' && item.value !== ''
+                                ? <span className="min-w-0 break-words whitespace-pre-line">{item.value}</span> : undefined)} />
                     </CardContent>
                 </Card>
             </div>

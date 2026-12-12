@@ -75,4 +75,12 @@ describe('handovers index permissions', () => {
         render(<Handovers {...data} />);
         expect(screen.getByRole('link', { name: 'New handover' })).toBeInTheDocument();
     });
+    it('names the row actions after the recipient', () => {
+        page.props = { auth: { user: null, can: {} } };
+        const row = { id: 'h1', type: 'issue', type_label: 'Issue', recipient_name: 'Max Mustermann', recipient_kind_label: 'Internal',
+            assets_count: 1, created_by_name: null, signed_at: null, pdf_ready: true, pdf_url: '/app/handovers/h1/pdf' };
+        render(<Handovers handovers={{ data: [row], meta } as never} />);
+        expect(screen.getByRole('link', { name: 'View handover for Max Mustermann' })).toHaveAttribute('href', '/app/handovers/h1');
+        expect(screen.getByRole('link', { name: 'Download PDF for Max Mustermann' })).toHaveAttribute('href', '/app/handovers/h1/pdf');
+    });
 });

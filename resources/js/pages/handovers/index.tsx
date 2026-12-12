@@ -23,9 +23,9 @@ const columns: TableColumn<Row>[] = [
 
 const rowActions = (row: Row) => (
     <div className="flex justify-end gap-1">
-        <Button asChild variant="ghost" size="icon"><Link href={`/app/handovers/${row.id}`} aria-label="View handover"><Eye className="h-4 w-4" /></Link></Button>
+        <Button asChild variant="ghost" size="icon" aria-label={`View handover for ${row.recipient_name}`} tooltip><Link href={`/app/handovers/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
         {row.pdf_ready && row.pdf_url && (
-            <Button asChild variant="ghost" size="icon"><a href={row.pdf_url} aria-label="Download PDF"><FileDown className="h-4 w-4" /></a></Button>
+            <Button asChild variant="ghost" size="icon" aria-label={`Download PDF for ${row.recipient_name}`} tooltip><a href={row.pdf_url}><FileDown className="h-4 w-4" /></a></Button>
         )}
     </div>
 );

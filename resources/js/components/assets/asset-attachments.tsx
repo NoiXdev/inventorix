@@ -1,6 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { ExternalLink, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, CardContent, EmptyState, FileUpload, FormField } from '@noix-dev/brix-react';
+import { Badge, Button, Card, CardContent, EmptyState, FileUpload, FormField, type StoredFile } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { SelectField } from '@/components/form/select-field';
@@ -36,6 +36,9 @@ export function AssetAttachments({ assetId, attachments, categoryOptions }: Prop
         }
     };
 
+    // One readout row per picked file, in order; a removal finds its file by this row's identity.
+    const picked: StoredFile[] = form.data.files.map((f) => ({ name: f.name, size: f.size, type: f.type }));
+
     // Errors of the file list itself (files) and of single files (files.N), shown together.
     const filesError = Object.entries(form.errors)
         .filter(([k]) => k === 'files' || k.startsWith('files.'))
@@ -53,9 +56,13 @@ export function AssetAttachments({ assetId, attachments, categoryOptions }: Prop
                         <FormField id="files" label="Files" error={filesError}>
                             {(field) => (
                                 <FileUpload {...field.attrs} multiple
-                                    files={form.data.files.map((f) => ({ name: f.name, size: f.size, type: f.type }))}
+                                    files={picked}
                                     onSelect={(file) => form.setData((d) => ({ ...d, files: [...d.files, file] }))}
-                                    onRemove={(gone) => form.setData((d) => ({ ...d, files: d.files.filter((f) => f.name !== gone.name || f.size !== gone.size) }))} />
+                                    onRemove={(gone) => {
+                                        // By the row's own entry, so a second file of the same name and size stays.
+                                        const index = picked.indexOf(gone);
+                                        if (index >= 0) form.setData((d) => ({ ...d, files: d.files.filter((_, i) => i !== index) }));
+                                    }} />
                             )}
                         </FormField>
                         <div className="grid gap-4 sm:grid-cols-2">

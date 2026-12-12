@@ -31,7 +31,11 @@ const history = [
 ];
 const props = {
     asset, attachments: [], attachmentCategoryOptions: [], history, checkoutBlocker: null,
-    customFields: [{ name: 'RAM', value: '16 GB', encrypted: false }, { name: 'PIN', value: '1234', encrypted: true }],
+    customFields: [
+        { name: 'RAM', value: '16 GB', encrypted: false }, { name: 'PIN', value: '1234', encrypted: true },
+        { name: 'Remarks', value: 'A very long remark that goes on well past one line of the card and keeps going without a break', encrypted: false },
+    ],
+    licenses: [], accessories: [], components: [],
 };
 
 /** The value (`dd`) of a fact by its label (`dt`). */
@@ -60,6 +64,17 @@ describe('ShowAsset detail layout', () => {
         expect(fact('Notes')).toHaveTextContent('Line one Line two');
         expect(within(fact('PIN')).getByLabelText('Encrypted')).toBeInTheDocument();
         expect(fact('Purchase date')).toHaveTextContent('Not set');
+        const remarks = within(fact('Remarks')).getByText(/A very long remark/);
+        expect(remarks.textContent).toBe('A very long remark that goes on well past one line of the card and keeps going without a break');
+        expect(remarks).toHaveClass('whitespace-pre-line');
+        expect(remarks).not.toHaveClass('truncate');
+    });
+
+    it('shows a count on each tab, 0 included', () => {
+        render(<ShowAsset {...props} />);
+        expect(screen.getByRole('tab', { name: 'Licenses (0)' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Accessories (0)' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Components (0)' })).toBeInTheDocument();
     });
 
     it('renders the history as a timeline', () => {

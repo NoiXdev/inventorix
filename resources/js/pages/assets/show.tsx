@@ -157,7 +157,7 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
             ]} />
             {asset.notes && (
                 <Facts columns={1} items={[
-                    { label: 'Notes', value: asset.notes, node: <span className="whitespace-pre-line">{asset.notes}</span> },
+                    { label: 'Notes', value: asset.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{asset.notes}</span> },
                 ]} />
             )}
             {customFields.length > 0 && (
@@ -165,9 +165,9 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
                     key: f.name,
                     label: f.name,
                     value: f.value,
-                    node: f.encrypted || f.value?.includes('\n') ? (
-                        <span className="inline-flex items-center gap-1 whitespace-pre-line">
-                            {f.encrypted && <Lock className="h-3 w-3 text-muted-foreground" aria-label="Encrypted" />}
+                    node: f.encrypted || f.value !== null ? (
+                        <span className="min-w-0 break-words whitespace-pre-line">
+                            {f.encrypted && <Lock className="mr-1 inline h-3 w-3 align-baseline text-muted-foreground" aria-label="Encrypted" />}
                             {f.value ?? '—'}
                         </span>
                     ) : undefined,
@@ -179,10 +179,10 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
     const tabs: TabItem[] = [
         { value: 'general', label: 'General' },
         { value: 'attachments', label: 'Attachments' },
-        ...(showMaintenances ? [{ value: 'maintenances', label: 'Maintenances', count: asset.maintenancesCount ?? maintenances.length }] : []),
-        ...(licenses ? [{ value: 'licenses', label: 'Licenses', count: licenses.length }] : []),
-        ...(accessories ? [{ value: 'accessories', label: 'Accessories', count: accessories.length }] : []),
-        ...(components ? [{ value: 'components', label: 'Components', count: components.length }] : []),
+        ...(showMaintenances ? [{ value: 'maintenances', label: `Maintenances (${asset.maintenancesCount ?? maintenances.length})` }] : []),
+        ...(licenses ? [{ value: 'licenses', label: `Licenses (${licenses.length})` }] : []),
+        ...(accessories ? [{ value: 'accessories', label: `Accessories (${accessories.length})` }] : []),
+        ...(components ? [{ value: 'components', label: `Components (${components.length})` }] : []),
         { value: 'history', label: 'History' },
     ];
 

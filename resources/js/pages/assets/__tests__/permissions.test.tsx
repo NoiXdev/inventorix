@@ -89,6 +89,16 @@ describe('AssetsIndex permissions', () => {
         expect(screen.getByText(/Check out \(1\)/)).toBeInTheDocument();
     });
 
+    it('names the row links after the asset and gives them tooltips', async () => {
+        setCan({ 'assets.edit': true });
+        render(<AssetsIndex {...indexProps} />);
+        const view = screen.getByRole('link', { name: 'View Laptop' });
+        expect(view).toHaveAttribute('href', '/app/assets/a1');
+        expect(screen.getByRole('link', { name: 'Edit Laptop' })).toHaveAttribute('href', '/app/assets/a1/edit');
+        fireEvent.focus(view);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('View Laptop');
+    });
+
     it('deletes a row only after the question is confirmed', async () => {
         setCan({ 'assets.delete': true });
         router.delete.mockClear();
@@ -127,7 +137,7 @@ describe('ShowAsset permissions', () => {
         render(<ShowAsset {...showProps} />);
         expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Check out/ })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: 'Maintenances 1' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Maintenances (1)' })).toBeInTheDocument();
     });
 
     it('shows Audit only with assets.audit', () => {
