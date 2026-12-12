@@ -1,8 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Trash2, Upload } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { FormError } from './form-error';
+import { FileUpload, FormField, type StoredFile } from '@noix-dev/brix-react';
 
 interface Props {
     id: string;
@@ -13,7 +9,7 @@ interface Props {
     error?: string;
     /** `accept` attribute, e.g. "image/png,image/jpeg". */
     accept?: string;
-    /** Shown under the control; pair it with the server-side rule. */
+    /** Shown in the dropzone; pair it with the server-side rule. */
     hint?: string;
     /** URL of the file already stored on the record, if any. */
     currentUrl?: string | null;
@@ -24,81 +20,45 @@ interface Props {
 }
 
 /**
- * A single-file picker with an inline preview for images.
- *
- * Deliberately uncontrolled at the DOM level: a file input's value cannot be
- * set programmatically, so the staged File lives in React state and the input
- * is only ever read from or reset.
+ * A single-file picker. The staged File lives in the form's state; the dropzone only hands files
+ * over. A staged file, or a stored one that may be removed, is drawn as the dropzone's file row
+ * (preview, name, remove). A stored file that may not be removed is just previewed above it.
  */
 export function FileField({
     id, label, value, onChange, error, accept, hint, currentUrl, onRemoveCurrent, currentRemoved,
 }: Props) {
-    const inputRef = useRef<HTMLInputElement>(null);
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const describedBy = useId();
+    const stored = !currentRemoved && currentUrl ? currentUrl : null;
+    const removableStored = stored !== null && onRemoveCurrent !== undefined;
 
-    // Object URLs leak until revoked, so tie the lifetime to the staged file.
-    useEffect(() => {
-        if (!value || !value.type.startsWith('image/')) {
-            setPreviewUrl(null);
-            return;
-        }
+    let row: StoredFile | null = null;
+    if (value) {
+        row = { name: value.name, size: value.size, type: value.type };
+    } else if (stored && removableStored) {
+        row = { name: label, url: stored, previewUrl: stored };
+    }
 
-        const url = URL.createObjectURL(value);
-        setPreviewUrl(url);
-
-        return () => URL.revokeObjectURL(url);
-    }, [value]);
-
-    const clearStaged = () => {
-        onChange(null);
-        if (inputRef.current) inputRef.current.value = '';
+    const onRemove = () => {
+        if (value) onChange(null);
+        else onRemoveCurrent?.();
     };
 
-    const shownUrl = previewUrl ?? (currentRemoved ? null : currentUrl ?? null);
-    const hasStored = !currentRemoved && !!currentUrl;
-
     return (
-        <div className="space-y-2">
-            <Label htmlFor={id}>{label}</Label>
-
-            <div className="flex items-start gap-4">
-                {shownUrl && (
-                    <img src={shownUrl} alt={value ? value.name : label}
-                        className="h-16 w-16 rounded-md border object-contain" />
-                )}
-
-                <div className="space-y-2">
-                    <input
-                        ref={inputRef}
-                        id={id}
-                        type="file"
+        <FormField id={id} label={label} error={error}>
+            {(field) => (
+                <>
+                    {stored && !removableStored && !value && (
+                        <img src={stored} alt={label} className="mb-2 h-16 w-16 rounded-md border object-contain" />
+                    )}
+                    <FileUpload
+                        {...field.attrs}
                         accept={accept}
-                        aria-invalid={!!error}
-                        aria-describedby={hint ? describedBy : undefined}
-                        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-                        className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-accent"
+                        hint={hint}
+                        file={row}
+                        onSelect={(file) => onChange(file)}
+                        onRemove={onRemove}
                     />
-
-                    <div className="flex gap-2">
-                        {value && (
-                            <Button type="button" variant="ghost" size="sm" onClick={clearStaged}>
-                                <Upload className="mr-1 h-3.5 w-3.5" />
-                                Discard selection
-                            </Button>
-                        )}
-                        {hasStored && !value && onRemoveCurrent && (
-                            <Button type="button" variant="ghost" size="sm" onClick={onRemoveCurrent}>
-                                <Trash2 className="mr-1 h-3.5 w-3.5" />
-                                Remove
-                            </Button>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            {hint && <p id={describedBy} className="text-sm text-muted-foreground">{hint}</p>}
-            <FormError message={error} />
-        </div>
+                </>
+            )}
+        </FormField>
     );
 }

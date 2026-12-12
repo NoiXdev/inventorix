@@ -39,8 +39,8 @@ describe('MaintenanceDialog', () => {
         renderDialog({ editing: row, assetId: 'a1' });
         expect(screen.getByText('Edit maintenance')).toBeInTheDocument();
         expect(screen.getByLabelText(/Title/)).toHaveValue('Screen swap');
-        expect(screen.getByLabelText('Start date *')).toHaveValue('2025-01-10');
-        expect(screen.getByLabelText('Completion date')).toHaveValue('2025-01-14');
+        expect(screen.getByLabelText(/^Start date/)).toHaveValue('10.01.2025');
+        expect(screen.getByLabelText('Completion date')).toHaveValue('14.01.2025');
         expect(screen.getByLabelText('Cost')).toHaveValue(149.9);
         expect(screen.getByLabelText('Notes')).toHaveValue('Cracked');
         expect(screen.getByRole('checkbox', { name: 'Warranty' })).toBeChecked();
@@ -48,8 +48,8 @@ describe('MaintenanceDialog', () => {
 
     it('keeps a soft-deleted supplier of the row selectable', () => {
         renderDialog({ editing: row, assetId: 'a1' });
-        const trigger = screen.getByRole('button', { name: /currently Deleted Supplier GmbH/ });
-        expect(trigger).toBeInTheDocument();
+        const trigger = screen.getByLabelText('Supplier');
+        expect(trigger).toHaveTextContent('Deleted Supplier GmbH');
         fireEvent.click(trigger);
         expect(screen.getAllByText('Deleted Supplier GmbH').length).toBeGreaterThan(1);
         expect(screen.getByText('Acme Service')).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe('MaintenanceDialog', () => {
         vi.setSystemTime(new Date(2026, 11, 8, 23, 30)); // late evening local time
         try {
             renderDialog({ assetId: 'a1' });
-            expect(screen.getByLabelText('Start date *')).toHaveValue('2026-12-08');
+            expect(screen.getByLabelText(/^Start date/)).toHaveValue('08.12.2026');
         } finally {
             vi.useRealTimers();
         }

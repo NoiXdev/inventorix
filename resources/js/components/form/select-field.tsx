@@ -1,8 +1,6 @@
 import {
-    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
-import { FormError } from './form-error';
+    FormField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@noix-dev/brix-react';
 
 interface Props {
     id: string;
@@ -16,23 +14,25 @@ interface Props {
     nullable?: boolean;
 }
 
+// Radix reserves '' for "nothing chosen", so the clear row carries a sentinel value.
 const NONE = '__none__';
 
 export function SelectField({ id, label, value, onChange, options, error, required, placeholder, nullable }: Props) {
-    const current = nullable && value === '' ? NONE : value;
     return (
-        <div className="space-y-2">
-            <Label htmlFor={id}>{label}{required && <span className="text-destructive"> *</span>}</Label>
-            <Select value={current} onValueChange={(v) => onChange(v === NONE ? '' : v)}>
-                <SelectTrigger id={id} aria-invalid={!!error}>
-                    <SelectValue placeholder={placeholder ?? `Select ${label.toLowerCase()}…`} />
-                </SelectTrigger>
-                <SelectContent>
-                    {nullable && <SelectItem value={NONE}>—</SelectItem>}
-                    {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                </SelectContent>
-            </Select>
-            <FormError message={error} />
-        </div>
+        <FormField id={id} label={label} error={error} required={required}>
+            {(field) => (
+                <Select value={value} onValueChange={(v) => onChange(v === NONE ? '' : v)}>
+                    <SelectTrigger {...field.attrs} className="w-full">
+                        <SelectValue placeholder={placeholder ?? `Select ${label.toLowerCase()}…`} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {nullable && <SelectItem value={NONE}>—</SelectItem>}
+                        {options.filter((o) => o.value !== '').map((o) => (
+                            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            )}
+        </FormField>
     );
 }

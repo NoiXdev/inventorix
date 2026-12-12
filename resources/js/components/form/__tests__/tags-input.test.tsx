@@ -16,6 +16,12 @@ describe('TagsInput', () => {
         fireEvent.keyDown(input, { key: 'Enter' });
         expect(onChange).toHaveBeenCalledWith(['alpha', 'gamma']);
     });
+    it('adds a tag on a comma', () => {
+        const onChange = vi.fn();
+        render(<TagsInput id="tags" label="Tags" value={[]} onChange={onChange} />);
+        fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'delta,' } });
+        expect(onChange).toHaveBeenCalledWith(['delta']);
+    });
     it('does not add duplicate or empty tags', () => {
         const onChange = vi.fn();
         render(<TagsInput id="tags" label="Tags" value={['alpha']} onChange={onChange} />);
@@ -26,10 +32,10 @@ describe('TagsInput', () => {
         fireEvent.keyDown(input, { key: 'Enter' });
         expect(onChange).not.toHaveBeenCalled();
     });
-    it('removes a tag when its × is clicked', () => {
+    it('removes a tag through its remove button', () => {
         const onChange = vi.fn();
         render(<TagsInput id="tags" label="Tags" value={['alpha', 'beta']} onChange={onChange} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Remove alpha' }));
+        fireEvent.click(screen.getByRole('button', { name: /alpha/i }));
         expect(onChange).toHaveBeenCalledWith(['beta']);
     });
 });

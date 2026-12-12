@@ -16,6 +16,12 @@ describe('SwitchField', () => {
         expect(onChange).toHaveBeenCalledWith(true);
     });
 
+    it('names the switch by its label and shows the description', () => {
+        render(<SwitchField id="x" label="Reassignable" description="Can be reused" checked={false} onChange={() => {}} />);
+        expect(screen.getByRole('switch', { name: 'Reassignable' })).toBeInTheDocument();
+        expect(screen.getByText('Can be reused')).toBeInTheDocument();
+    });
+
     it('shows the error message when present', () => {
         render(<SwitchField id="login_enabled" label="Login" checked={false} onChange={() => {}} error="bad" />);
         expect(screen.getByText('bad')).toBeInTheDocument();

@@ -31,7 +31,8 @@ describe('ReportShow', () => {
     it('Apply pushes the selected filters to the URL', () => {
         get.mockClear();
         render(<ReportShow {...base} />);
-        fireEvent.click(screen.getByText('Abgelaufen'));       // select the multiselect option
+        fireEvent.click(screen.getByLabelText('Status'));      // open the multiselect
+        fireEvent.click(screen.getByRole('option', { name: /Abgelaufen/ }));
         fireEvent.click(screen.getByText('Apply'));
         expect(get).toHaveBeenCalledWith('/app/reports/guarantee_status',
             { filters: { status: ['expired'], min: '3' } },

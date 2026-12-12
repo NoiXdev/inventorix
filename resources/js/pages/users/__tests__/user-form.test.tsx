@@ -93,12 +93,15 @@ describe('UserForm groups and permissions', () => {
         const { unmount } = render(<UserForm {...base} canAssign canAssignPrivileged={false} />);
         expect(screen.queryByRole('radiogroup', { name: 'System Superuser' })).not.toBeInTheDocument();
         expect(screen.queryByRole('radiogroup', { name: 'System Admin' })).not.toBeInTheDocument();
-        expect(screen.queryByText('Root')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Member of'));
+        expect(screen.getByRole('option', { name: /IT-Admin/ })).toBeInTheDocument();
+        expect(screen.queryByRole('option', { name: /Root/ })).not.toBeInTheDocument();
         unmount();
         render(<UserForm {...base} canAssign canAssignPrivileged />);
         expect(screen.getByRole('radiogroup', { name: 'System Superuser' })).toBeInTheDocument();
         expect(screen.getByRole('radiogroup', { name: 'System Admin' })).toBeInTheDocument();
-        expect(screen.getByText('Root')).toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Member of'));
+        expect(screen.getByRole('option', { name: /Root/ })).toBeInTheDocument();
     });
 
     it('defaults to empty groups and an empty permissions object on create', () => {

@@ -9,3 +9,21 @@ import { cleanup } from '@testing-library/react';
 afterEach(() => {
     cleanup();
 });
+
+// DOM APIs the Radix-based Brix controls (Select, Switch, Checkbox) call and happy-dom lacks.
+// Installed only where missing, so a real implementation or a suite's own spy is never replaced.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+    globalThis.ResizeObserver = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    } as unknown as typeof ResizeObserver;
+}
+if (typeof Element.prototype.scrollIntoView !== 'function') {
+    Element.prototype.scrollIntoView = function scrollIntoView(): void {};
+}
+if (typeof Element.prototype.hasPointerCapture !== 'function') {
+    Element.prototype.hasPointerCapture = function hasPointerCapture(): boolean {
+        return false;
+    };
+}

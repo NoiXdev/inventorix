@@ -43,15 +43,15 @@ const props = {
     userCreateUrl: '/app/users/quick',
 };
 
-const assetSelect = (n: number) => screen.getByRole('button', { name: new RegExp(`^Select thinkpad ${n}`) });
+const assetSelect = (n: number) => screen.getByLabelText(`ThinkPad ${n}`);
 
 describe('Kit check-out page', () => {
     beforeEach(() => post.mockClear());
 
     it('pre-fills the asset selects and lists the other lines', () => {
         render(<KitCheckout {...props} />);
-        expect(assetSelect(1)).toHaveAccessibleName(/currently INV-1$/);
-        expect(assetSelect(2)).toHaveAccessibleName(/currently INV-2$/);
+        expect(assetSelect(1)).toHaveTextContent('INV-1');
+        expect(assetSelect(2)).toHaveTextContent('INV-2');
         expect(screen.getByText('Office')).toBeInTheDocument();
         expect(screen.getByText('Toner')).toBeInTheDocument();
         expect(screen.getByText('10 in stock')).toBeInTheDocument();
@@ -60,12 +60,12 @@ describe('Kit check-out page', () => {
     it('offers only assets not chosen in another select, and submits the choice', () => {
         render(<KitCheckout {...props} />);
         fireEvent.click(assetSelect(2));
-        expect(screen.queryByRole('button', { name: 'INV-1' })).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'INV-3' }));
-        expect(assetSelect(2)).toHaveAccessibleName(/currently INV-3$/);
+        expect(screen.queryByRole('option', { name: 'INV-1' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('option', { name: 'INV-3' }));
+        expect(assetSelect(2)).toHaveTextContent('INV-3');
 
-        fireEvent.click(screen.getByRole('button', { name: /Select user/ }));
-        fireEvent.click(screen.getByRole('button', { name: 'Nina New' }));
+        fireEvent.click(screen.getByLabelText('User'));
+        fireEvent.click(screen.getByRole('option', { name: 'Nina New' }));
         fireEvent.click(screen.getByRole('button', { name: 'Check out kit' }));
 
         expect(post).toHaveBeenCalledWith('/app/kits/k1/checkout', { user_id: 'u1', assets: { l1: ['a1', 'a3'] }, note: '' });

@@ -1,9 +1,8 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, cn } from '@noix-dev/brix-react';
 
-/** A card grouping a section of a form: a header area and a content area, nothing else. */
-export function FormCard({ className, ...props }: React.ComponentProps<'div'>) {
-    return <Card data-slot="form-card" className={cn('gap-0 py-0', className)} {...props} />;
+/** A card grouping a section of a form: a header area, a content area and an optional footer. */
+export function FormCard(props: React.ComponentProps<typeof Card>) {
+    return <Card {...props} />;
 }
 
 interface HeaderProps extends Omit<React.ComponentProps<'div'>, 'title'> {
@@ -13,7 +12,7 @@ interface HeaderProps extends Omit<React.ComponentProps<'div'>, 'title'> {
 
 export function FormCardHeader({ title, description, className, children, ...props }: HeaderProps) {
     return (
-        <CardHeader data-slot="form-card-header" className={cn('border-b py-4 [.border-b]:pb-4', className)} {...props}>
+        <CardHeader className={cn('border-b', className)} {...props}>
             {title && <CardTitle>{title}</CardTitle>}
             {description && <CardDescription>{description}</CardDescription>}
             {children}
@@ -22,5 +21,9 @@ export function FormCardHeader({ title, description, className, children, ...pro
 }
 
 export function FormCardContent({ className, ...props }: React.ComponentProps<'div'>) {
-    return <CardContent data-slot="form-card-content" className={cn('grid gap-6 py-6', className)} {...props} />;
+    return <CardContent className={cn('grid gap-6 pt-2', className)} {...props} />;
+}
+
+export function FormCardFooter(props: React.ComponentProps<'div'>) {
+    return <CardFooter {...props} />;
 }

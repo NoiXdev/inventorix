@@ -1,15 +1,15 @@
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { FormError } from './form-error';
+import { FormField } from '@noix-dev/brix-react';
+import { DatePicker } from '@noix-dev/brix-react/date-picker';
 
 interface Props { id: string; label: string; value: string; onChange: (v: string) => void; error?: string; required?: boolean; }
 
+/** `value` stays a `YYYY-MM-DD` string (empty for none); the field shows and takes `DD.MM.YYYY`. */
 export function DateField({ id, label, value, onChange, error, required }: Props) {
     return (
-        <div className="space-y-2">
-            <Label htmlFor={id}>{label}{required && <span className="text-destructive"> *</span>}</Label>
-            <Input id={id} type="date" value={value} aria-invalid={!!error} onChange={(e) => onChange(e.target.value)} />
-            <FormError message={error} />
-        </div>
+        <FormField id={id} label={label} error={error} required={required}>
+            {(field) => (
+                <DatePicker {...field.attrs} locale="en" format="DD.MM.YYYY" value={value} onValueChange={onChange} />
+            )}
+        </FormField>
     );
 }

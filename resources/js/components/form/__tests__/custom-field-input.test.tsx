@@ -16,6 +16,12 @@ describe('CustomFieldInput', () => {
         expect(screen.getByText('*')).toBeInTheDocument();
     });
 
+    it('shows the help text and error under a field', () => {
+        render(<CustomFieldInput field={field({ name: 'Tag', element: 'select', options: ['A'], help_text: 'Pick one' })} value="" onChange={() => {}} error="Required" />);
+        expect(screen.getByText('Pick one')).toBeInTheDocument();
+        expect(screen.getByText('Required')).toBeInTheDocument();
+    });
+
     it('toggles checkbox choices as an array', () => {
         const onChange = vi.fn();
         render(<CustomFieldInput field={field({ element: 'checkbox', options: ['USB', 'LAN'] })} value={['USB']} onChange={onChange} />);
@@ -37,8 +43,9 @@ describe('CustomFieldInput', () => {
         const onChange = vi.fn();
         render(<CustomFieldInput field={field({ name: 'At', element: 'datetime_picker' })} value="2027-03-01 09:30:00" onChange={onChange} />);
         const input = screen.getByLabelText('At') as HTMLInputElement;
-        expect(input.value).toBe('2027-03-01T09:30');
-        fireEvent.change(input, { target: { value: '2027-03-02T10:15' } });
+        expect(input.value).toBe('01.03.2027 09:30');
+        fireEvent.change(input, { target: { value: '02.03.2027 10:15' } });
+        fireEvent.blur(input);
         expect(onChange).toHaveBeenCalledWith('2027-03-02 10:15:00');
     });
 });

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FormCard, FormCardContent, FormCardHeader } from '../form-card';
+import { FormCard, FormCardContent, FormCardFooter, FormCardHeader } from '../form-card';
 
 describe('FormCard', () => {
     it('renders a header with title and description above the content', () => {
@@ -12,9 +12,20 @@ describe('FormCard', () => {
         );
         expect(screen.getByText('General')).toBeInTheDocument();
         expect(screen.getByText('Basic data')).toBeInTheDocument();
-        const header = screen.getByText('General').closest('[data-slot="form-card-header"]')!;
-        const content = screen.getByLabelText('Name').closest('[data-slot="form-card-content"]')!;
+        const header = screen.getByText('General').closest('[data-slot="card-header"]')!;
+        const content = screen.getByLabelText('Name').closest('[data-slot="card-content"]')!;
         expect(header.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('renders an optional footer after the content', () => {
+        render(
+            <FormCard>
+                <FormCardContent><input aria-label="Name" /></FormCardContent>
+                <FormCardFooter>Save</FormCardFooter>
+            </FormCard>,
+        );
+        const content = screen.getByLabelText('Name');
+        expect(content.compareDocumentPosition(screen.getByText('Save')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('omits title and description when not given', () => {

@@ -1,13 +1,9 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { Plus } from 'lucide-react';
-import { ComboboxField } from './combobox-field';
+import { Button, Dialog, FormField, SearchSelect } from '@noix-dev/brix-react';
 import { TextField } from './text-field';
 import { FormError } from './form-error';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
 
 interface Option { value: string; label: string }
 interface Props {
@@ -74,61 +70,49 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
         }
     };
 
-    const hasExactMatch = (query: string) =>
-        items.some((o) => o.label.toLowerCase() === query.trim().toLowerCase());
-
     return (
         <>
-            <ComboboxField
-                id={id}
-                label={label}
-                value={value}
-                onChange={onChange}
-                options={items}
-                error={error}
-                nullable
-                trailingAction={
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Neuen Benutzer anlegen"
-                        className="size-7 text-muted-foreground hover:text-foreground"
-                        onClick={() => startCreate('')}
-                    >
-                        <Plus className="h-4 w-4" />
-                    </Button>
-                }
-                footer={(query, close) =>
-                    query.trim() !== '' && !hasExactMatch(query) ? (
-                        <button
-                            type="button"
-                            className="block w-full rounded px-2 py-1.5 text-left text-sm text-primary hover:bg-accent"
-                            onClick={() => { close(); startCreate(query); }}
-                        >
-                            „{query.trim()}" als Benutzer anlegen
-                        </button>
-                    ) : null
-                }
-            />
-
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent>
-                    <DialogHeader><DialogTitle>Neuen Benutzer anlegen</DialogTitle></DialogHeader>
-                    <div className="space-y-4">
-                        <FormError message={formError} />
-                        <TextField id="pp-firstname" label="Vorname" required autoFocus
-                            value={firstname} onChange={setFirstname} error={errors.firstname} />
-                        <TextField id="pp-lastname" label="Nachname" required
-                            value={lastname} onChange={setLastname} error={errors.lastname} />
-                        <TextField id="pp-email" label="E-Mail"
-                            value={email} onChange={setEmail} error={errors.email} />
+            <FormField id={id} label={label} error={error}>
+                {(field) => (
+                    <div className="flex items-center gap-1.5">
+                        <SearchSelect
+                            {...field.attrs}
+                            className="min-w-0 flex-1"
+                            options={items}
+                            value={value === '' ? null : value}
+                            onValueChange={(v) => onChange(v === null ? '' : String(v))}
+                            placeholder={`Select ${label.toLowerCase()}…`}
+                            creatable
+                            onCreate={startCreate}
+                        />
+                        <Button type="button" variant="outline" size="icon" aria-label="Neuen Benutzer anlegen"
+                            onClick={() => startCreate('')}>
+                            <Plus />
+                        </Button>
                     </div>
-                    <DialogFooter>
+                )}
+            </FormField>
+
+            <Dialog
+                open={dialogOpen}
+                onOpenChange={setDialogOpen}
+                title="Neuen Benutzer anlegen"
+                footer={
+                    <>
                         <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} disabled={saving}>Abbrechen</Button>
                         <Button type="button" onClick={submit} disabled={saving}>Anlegen</Button>
-                    </DialogFooter>
-                </DialogContent>
+                    </>
+                }
+            >
+                <div className="space-y-4">
+                    <FormError message={formError} />
+                    <TextField id="pp-firstname" label="Vorname" required autoFocus
+                        value={firstname} onChange={setFirstname} error={errors.firstname} />
+                    <TextField id="pp-lastname" label="Nachname" required
+                        value={lastname} onChange={setLastname} error={errors.lastname} />
+                    <TextField id="pp-email" label="E-Mail"
+                        value={email} onChange={setEmail} error={errors.email} />
+                </div>
             </Dialog>
         </>
     );

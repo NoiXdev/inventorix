@@ -1,6 +1,4 @@
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { FormError } from './form-error';
+import { FormField, Input } from '@noix-dev/brix-react';
 
 interface Props {
     id: string;
@@ -15,11 +13,11 @@ interface Props {
 
 export function PasswordField({ id, label, value, onChange, error, required, autoFocus, autoComplete }: Props) {
     return (
-        <div className="space-y-2">
-            <Label htmlFor={id}>{label}{required && <span className="text-destructive"> *</span>}</Label>
-            <Input id={id} type="password" value={value} autoFocus={autoFocus} autoComplete={autoComplete} aria-invalid={!!error}
-                onChange={(e) => onChange(e.target.value)} />
-            <FormError message={error} />
-        </div>
+        <FormField id={id} label={label} error={error} required={required}>
+            {(field) => (
+                <Input {...field.attrs} type="password" value={value} onValueChange={onChange}
+                    autoFocus={autoFocus} autoComplete={autoComplete} />
+            )}
+        </FormField>
     );
 }

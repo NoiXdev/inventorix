@@ -1,6 +1,4 @@
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { FormError } from './form-error';
+import { FormField, Textarea } from '@noix-dev/brix-react';
 
 interface Props {
     id: string;
@@ -16,11 +14,11 @@ interface Props {
 
 export function TextareaField({ id, label, value, onChange, error, required, autoFocus, rows = 4, placeholder }: Props) {
     return (
-        <div className="space-y-2">
-            <Label htmlFor={id}>{label}{required && <span className="text-destructive"> *</span>}</Label>
-            <Textarea id={id} value={value} rows={rows} placeholder={placeholder} autoFocus={autoFocus} aria-invalid={!!error}
-                onChange={(e) => onChange(e.target.value)} />
-            <FormError message={error} />
-        </div>
+        <FormField id={id} label={label} error={error} required={required}>
+            {(field) => (
+                <Textarea {...field.attrs} value={value} onValueChange={onChange} rows={rows}
+                    placeholder={placeholder} autoFocus={autoFocus} />
+            )}
+        </FormField>
     );
 }

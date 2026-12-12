@@ -39,15 +39,15 @@ describe('ManufacturerForm', () => {
     });
 
     it('shows the stored logo', () => {
-        render(<ManufacturerForm initial={initial} submitUrl="/app/manufacturers/m1" method="put" />);
+        const { container } = render(<ManufacturerForm initial={initial} submitUrl="/app/manufacturers/m1" method="put" />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', '/app/manufacturers/m1/image');
+        expect(container.querySelector('img')).toHaveAttribute('src', '/app/manufacturers/m1/image');
     });
 
     it('starts empty when creating', () => {
-        render(<ManufacturerForm submitUrl="/app/manufacturers" method="post" />);
+        const { container } = render(<ManufacturerForm submitUrl="/app/manufacturers" method="post" />);
 
         expect(screen.getByLabelText(/^Name/)).toHaveValue('');
-        expect(screen.queryByRole('img')).not.toBeInTheDocument();
+        expect(container.querySelector('img')).toBeNull();
     });
 });

@@ -1,6 +1,4 @@
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { FormError } from './form-error';
+import { FormField, SwitchField as BrixSwitchField } from '@noix-dev/brix-react';
 
 interface Props {
     id: string;
@@ -13,13 +11,11 @@ interface Props {
 
 export function SwitchField({ id, label, checked, onChange, error, description }: Props) {
     return (
-        <div className="space-y-2">
-            <div className="flex items-center gap-3">
-                <Switch id={id} checked={checked} onCheckedChange={onChange} aria-invalid={!!error} />
-                <Label htmlFor={id}>{label}</Label>
-            </div>
-            {description && <p className="text-sm text-muted-foreground">{description}</p>}
-            <FormError message={error} />
-        </div>
+        <FormField id={id} error={error}>
+            {(field) => (
+                <BrixSwitchField {...field.attrs} side="start" label={label} description={description}
+                    value={checked} onValueChange={onChange} />
+            )}
+        </FormField>
     );
 }
