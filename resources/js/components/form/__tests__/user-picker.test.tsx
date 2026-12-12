@@ -51,8 +51,8 @@ describe('UserPicker', () => {
         openPanel();
         typeQuery('Max Muster');
         fireEvent.click(createRow()!);
-        expect(screen.getByLabelText(/vorname/i)).toHaveValue('Max');
-        expect(screen.getByLabelText(/nachname/i)).toHaveValue('Muster');
+        expect(screen.getByLabelText(/first name/i)).toHaveValue('Max');
+        expect(screen.getByLabelText(/last name/i)).toHaveValue('Muster');
     });
 
     it('posts the new person and selects the returned id', async () => {
@@ -62,7 +62,7 @@ describe('UserPicker', () => {
         openPanel();
         typeQuery('Max Muster');
         fireEvent.click(createRow()!);
-        fireEvent.click(screen.getByRole('button', { name: /^anlegen$/i }));
+        fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
 
         await waitFor(() => expect(onChange).toHaveBeenCalledWith('new-1'));
         expect(post).toHaveBeenCalledWith('/app/users/quick',
@@ -71,13 +71,13 @@ describe('UserPicker', () => {
     });
 
     it('maps 422 validation errors onto the dialog fields', async () => {
-        post.mockRejectedValue({ response: { status: 422, data: { errors: { lastname: ['Nachname fehlt.'] } } } });
+        post.mockRejectedValue({ response: { status: 422, data: { errors: { lastname: ['Last name missing.'] } } } });
         render(<UserPicker id="person_id" label="Person" value="" onChange={() => {}} options={options} createUrl="/app/users/quick" />);
         openPanel();
         typeQuery('Max');
         fireEvent.click(createRow()!);
-        fireEvent.click(screen.getByRole('button', { name: /^anlegen$/i }));
-        await waitFor(() => expect(screen.getByText('Nachname fehlt.')).toBeInTheDocument());
+        fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+        await waitFor(() => expect(screen.getByText('Last name missing.')).toBeInTheDocument());
     });
 
     it('shows a generic error message on a non-422 failure and does not select anything', async () => {
@@ -87,10 +87,10 @@ describe('UserPicker', () => {
         openPanel();
         typeQuery('Max Muster');
         fireEvent.click(createRow()!);
-        fireEvent.click(screen.getByRole('button', { name: /^anlegen$/i }));
+        fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
 
         await waitFor(() =>
-            expect(screen.getByText('Benutzer konnte nicht angelegt werden. Bitte erneut versuchen.')).toBeInTheDocument(),
+            expect(screen.getByText('The user could not be created. Please try again.')).toBeInTheDocument(),
         );
         expect(onChange).not.toHaveBeenCalled();
     });
@@ -101,28 +101,28 @@ describe('UserPicker', () => {
         openPanel();
         typeQuery('Max Muster');
         fireEvent.click(createRow()!);
-        fireEvent.click(screen.getByRole('button', { name: /^anlegen$/i }));
+        fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
 
         await waitFor(() =>
-            expect(screen.getByText('Benutzer konnte nicht angelegt werden. Bitte erneut versuchen.')).toBeInTheDocument(),
+            expect(screen.getByText('The user could not be created. Please try again.')).toBeInTheDocument(),
         );
 
-        fireEvent.click(screen.getByRole('button', { name: /abbrechen/i }));
+        fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
 
         openPanel();
         typeQuery('Max Muster');
         fireEvent.click(createRow()!);
 
-        expect(screen.queryByText('Benutzer konnte nicht angelegt werden. Bitte erneut versuchen.')).not.toBeInTheDocument();
+        expect(screen.queryByText('The user could not be created. Please try again.')).not.toBeInTheDocument();
     });
 
     it('opens an empty create dialog via the trailing "+" action without opening the panel', () => {
         render(<UserPicker id="person_id" label="Person" value="" onChange={() => {}} options={options} createUrl="/app/users/quick" />);
         // The "+" action is always visible next to the field, independent of the dropdown.
-        fireEvent.click(screen.getByRole('button', { name: 'Neuen Benutzer anlegen' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Create new user' }));
         expect(screen.queryByTestId('search-select-search')).not.toBeInTheDocument();
-        expect(screen.getByLabelText(/vorname/i)).toHaveValue('');
-        expect(screen.getByLabelText(/nachname/i)).toHaveValue('');
-        expect(screen.getByLabelText(/e-mail/i)).toHaveValue('');
+        expect(screen.getByLabelText(/first name/i)).toHaveValue('');
+        expect(screen.getByLabelText(/last name/i)).toHaveValue('');
+        expect(screen.getByLabelText(/email/i)).toHaveValue('');
     });
 });

@@ -48,4 +48,20 @@ describe('CustomFieldInput', () => {
         fireEvent.blur(input);
         expect(onChange).toHaveBeenCalledWith('2027-03-02 10:15:00');
     });
+
+    it.each(['text', 'textarea', 'select', 'date_picker'])('%s puts the help text in the control description', (element) => {
+        render(<CustomFieldInput field={field({ name: 'Fld', element, options: ['A'], help_text: 'Be precise' })} value="" onChange={() => {}} />);
+        expect(screen.getByLabelText('Fld')).toHaveAccessibleDescription('Be precise');
+    });
+
+    it.each(['text', 'textarea', 'select', 'date_picker', 'datetime_picker', 'radio', 'checkbox'])(
+        '%s shows the error and marks the control invalid', (element) => {
+            render(<CustomFieldInput field={field({ name: 'Fld', element, options: ['A', 'B'] })} value={element === 'checkbox' ? [] : ''} onChange={() => {}} error="Not valid" />);
+            expect(screen.getByText('Not valid')).toBeInTheDocument();
+            const control = element === 'radio' ? screen.getByRole('radiogroup')
+                : element === 'checkbox' ? screen.getByRole('group')
+                    : screen.getByLabelText('Fld');
+            expect(control).toHaveAttribute('aria-invalid', 'true');
+        },
+    );
 });

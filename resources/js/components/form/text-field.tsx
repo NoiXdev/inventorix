@@ -10,11 +10,12 @@ interface Props {
     autoFocus?: boolean;
     autoComplete?: string;
     placeholder?: string;
+    hint?: string;
 }
 
-export function TextField({ id, label, value, onChange, error, required, autoFocus, autoComplete, placeholder }: Props) {
+export function TextField({ id, label, value, onChange, error, required, autoFocus, autoComplete, placeholder, hint }: Props) {
     return (
-        <FormField id={id} label={label} error={error} required={required}>
+        <FormField id={id} label={label} error={error} required={required} hint={hint}>
             {(field) => (
                 <Input {...field.attrs} value={value} onValueChange={onChange} autoFocus={autoFocus}
                     autoComplete={autoComplete} placeholder={placeholder} />

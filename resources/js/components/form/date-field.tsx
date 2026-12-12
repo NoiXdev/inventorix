@@ -1,12 +1,12 @@
 import { FormField } from '@noix-dev/brix-react';
 import { DatePicker } from '@noix-dev/brix-react/date-picker';
 
-interface Props { id: string; label: string; value: string; onChange: (v: string) => void; error?: string; required?: boolean; }
+interface Props { id: string; label: string; value: string; onChange: (v: string) => void; error?: string; required?: boolean; hint?: string; }
 
 /** `value` stays a `YYYY-MM-DD` string (empty for none); the field shows and takes `DD.MM.YYYY`. */
-export function DateField({ id, label, value, onChange, error, required }: Props) {
+export function DateField({ id, label, value, onChange, error, required, hint }: Props) {
     return (
-        <FormField id={id} label={label} error={error} required={required}>
+        <FormField id={id} label={label} error={error} required={required} hint={hint}>
             {(field) => (
                 <DatePicker {...field.attrs} locale="en" format="DD.MM.YYYY" value={value} onValueChange={onChange} />
             )}

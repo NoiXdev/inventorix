@@ -12,14 +12,15 @@ interface Props {
     required?: boolean;
     placeholder?: string;
     nullable?: boolean;
+    hint?: string;
 }
 
 // Radix reserves '' for "nothing chosen", so the clear row carries a sentinel value.
 const NONE = '__none__';
 
-export function SelectField({ id, label, value, onChange, options, error, required, placeholder, nullable }: Props) {
+export function SelectField({ id, label, value, onChange, options, error, required, placeholder, nullable, hint }: Props) {
     return (
-        <FormField id={id} label={label} error={error} required={required}>
+        <FormField id={id} label={label} error={error} required={required} hint={hint}>
             {(field) => (
                 <Select value={value} onValueChange={(v) => onChange(v === NONE ? '' : v)}>
                     <SelectTrigger {...field.attrs} className="w-full">

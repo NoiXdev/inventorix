@@ -38,25 +38,18 @@ export function CustomFieldInput({ field, value, onChange, error }: Props) {
         case 'textarea':
         case 'markdown_text':
             return (
-                <div className="grid gap-1.5 md:col-span-2">
-                    <TextareaField id={id} label={field.name} required={field.required} value={text} onChange={onChange} error={error} />
-                    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+                <div className="md:col-span-2">
+                    <TextareaField id={id} label={field.name} required={field.required} value={text} onChange={onChange} error={error} hint={hint} />
                 </div>
             );
         case 'select':
             return (
-                <div className="grid gap-1.5">
-                    <SelectField id={id} label={field.name} required={field.required} nullable={!field.required}
-                        options={field.options.map((o) => ({ value: o, label: o }))} value={text} onChange={onChange} error={error} />
-                    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-                </div>
+                <SelectField id={id} label={field.name} required={field.required} nullable={!field.required}
+                    options={field.options.map((o) => ({ value: o, label: o }))} value={text} onChange={onChange} error={error} hint={hint} />
             );
         case 'date_picker':
             return (
-                <div className="grid gap-1.5">
-                    <DateField id={id} label={field.name} required={field.required} value={text} onChange={onChange} error={error} />
-                    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-                </div>
+                <DateField id={id} label={field.name} required={field.required} value={text} onChange={onChange} error={error} hint={hint} />
             );
         case 'datetime_picker':
             return (
@@ -96,10 +89,7 @@ export function CustomFieldInput({ field, value, onChange, error }: Props) {
         }
         default:
             return (
-                <div className="grid gap-1.5">
-                    <TextField id={id} label={field.name} required={field.required} value={text} onChange={onChange} error={error} />
-                    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-                </div>
+                <TextField id={id} label={field.name} required={field.required} value={text} onChange={onChange} error={error} hint={hint} />
             );
     }
 }

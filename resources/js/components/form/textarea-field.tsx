@@ -10,11 +10,12 @@ interface Props {
     autoFocus?: boolean;
     rows?: number;
     placeholder?: string;
+    hint?: string;
 }
 
-export function TextareaField({ id, label, value, onChange, error, required, autoFocus, rows = 4, placeholder }: Props) {
+export function TextareaField({ id, label, value, onChange, error, required, autoFocus, rows = 4, placeholder, hint }: Props) {
     return (
-        <FormField id={id} label={label} error={error} required={required}>
+        <FormField id={id} label={label} error={error} required={required} hint={hint}>
             {(field) => (
                 <Textarea {...field.attrs} value={value} onValueChange={onChange} rows={rows}
                     placeholder={placeholder} autoFocus={autoFocus} />

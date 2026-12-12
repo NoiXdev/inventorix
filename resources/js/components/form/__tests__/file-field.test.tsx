@@ -28,6 +28,15 @@ describe('FileField', () => {
         expect(screen.getByText('logo.png')).toBeInTheDocument();
     });
 
+    it('previews a newly picked image', () => {
+        const { container, rerender } = render(<FileField id="image" label="Logo" value={null} onChange={() => {}} />);
+        const file = png();
+        fireEvent.change(fileInput(container), { target: { files: [file] } });
+        rerender(<FileField id="image" label="Logo" value={file} onChange={() => {}} />);
+
+        expect(container.querySelector('img')).toHaveAttribute('src', 'blob:preview');
+    });
+
     it('shows the stored file when nothing new is staged', () => {
         const { container } = render(
             <FileField id="image" label="Logo" value={null} onChange={() => {}} currentUrl="/app/manufacturers/1/image" onRemoveCurrent={() => {}} />,

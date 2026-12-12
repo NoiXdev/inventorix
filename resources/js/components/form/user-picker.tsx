@@ -63,7 +63,7 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
                 for (const [k, msgs] of Object.entries(e.response.data.errors as Record<string, string[]>)) mapped[k] = msgs[0];
                 setErrors(mapped);
             } else {
-                setFormError('Benutzer konnte nicht angelegt werden. Bitte erneut versuchen.');
+                setFormError('The user could not be created. Please try again.');
             }
         } finally {
             setSaving(false);
@@ -85,7 +85,7 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
                             creatable
                             onCreate={startCreate}
                         />
-                        <Button type="button" variant="outline" size="icon" aria-label="Neuen Benutzer anlegen"
+                        <Button type="button" variant="outline" size="icon" aria-label="Create new user"
                             onClick={() => startCreate('')}>
                             <Plus />
                         </Button>
@@ -96,21 +96,21 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
             <Dialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
-                title="Neuen Benutzer anlegen"
+                title="Create new user"
                 footer={
                     <>
-                        <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} disabled={saving}>Abbrechen</Button>
-                        <Button type="button" onClick={submit} disabled={saving}>Anlegen</Button>
+                        <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
+                        <Button type="button" onClick={submit} disabled={saving}>Create</Button>
                     </>
                 }
             >
                 <div className="space-y-4">
                     <FormError message={formError} />
-                    <TextField id="pp-firstname" label="Vorname" required autoFocus
+                    <TextField id="pp-firstname" label="First name" required autoFocus
                         value={firstname} onChange={setFirstname} error={errors.firstname} />
-                    <TextField id="pp-lastname" label="Nachname" required
+                    <TextField id="pp-lastname" label="Last name" required
                         value={lastname} onChange={setLastname} error={errors.lastname} />
-                    <TextField id="pp-email" label="E-Mail"
+                    <TextField id="pp-email" label="Email"
                         value={email} onChange={setEmail} error={errors.email} />
                 </div>
             </Dialog>

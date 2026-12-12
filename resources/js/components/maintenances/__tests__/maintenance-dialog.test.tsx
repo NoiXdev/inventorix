@@ -40,6 +40,7 @@ describe('MaintenanceDialog', () => {
         expect(screen.getByText('Edit maintenance')).toBeInTheDocument();
         expect(screen.getByLabelText(/Title/)).toHaveValue('Screen swap');
         expect(screen.getByLabelText(/^Start date/)).toHaveValue('10.01.2025');
+        expect(screen.getByLabelText(/^Start date/)).toHaveAttribute('aria-required', 'true');
         expect(screen.getByLabelText('Completion date')).toHaveValue('14.01.2025');
         expect(screen.getByLabelText('Cost')).toHaveValue(149.9);
         expect(screen.getByLabelText('Notes')).toHaveValue('Cracked');
@@ -88,6 +89,7 @@ describe('MaintenanceDialog', () => {
         try {
             renderDialog({ assetId: 'a1' });
             expect(screen.getByLabelText(/^Start date/)).toHaveValue('08.12.2026');
+            expect(screen.getByLabelText(/^Start date/)).toHaveAttribute('aria-required', 'true');
         } finally {
             vi.useRealTimers();
         }
