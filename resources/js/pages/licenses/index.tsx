@@ -1,9 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
+import { Badge, Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Can } from '@/components/can';
+import { useConfirm } from '@/hooks/use-confirm';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
@@ -34,17 +34,10 @@ const columns: TableColumn<Row>[] = [
     {
         key: 'expiration_date', label: 'Expires', sortable: true,
         cell: (row) => row.expiration_date
-            ? <span className="flex items-center gap-2">{row.expiration_date}{row.expired && <Badge variant="destructive">Expired</Badge>}</span>
+            ? <span className="flex items-center gap-2">{row.expiration_date}{row.expired && <Badge tone="danger">Expired</Badge>}</span>
             : dash,
     },
 ];
-
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Can permission="licenses.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/licenses/${row.id}/edit`} aria-label="Edit"><Pencil className="h-4 w-4" /></Link></Button></Can>
-        <Can permission="licenses.delete"><Button variant="ghost" size="icon" aria-label="Delete" onClick={() => { if (confirm(`Delete ${row.name}?`)) router.delete(`/app/licenses/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-    </div>
-);
 
 interface Props {
     licenses: { data: Row[]; meta: PaginationMeta };
@@ -53,17 +46,30 @@ interface Props {
 }
 
 export default function LicensesIndex({ licenses, categoryOptions, manufacturerOptions }: Props) {
+    const ask = useConfirm();
+
+    const remove = async (row: Row) => {
+        if (await ask({ title: `Delete ${row.name}?`, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/licenses/${row.id}`);
+    };
+
+    const rowActions = (row: Row) => {
+        const { name } = row;
+        return (
+            <div className="flex justify-end gap-1">
+                <Can permission="licenses.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/licenses/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="licenses.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+            </div>
+        );
+    };
+
     const filters = [
         { key: 'category_id', label: 'Category', options: categoryOptions },
         { key: 'manufacturer_id', label: 'Manufacturer', options: manufacturerOptions },
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title="Licenses" breadcrumbs={[{ label: 'Licenses' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Licenses</h1>
-                <Can permission="licenses.create"><Button asChild><Link href="/app/licenses/create">New license</Link></Button></Can>
-            </div>
+        <AppLayout title="Licenses" breadcrumbs={[{ label: 'Licenses' }]}
+            actions={<Can permission="licenses.create"><Button asChild><Link href="/app/licenses/create">New license</Link></Button></Can>}>
             <DataTable columns={columns} rows={licenses.data} pagination={licenses.meta} baseUrl="/app/licenses" filters={filters}
                 rowHref={(r) => `/app/licenses/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

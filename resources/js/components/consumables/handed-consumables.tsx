@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, EmptyState } from '@noix-dev/brix-react';
 
 export interface HandedConsumable {
     id: string;
@@ -14,10 +14,10 @@ export interface HandedConsumable {
 export function HandedConsumables({ consumables }: { consumables: HandedConsumable[] }) {
     return (
         <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Consumables ({consumables.reduce((n, c) => n + c.qty, 0)})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Consumables ({consumables.reduce((n, c) => n + c.qty, 0)})</CardTitle></CardHeader>
             <CardContent>
                 {consumables.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No consumables were handed to this user.</p>
+                    <EmptyState size="block" title="No consumables were handed to this user." />
                 ) : (
                     <ul className="divide-y text-sm">
                         {consumables.map((c) => (

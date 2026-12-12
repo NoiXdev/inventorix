@@ -19,7 +19,11 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
     usePage: () => ({ props: {} }),
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, description, children }: { title: string; description?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1>{description && <p>{description}</p>}{children}</div>
+    ),
+}));
 
 import UserOffboard from '../offboard';
 
@@ -50,14 +54,23 @@ describe('UserOffboard', () => {
 
     it('renders the header and all sections from the props', () => {
         render(<UserOffboard {...props} />);
-        expect(screen.getByText('Offboarding Lea Leaver')).toBeInTheDocument();
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('heading', { level: 1, name: 'Offboarding Lea Leaver' })).toBeInTheDocument();
         expect(screen.getByText('Department: Finance')).toBeInTheDocument();
         expect(screen.getByText('Assets (2)')).toBeInTheDocument();
         expect(screen.getByText('Licenses (1)')).toBeInTheDocument();
         expect(screen.getByText('Accessories (1)')).toBeInTheDocument();
         expect(screen.getByText('Toner')).toBeInTheDocument();
         expect(actionFor('Laptop', 'Check in')).toBeChecked();
-        expect(screen.getByLabelText('Disable login')).toBeInTheDocument();
+        expect(screen.getByRole('checkbox', { name: 'Disable login' })).not.toBeChecked();
+        expect(screen.getByLabelText('Note')).toBeInTheDocument();
+    });
+
+    it('sends disable_login once it is ticked', () => {
+        render(<UserOffboard {...props} />);
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Disable login' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Offboard/ }));
+        expect(post.mock.calls[0][1]).toMatchObject({ disable_login: true });
     });
 
     it('reveals the user picker once a row is set to Transfer', () => {

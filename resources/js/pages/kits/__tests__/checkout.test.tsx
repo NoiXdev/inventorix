@@ -19,7 +19,9 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
     usePage: () => ({ props: {} }),
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, children }: { title: string; children: React.ReactNode }) => <div><h1>{title}</h1>{children}</div>,
+}));
 
 import KitCheckout from '../checkout';
 
@@ -50,6 +52,8 @@ describe('Kit check-out page', () => {
 
     it('pre-fills the asset selects and lists the other lines', () => {
         render(<KitCheckout {...props} />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('heading', { level: 1, name: 'Check out New hire' })).toBeInTheDocument();
         expect(assetSelect(1)).toHaveTextContent('INV-1');
         expect(assetSelect(2)).toHaveTextContent('INV-2');
         expect(screen.getByText('Office')).toBeInTheDocument();
@@ -73,7 +77,16 @@ describe('Kit check-out page', () => {
 
     it('shows blockers and disables submit', () => {
         render(<KitCheckout {...props} blocked={['You may not check out licenses.']} />);
-        expect(screen.getByRole('alert')).toHaveTextContent('You may not check out licenses.');
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveAttribute('data-slot', 'callout');
+        expect(alert).toHaveTextContent('The kit cannot be checked out:');
+        expect(alert).toHaveTextContent('You may not check out licenses.');
         expect(screen.getByRole('button', { name: 'Check out kit' })).toBeDisabled();
+    });
+
+    it('warns about lines without enough stock', () => {
+        render(<KitCheckout {...props} lines={[...props.lines.slice(0, 2), { id: 'l3', type: 'consumable' as const, name: 'Toner', qty: 3, available: true, stock: 1 }]} />);
+        expect(screen.getByText('1 in stock')).toHaveAttribute('data-tone', 'danger');
+        expect(screen.getByText('4 in stock')).not.toHaveAttribute('data-tone', 'danger');
     });
 });

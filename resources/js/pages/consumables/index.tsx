@@ -1,9 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
+import { Badge, Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Can } from '@/components/can';
+import { useConfirm } from '@/hooks/use-confirm';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { ConsumableOptions } from './consumable-form';
@@ -28,7 +28,7 @@ const columns: TableColumn<Row>[] = [
                     ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
                 <span>{row.name ?? '—'}</span>
-                {row.archived && <Badge variant="outline">Archived</Badge>}
+                {row.archived && <Badge>Archived</Badge>}
             </div>
         ),
     },
@@ -54,16 +54,25 @@ const columns: TableColumn<Row>[] = [
     },
 ];
 
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Can permission="consumables.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/consumables/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-        <Can permission="consumables.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name ?? 'this consumable'}?`)) router.delete(`/app/consumables/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-    </div>
-);
-
 const ARCHIVED_OPTIONS = [{ value: '0', label: 'Active' }, { value: '1', label: 'Archived' }];
 
 export default function ConsumablesIndex({ consumables, ...options }: ConsumableOptions & { consumables: { data: Row[]; meta: PaginationMeta } }) {
+    const ask = useConfirm();
+
+    const remove = async (row: Row) => {
+        if (await ask({ title: `Delete ${row.name ?? 'this consumable'}?`, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/consumables/${row.id}`);
+    };
+
+    const rowActions = (row: Row) => {
+        const name = row.name ?? 'consumable';
+        return (
+            <div className="flex justify-end gap-1">
+                <Can permission="consumables.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/consumables/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="consumables.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+            </div>
+        );
+    };
+
     const filters = [
         { key: 'category_id', label: 'Category', options: options.categoryOptions },
         { key: 'manufacturer_id', label: 'Manufacturer', options: options.manufacturerOptions },
@@ -72,11 +81,8 @@ export default function ConsumablesIndex({ consumables, ...options }: Consumable
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title="Consumables" breadcrumbs={[{ label: 'Consumables' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Consumables</h1>
-                <Can permission="consumables.create"><Button asChild><Link href="/app/consumables/create">New consumable</Link></Button></Can>
-            </div>
+        <AppLayout title="Consumables" breadcrumbs={[{ label: 'Consumables' }]}
+            actions={<Can permission="consumables.create"><Button asChild><Link href="/app/consumables/create">New consumable</Link></Button></Can>}>
             <DataTable columns={columns} rows={consumables.data} pagination={consumables.meta} baseUrl="/app/consumables" filters={filters}
                 rowHref={(r) => `/app/consumables/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

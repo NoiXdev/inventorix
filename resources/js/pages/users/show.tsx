@@ -1,12 +1,13 @@
 import { Link, router } from '@inertiajs/react';
-import { notify } from '@/lib/notify';
 import { UserMinus } from 'lucide-react';
+import {
+    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, EmptyState, Tabs,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
+} from '@noix-dev/brix-react';
+import { notify } from '@/lib/notify';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCan } from '@/hooks/use-can';
+import { useConfirm } from '@/hooks/use-confirm';
 import { HeldLicenses, type HeldLicense } from '@/components/licenses/held-licenses';
 import { HeldAccessories, type HeldAccessory } from '@/components/accessories/held-accessories';
 import { HandedConsumables, type HandedConsumable } from '@/components/consumables/handed-consumables';
@@ -47,119 +48,150 @@ function bySection(effective: Record<string, boolean>): [string, string[]][] {
     return [...sections.entries()];
 }
 
+/** A fact whose value is drawn by the page (a link, a multi-line text) rather than as text. */
+type Fact = DescriptionItem & { node?: React.ReactNode };
+
 export default function UserShow({ user, assets, groups = [], effective = {}, canManage = false, canOffboard = false, licenses = null, accessories = null, consumables = null }: Props) {
     const can = useCan();
+    const ask = useConfirm();
     const sections = bySection(effective);
-    return (
-        <AppLayout title={user.name ?? 'User'} breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: user.name ?? 'User' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-semibold">{user.name ?? user.email ?? '—'}</h1>
-                    {user.email && <p className="text-sm text-muted-foreground">{user.email}</p>}
-                    <Badge className="mt-1" variant={user.login_enabled ? 'default' : 'secondary'}>
-                        {user.login_enabled ? 'Login enabled' : 'No login'}
-                    </Badge>
-                </div>
-                <div className="flex gap-2">
-                    {canOffboard && <Button asChild variant="outline"><Link href={`/app/users/${user.id}/offboard`}><UserMinus className="mr-1 h-4 w-4" />Offboarding</Link></Button>}
-                    {can('users.edit') && canManage && <Button asChild variant="outline"><Link href={`/app/users/${user.id}/edit`}>Edit</Link></Button>}
-                    {can('users.delete') && canManage && <Button variant="outline" onClick={() => { if (confirm('Delete this user?')) router.delete(`/app/users/${user.id}`, { onError: (errors) => notify.error(errors.user ?? 'Could not delete the user.') }); }}>Delete</Button>}
-                </div>
-            </div>
+    const title = user.name ?? user.email ?? 'User';
 
-            <Card className="mb-6">
-                <CardHeader className="pb-2"><CardTitle className="text-base">Details</CardTitle></CardHeader>
-                <CardContent>
-                    <dl className="grid gap-x-6 gap-y-3 text-sm md:grid-cols-3">
-                        {[
-                            ['Employee number', user.employee_num],
-                            ['Job title', user.jobtitle],
-                            ['Department', user.department_name && (user.department_id
-                                ? <Link className="underline" href={`/app/users?filter[department_id]=${user.department_id}`}>{user.department_name}</Link>
-                                : user.department_name)],
-                            ['Manager', user.manager && <Link className="underline" href={`/app/users/${user.manager.id}`}>{user.manager.name ?? '—'}</Link>],
-                            ['Location', user.location_name],
-                            ['Phone', user.phone],
-                            ['Mobile', user.mobile],
-                            ['Start date', user.start_date],
-                            ['End date', user.end_date],
-                        ].map(([label, value]) => (
-                            <div key={label as string}>
-                                <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</dt>
-                                <dd>{value || '—'}</dd>
-                            </div>
-                        ))}
-                        {user.notes && (
-                            <div className="md:col-span-3">
-                                <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Notes</dt>
-                                <dd className="whitespace-pre-wrap">{user.notes}</dd>
-                            </div>
-                        )}
-                    </dl>
-                </CardContent>
-            </Card>
+    const remove = async () => {
+        if (await ask({ title: 'Delete this user?', confirmLabel: 'Delete', destructive: true })) {
+            router.delete(`/app/users/${user.id}`, { onError: (errors) => notify.error(errors.user ?? 'Could not delete the user.') });
+        }
+    };
 
-            <div className="mb-6 grid gap-4 lg:grid-cols-2">
-                <Card>
-                    <CardHeader className="pb-2"><CardTitle className="text-base">Groups</CardTitle></CardHeader>
-                    <CardContent>
-                        {groups.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">This user is not in any group.</p>
-                        ) : (
-                            <div className="flex flex-wrap gap-1">{groups.map((g) => <Badge key={g} variant="secondary">{g}</Badge>)}</div>
-                        )}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="pb-2"><CardTitle className="text-base">Effective permissions</CardTitle></CardHeader>
-                    <CardContent>
-                        {sections.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">This user has no permissions.</p>
-                        ) : (
-                            <dl className="space-y-2">
-                                {sections.map(([section, keys]) => (
-                                    <div key={section} className="flex flex-wrap items-center gap-1">
-                                        <dt className="w-28 text-xs font-medium uppercase tracking-wider text-muted-foreground">{section}</dt>
-                                        <dd className="flex flex-wrap gap-1">{keys.map((k) => <Badge key={k} variant="outline">{k}</Badge>)}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
+    const facts: Fact[] = [
+        { label: 'Email', value: user.email },
+        { label: 'Employee number', value: user.employee_num },
+        { label: 'Job title', value: user.jobtitle },
+        {
+            label: 'Department', value: user.department_name,
+            node: user.department_name && user.department_id
+                ? <Link className="hover:underline" href={`/app/users?filter[department_id]=${user.department_id}`}>{user.department_name}</Link>
+                : undefined,
+        },
+        {
+            label: 'Manager', value: user.manager ? (user.manager.name ?? '—') : null,
+            node: user.manager ? <Link className="hover:underline" href={`/app/users/${user.manager.id}`}>{user.manager.name ?? '—'}</Link> : undefined,
+        },
+        { label: 'Location', value: user.location_name },
+        { label: 'Phone', value: user.phone },
+        { label: 'Mobile', value: user.mobile },
+        { label: 'Start date', value: user.start_date },
+        { label: 'End date', value: user.end_date },
+        ...(user.notes ? [{ label: 'Notes', value: user.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{user.notes}</span> }] : []),
+    ];
 
-            {(licenses || accessories || consumables) && (
-                <div className={`mb-4 grid gap-4 ${['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3'][[licenses, accessories, consumables].filter(Boolean).length]}`}>
-                    {licenses && <HeldLicenses licenses={licenses} empty="No license seats are checked out to this user." />}
-                    {accessories && <HeldAccessories accessories={accessories} empty="No accessories are checked out to this user." />}
-                    {consumables && <HandedConsumables consumables={consumables} />}
-                </div>
-            )}
+    const summary = (
+        <Card>
+            <CardContent>
+                <DescriptionList items={facts} columns={1} value={(item) => (item as Fact).node} />
+            </CardContent>
+        </Card>
+    );
 
+    const assetList = (
+        <Card>
+            <CardHeader><CardTitle>Assigned assets ({user.assets_count})</CardTitle></CardHeader>
+            <CardContent>
+                {assets.length === 0 ? (
+                    <EmptyState size="block" title="No assets are assigned to this user." />
+                ) : (
+                    <Table>
+                        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Model</TableHead><TableHead>Serial</TableHead><TableHead>Status</TableHead><TableHead>Location</TableHead></TableRow></TableHeader>
+                        <TableBody>
+                            {assets.map((a) => (
+                                <TableRow key={a.id} className="cursor-pointer" onClick={() => router.visit(`/app/assets/${a.id}`)}>
+                                    <TableCell>
+                                        <Link href={`/app/assets/${a.id}`} className="font-medium hover:underline" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
+                                            {a.name ?? a.asset_tag ?? '—'}
+                                        </Link>
+                                    </TableCell>
+                                    <TableCell>{a.model_name ?? '—'}</TableCell>
+                                    <TableCell>{a.serial ?? '—'}</TableCell>
+                                    <TableCell><StatusBadge status={a.status} /></TableCell>
+                                    <TableCell>{a.location_name ?? '—'}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                )}
+            </CardContent>
+        </Card>
+    );
+
+    const permissions = (
+        <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-                <CardHeader className="pb-2"><CardTitle className="text-base">Assigned assets ({user.assets_count})</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Groups</CardTitle></CardHeader>
                 <CardContent>
-                    {assets.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No assets are assigned to this user.</p>
+                    {groups.length === 0 ? (
+                        <EmptyState size="block" title="This user is not in any group." />
                     ) : (
-                        <Table>
-                            <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Model</TableHead><TableHead>Serial</TableHead><TableHead>Status</TableHead><TableHead>Location</TableHead></TableRow></TableHeader>
-                            <TableBody>
-                                {assets.map((a) => (
-                                    <TableRow key={a.id} className="cursor-pointer" onClick={() => router.visit(`/app/assets/${a.id}`)}>
-                                        <TableCell>{a.name ?? a.asset_tag ?? '—'}</TableCell>
-                                        <TableCell>{a.model_name ?? '—'}</TableCell>
-                                        <TableCell>{a.serial ?? '—'}</TableCell>
-                                        <TableCell><StatusBadge status={a.status} /></TableCell>
-                                        <TableCell>{a.location_name ?? '—'}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                        <div className="flex flex-wrap gap-1">{groups.map((g) => <Badge key={g}>{g}</Badge>)}</div>
                     )}
                 </CardContent>
             </Card>
+            <Card>
+                <CardHeader><CardTitle>Effective permissions</CardTitle></CardHeader>
+                <CardContent>
+                    {sections.length === 0 ? (
+                        <EmptyState size="block" title="This user has no permissions." />
+                    ) : (
+                        <dl className="space-y-2">
+                            {sections.map(([section, keys]) => (
+                                <div key={section} className="flex flex-wrap items-center gap-1">
+                                    <dt className="w-28 text-xs font-medium tracking-wider text-muted-foreground uppercase">{section}</dt>
+                                    <dd className="flex flex-wrap gap-1">{keys.map((k) => <Badge key={k} tone="info">{k}</Badge>)}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+    );
+
+    const consumableCount = (consumables ?? []).reduce((n, c) => n + c.qty, 0);
+    const tabs: TabItem[] = [
+        { value: 'assets', label: `Assets (${user.assets_count})` },
+        ...(licenses ? [{ value: 'licenses', label: `Licenses (${licenses.length})` }] : []),
+        ...(accessories ? [{ value: 'accessories', label: `Accessories (${accessories.length})` }] : []),
+        ...(consumables ? [{ value: 'consumables', label: `Consumables (${consumableCount})` }] : []),
+        { value: 'permissions', label: 'Permissions' },
+    ];
+
+    return (
+        <AppLayout
+            title={title}
+            breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: user.name ?? 'User' }]}
+            badges={<Badge tone={user.login_enabled ? 'success' : 'neutral'}>{user.login_enabled ? 'Login enabled' : 'No login'}</Badge>}
+            actions={(
+                <>
+                    {canOffboard && <Button asChild variant="outline"><Link href={`/app/users/${user.id}/offboard`}><UserMinus className="h-4 w-4" />Offboarding</Link></Button>}
+                    {can('users.delete') && canManage && <Button variant="outline" onClick={() => void remove()}>Delete</Button>}
+                    {can('users.edit') && canManage && <Button asChild><Link href={`/app/users/${user.id}/edit`}>Edit</Link></Button>}
+                </>
+            )}
+        >
+            <DetailLayout nav={summary}>
+                <Tabs
+                    className="gap-4"
+                    listLabel="User sections"
+                    items={tabs}
+                    defaultValue="assets"
+                    panels={{
+                        assets: assetList,
+                        ...(licenses ? { licenses: <HeldLicenses licenses={licenses} empty="No license seats are checked out to this user." /> } : {}),
+                        ...(accessories ? { accessories: <HeldAccessories accessories={accessories} empty="No accessories are checked out to this user." /> } : {}),
+                        ...(consumables ? { consumables: <HandedConsumables consumables={consumables} /> } : {}),
+                        permissions,
+                    }}
+                />
+            </DetailLayout>
         </AppLayout>
     );
 }

@@ -1,13 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { notify } from '@/lib/notify';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ can: {} as Record<string, boolean>, post: vi.fn() }));
+const h = vi.hoisted(() => ({ can: {} as Record<string, boolean>, post: vi.fn(), del: vi.fn() }));
 
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
-vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: { auth: { user: null, can: h.can } } }), Link: ({ children, href }: any) => <a href={href}>{children}</a>, router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn(), post: h.post } }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => <div><h1>{title}</h1>{actions}{children}</div>,
+}));
+vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: { auth: { user: null, can: h.can } } }), Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>, router: { delete: h.del, get: vi.fn(), visit: vi.fn(), post: h.post } }));
 
 import UsersIndex from '../index';
+import { ConfirmProvider } from '@/hooks/use-confirm';
 
 vi.mock('@/lib/notify', () => ({ notify: { error: vi.fn(), success: vi.fn() } }));
 
@@ -15,6 +18,31 @@ describe('UsersIndex', () => {
     beforeEach(() => {
         h.can = { 'users.edit': true, 'users.delete': true, 'users.create': true };
         h.post.mockClear();
+        h.del.mockClear();
+    });
+
+    it('has one heading and the New user button in the header', () => {
+        render(<UsersIndex users={{ data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 } as never }} />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('link', { name: 'New user' })).toHaveAttribute('href', '/app/users/create');
+    });
+
+    it('names the row actions after the user', () => {
+        render(<UsersIndex users={{ data: [{ id: 'u1', name: 'Ada', email: 'a@x.de', login_enabled: true, assets_count: 0 }], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 } as never }} />);
+        expect(screen.getByRole('link', { name: 'View Ada' })).toHaveAttribute('href', '/app/users/u1');
+        expect(screen.getByRole('link', { name: 'Edit Ada' })).toHaveAttribute('href', '/app/users/u1/edit');
+        expect(screen.getByRole('button', { name: 'Delete Ada' })).toBeInTheDocument();
+    });
+
+    it('deletes a user only after the question is confirmed, and toasts a refusal', async () => {
+        render(<><ConfirmProvider /><UsersIndex users={{ data: [{ id: 'u1', name: 'Ada', email: 'a@x.de', login_enabled: true, assets_count: 0 }], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 } as never }} /></>);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete Ada' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete Ada?' });
+        expect(h.del).not.toHaveBeenCalled();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+        await vi.waitFor(() => expect(h.del).toHaveBeenCalledWith('/app/users/u1', expect.anything()));
+        h.del.mock.calls[0][1].onError({ user: 'You cannot delete yourself.' });
+        expect(notify.error).toHaveBeenCalledWith('You cannot delete yourself.');
     });
 
     it('renders a user row with name, email and assets count', () => {

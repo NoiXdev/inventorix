@@ -2,10 +2,10 @@ import { Link, router } from '@inertiajs/react';
 import { Eye, KeyRound, Pencil, Trash2 } from 'lucide-react';
 import { notify } from '@/lib/notify';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
+import { Badge, Button } from '@noix-dev/brix-react';
 import { Can } from '@/components/can';
-import { Badge } from '@/components/ui/badge';
 import { useCan } from '@/hooks/use-can';
+import { useConfirm } from '@/hooks/use-confirm';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
@@ -23,18 +23,10 @@ const columns: TableColumn<Row>[] = [
     { key: 'department_name', label: 'Department', cell: (row) => row.department_name ?? '—' },
     { key: 'location_name', label: 'Location', cell: (row) => row.location_name ?? '—' },
     { key: 'login_enabled', label: 'Login', sortable: true, cell: (row) => (
-        <Badge variant={row.login_enabled ? 'default' : 'secondary'}>{row.login_enabled ? 'Enabled' : 'Disabled'}</Badge>
+        <Badge tone={row.login_enabled ? 'success' : 'neutral'}>{row.login_enabled ? 'Enabled' : 'Disabled'}</Badge>
     ) },
-    { key: 'assets_count', label: 'Assets', sortable: true, cell: (row) => <Badge variant="secondary">{row.assets_count}</Badge> },
+    { key: 'assets_count', label: 'Assets', sortable: true, cell: (row) => <Badge>{row.assets_count}</Badge> },
 ];
-
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Button asChild variant="ghost" size="icon"><Link href={`/app/users/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
-        <Can permission="users.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/users/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-        <Can permission="users.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name ?? row.email}?`)) router.delete(`/app/users/${row.id}`, { onError: (errors) => notify.error(errors.user ?? 'Could not delete the user.') }); }}><Trash2 className="h-4 w-4" /></Button></Can>
-    </div>
-);
 
 interface IndexProps {
     users: { data: Row[]; meta: PaginationMeta };
@@ -43,6 +35,25 @@ interface IndexProps {
 
 export default function UsersIndex({ users, departmentOptions = [], locationOptions = [], managerOptions = [] }: IndexProps) {
     const can = useCan();
+    const ask = useConfirm();
+
+    const remove = async (row: Row) => {
+        if (await ask({ title: `Delete ${row.name ?? row.email}?`, confirmLabel: 'Delete', destructive: true })) {
+            router.delete(`/app/users/${row.id}`, { onError: (errors) => notify.error(errors.user ?? 'Could not delete the user.') });
+        }
+    };
+
+    const rowActions = (row: Row) => {
+        const name = row.name ?? row.email ?? 'user';
+        return (
+            <div className="flex justify-end gap-1">
+                <Button asChild variant="ghost" size="icon" aria-label={`View ${name}`} tooltip><Link href={`/app/users/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
+                <Can permission="users.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/users/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="users.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+            </div>
+        );
+    };
+
     const filters = [
         { key: 'department_id', label: 'Department', options: departmentOptions },
         { key: 'location_id', label: 'Location', options: locationOptions },
@@ -50,11 +61,8 @@ export default function UsersIndex({ users, departmentOptions = [], locationOpti
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title="Users" breadcrumbs={[{ label: 'Users' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Users</h1>
-                <Can permission="users.create"><Button asChild><Link href="/app/users/create">New user</Link></Button></Can>
-            </div>
+        <AppLayout title="Users" breadcrumbs={[{ label: 'Users' }]}
+            actions={<Can permission="users.create"><Button asChild><Link href="/app/users/create">New user</Link></Button></Can>}>
             <DataTable columns={columns} rows={users.data} pagination={users.meta} baseUrl="/app/users"
                 filters={filters} actions={rowActions}
                 rowHref={(r) => `/app/users/${r.id}`}

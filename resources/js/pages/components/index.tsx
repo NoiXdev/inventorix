@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
+import { Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
 import { Can } from '@/components/can';
+import { useConfirm } from '@/hooks/use-confirm';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { ComponentOptions } from './component-form';
@@ -52,14 +53,23 @@ const columns: TableColumn<Row>[] = [
     },
 ];
 
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Can permission="components.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/components/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-        <Can permission="components.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name ?? 'this component'}?`)) router.delete(`/app/components/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-    </div>
-);
-
 export default function ComponentsIndex({ components, ...options }: ComponentOptions & { components: { data: Row[]; meta: PaginationMeta } }) {
+    const ask = useConfirm();
+
+    const remove = async (row: Row) => {
+        if (await ask({ title: `Delete ${row.name ?? 'this component'}?`, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/components/${row.id}`);
+    };
+
+    const rowActions = (row: Row) => {
+        const name = row.name ?? 'component';
+        return (
+            <div className="flex justify-end gap-1">
+                <Can permission="components.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/components/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="components.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+            </div>
+        );
+    };
+
     const filters = [
         { key: 'category_id', label: 'Category', options: options.categoryOptions },
         { key: 'manufacturer_id', label: 'Manufacturer', options: options.manufacturerOptions },
@@ -67,11 +77,8 @@ export default function ComponentsIndex({ components, ...options }: ComponentOpt
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title="Components" breadcrumbs={[{ label: 'Components' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Components</h1>
-                <Can permission="components.create"><Button asChild><Link href="/app/components/create">New component</Link></Button></Can>
-            </div>
+        <AppLayout title="Components" breadcrumbs={[{ label: 'Components' }]}
+            actions={<Can permission="components.create"><Button asChild><Link href="/app/components/create">New component</Link></Button></Can>}>
             <DataTable columns={columns} rows={components.data} pagination={components.meta} baseUrl="/app/components" filters={filters}
                 rowHref={(r) => `/app/components/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

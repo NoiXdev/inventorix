@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, EmptyState } from '@noix-dev/brix-react';
 
 export interface HeldAccessory {
     checkout_id: string;
@@ -20,10 +20,10 @@ export function HeldAccessories({ accessories, empty }: { accessories: HeldAcces
 
     return (
         <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Accessories ({accessories.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Accessories ({accessories.length})</CardTitle></CardHeader>
             <CardContent>
                 {grouped.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{empty}</p>
+                    <EmptyState size="block" title={empty} />
                 ) : (
                     <ul className="divide-y text-sm">
                         {grouped.map((g) => (

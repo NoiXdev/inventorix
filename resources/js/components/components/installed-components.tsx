@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { LogIn } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState } from '@noix-dev/brix-react';
 import { ComponentCheckinDialog } from '@/components/components/component-checkin-dialog';
 import { useCan } from '@/hooks/use-can';
 
@@ -23,10 +22,10 @@ export function InstalledComponents({ components, empty }: { components: Install
 
     return (
         <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Components ({components.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Components ({components.length})</CardTitle></CardHeader>
             <CardContent>
                 {components.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{empty}</p>
+                    <EmptyState size="block" title={empty} />
                 ) : (
                     <ul className="divide-y text-sm">
                         {components.map((c) => (
@@ -39,7 +38,7 @@ export function InstalledComponents({ components, empty }: { components: Install
                                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                                     {c.checked_out_at ? `since ${c.checked_out_at}` : ''}
                                     {can('components.checkin') && (
-                                        <Button size="sm" variant="ghost" onClick={() => setCheckingIn(c)}><LogIn className="h-4 w-4" /> Check in</Button>
+                                        <Button size="sm" variant="ghost" onClick={() => setCheckingIn(c)} aria-label={`Check in ${c.name}`}><LogIn className="h-4 w-4" /> Check in</Button>
                                     )}
                                 </span>
                             </li>

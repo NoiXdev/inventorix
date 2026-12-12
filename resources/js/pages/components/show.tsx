@@ -2,17 +2,13 @@ import { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, LogIn, LogOut } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, EmptyState, Tabs, Tooltip,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
+} from '@noix-dev/brix-react';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { NumberField } from '@/components/form/number-field';
-import { FormError } from '@/components/form/form-error';
+import { TextareaField } from '@/components/form/textarea-field';
 import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-history';
 import { ComponentCheckinDialog } from '@/components/components/component-checkin-dialog';
 import { useCan } from '@/hooks/use-can';
@@ -42,14 +38,8 @@ interface Props {
     checkoutOptions?: Option[] | null;
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-    return (
-        <div>
-            <div className="text-xs text-muted-foreground">{label}</div>
-            <div className="text-sm">{children ?? '—'}</div>
-        </div>
-    );
-}
+/** A fact whose value is drawn by the page (a multi-line text) rather than as text. */
+type Fact = DescriptionItem & { node?: React.ReactNode };
 
 function CheckoutDialog({ component, options }: { component: ComponentRecord; options?: Option[] | null }) {
     const [open, setOpen] = useState(false);
@@ -63,35 +53,33 @@ function CheckoutDialog({ component, options }: { component: ComponentRecord; op
         form.post(`/app/components/${component.id}/checkout`, { preserveScroll: true, onSuccess: () => { setOpen(false); form.reset(); } });
     };
 
+    const button = (
+        <Button variant="outline" onClick={openDialog} disabled={component.remaining === 0}>
+            <LogOut className="h-4 w-4" /> Check out
+        </Button>
+    );
+
     return (
         <>
-            <Button variant="outline" onClick={openDialog} disabled={component.remaining === 0} title={component.remaining === 0 ? 'None left' : undefined}>
-                <LogOut className="h-4 w-4" /> Check out
-            </Button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Check out to an asset</DialogTitle>
-                        <DialogDescription>{options ? `${component.remaining} left.` : 'Loading…'}</DialogDescription>
-                    </DialogHeader>
+            {/* A disabled button gets no pointer events; the span carries the tooltip. */}
+            {component.remaining === 0 ? <Tooltip trigger={<span tabIndex={0}>{button}</span>} content="None left" /> : button}
+            <Dialog open={open} onOpenChange={setOpen} title="Check out to an asset" aria-describedby="component-checkout-description">
+                <div className="space-y-4">
+                    <p id="component-checkout-description" className="text-sm text-muted-foreground">{options ? `${component.remaining} left.` : 'Loading…'}</p>
                     {options && (
                         <form onSubmit={submit} className="space-y-4">
                             <ComboboxField id="component_asset_id" label="Asset" required options={options}
                                 value={form.data.asset_id} onChange={(v) => form.setData('asset_id', v)} error={form.errors.asset_id} />
                             <NumberField id="component_qty" label="Quantity" required step="1" min="1" max={String(component.remaining)}
                                 value={form.data.qty} onChange={(v) => form.setData('qty', v)} error={form.errors.qty} />
-                            <div className="space-y-2">
-                                <Label htmlFor="component_note">Note</Label>
-                                <Textarea id="component_note" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
-                                <FormError message={form.errors.note} />
-                            </div>
-                            <DialogFooter>
+                            <TextareaField id="component_note" label="Note" rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
+                            <div className="flex justify-end gap-2 pt-2">
                                 <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                                <Button type="submit" disabled={form.processing}>Check out</Button>
-                            </DialogFooter>
+                                <Button type="submit" loading={form.processing}>Check out</Button>
+                            </div>
                         </form>
                     )}
-                </DialogContent>
+                </div>
             </Dialog>
         </>
     );
@@ -101,84 +89,107 @@ export default function ShowComponent({ component, checkouts, history, checkoutO
     const can = useCan();
     const [checkingIn, setCheckingIn] = useState<Checkout | null>(null);
 
+    const summary = (
+        <Card>
+            <CardContent className="space-y-4">
+                {component.image_url && <img src={component.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
+                <DescriptionList columns={1} items={[
+                    { label: 'Category', value: component.category_name },
+                    { label: 'Manufacturer', value: component.manufacturer_name },
+                    { label: 'Model number', value: component.model_number },
+                    { label: 'Serial number', value: component.serial },
+                    { label: 'Location', value: component.location_name },
+                ]} />
+            </CardContent>
+        </Card>
+    );
+
+    const checkoutList = (
+        <Card>
+            <CardContent>
+                {checkouts.length === 0 ? (
+                    <EmptyState size="block" title="Nothing is checked out." />
+                ) : (
+                    <Table>
+                        <TableHeader>
+                            <TableRow><TableHead>Asset</TableHead><TableHead>Quantity</TableHead><TableHead>Since</TableHead><TableHead>Note</TableHead><TableHead /></TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {checkouts.map((c) => (
+                                <TableRow key={c.id}>
+                                    <TableCell>{c.asset.url ? <Link href={c.asset.url} className="hover:underline">{c.asset.name}</Link> : (c.asset.name ?? '—')}</TableCell>
+                                    <TableCell>{c.qty}</TableCell>
+                                    <TableCell>{c.checked_out_at ?? '—'}</TableCell>
+                                    <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
+                                    <TableCell className="text-right">
+                                        {can('components.checkin') && (
+                                            <Button size="sm" variant="ghost" aria-label={`Check in from ${c.asset.name ?? 'this asset'}`} onClick={() => setCheckingIn(c)}>
+                                                <LogIn className="h-4 w-4" /> Check in
+                                            </Button>
+                                        )}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                )}
+            </CardContent>
+        </Card>
+    );
+
+    const detailsFacts: Fact[] = [
+        { label: 'Available / quantity', value: `${component.remaining} / ${component.qty}` },
+        { label: 'Minimum quantity', value: component.min_amt },
+        { label: 'Supplier', value: component.supplier_name },
+        { label: 'Purchase date', value: component.purchase_date },
+        { label: 'Purchase cost', value: component.purchase_cost },
+        { label: 'Order number', value: component.order_number },
+        ...(component.notes ? [{ label: 'Notes', value: component.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{component.notes}</span> }] : []),
+    ];
+
+    const details = (
+        <Card>
+            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+            <CardContent>
+                <DescriptionList
+                    items={detailsFacts}
+                    value={(item) => (item as Fact).node}
+                />
+            </CardContent>
+        </Card>
+    );
+
+    const tabs: TabItem[] = [
+        { value: 'checkouts', label: `Checked out (${checkouts.length})` },
+        { value: 'details', label: 'Details' },
+        { value: 'history', label: 'History' },
+    ];
+
     return (
-        <AppLayout title={component.name} breadcrumbs={[{ label: 'Components', href: '/app/components' }, { label: component.name }]}>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-semibold">{component.name}</h1>
-                    <Badge variant={component.low_stock ? 'destructive' : 'secondary'}>
-                        {component.low_stock && <AlertTriangle className="mr-1 h-3 w-3" />}{component.remaining} of {component.qty} available
-                    </Badge>
-                </div>
-                <div className="flex gap-2">
+        <AppLayout
+            title={component.name}
+            breadcrumbs={[{ label: 'Components', href: '/app/components' }, { label: component.name }]}
+            badges={(
+                <Badge tone={component.low_stock ? 'danger' : 'neutral'}>
+                    {component.low_stock && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{component.remaining} of {component.qty} available
+                </Badge>
+            )}
+            actions={(
+                <>
                     {can('components.checkout') && <CheckoutDialog component={component} options={checkoutOptions} />}
                     {can('components.edit') && <Button asChild><Link href={`/app/components/${component.id}/edit`}>Edit</Link></Button>}
-                </div>
-            </div>
-
-            <Tabs defaultValue="checkouts">
-                <TabsList>
-                    <TabsTrigger value="checkouts">Checked out ({checkouts.length})</TabsTrigger>
-                    <TabsTrigger value="details">Details</TabsTrigger>
-                    <TabsTrigger value="history">History</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="checkouts" className="mt-4">
-                    <Card>
-                        <CardContent className="py-4">
-                            {checkouts.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">Nothing is checked out.</p>
-                            ) : (
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow><TableHead>Asset</TableHead><TableHead>Quantity</TableHead><TableHead>Since</TableHead><TableHead>Note</TableHead><TableHead /></TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {checkouts.map((c) => (
-                                            <TableRow key={c.id}>
-                                                <TableCell>{c.asset.url ? <Link href={c.asset.url} className="hover:underline">{c.asset.name}</Link> : (c.asset.name ?? '—')}</TableCell>
-                                                <TableCell>{c.qty}</TableCell>
-                                                <TableCell>{c.checked_out_at ?? '—'}</TableCell>
-                                                <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
-                                                <TableCell className="text-right">
-                                                    {can('components.checkin') && (
-                                                        <Button size="sm" variant="ghost" onClick={() => setCheckingIn(c)}><LogIn className="h-4 w-4" /> Check in</Button>
-                                                    )}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            )}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="details" className="mt-4">
-                    <Card>
-                        <CardHeader className="pb-2"><CardTitle className="text-base">Details</CardTitle></CardHeader>
-                        <CardContent className="grid grid-cols-2 gap-6 md:grid-cols-3">
-                            {component.image_url && <img src={component.image_url} alt="" className="col-span-2 h-24 w-24 rounded border object-contain md:col-span-3" />}
-                            <Field label="Category">{component.category_name}</Field>
-                            <Field label="Manufacturer">{component.manufacturer_name}</Field>
-                            <Field label="Model number">{component.model_number}</Field>
-                            <Field label="Serial number">{component.serial}</Field>
-                            <Field label="Location">{component.location_name}</Field>
-                            <Field label="Available / quantity">{component.remaining} / {component.qty}</Field>
-                            <Field label="Minimum quantity">{component.min_amt}</Field>
-                            <Field label="Supplier">{component.supplier_name}</Field>
-                            <Field label="Purchase date">{component.purchase_date}</Field>
-                            <Field label="Purchase cost">{component.purchase_cost}</Field>
-                            <Field label="Order number">{component.order_number}</Field>
-                            {component.notes && <div className="col-span-2 md:col-span-3"><Field label="Notes"><span className="whitespace-pre-line">{component.notes}</span></Field></div>}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="history" className="mt-4">
-                    <AssetHistory history={history} />
-                </TabsContent>
-            </Tabs>
+                </>
+            )}
+        >
+            <DetailLayout nav={summary}>
+                <Tabs
+                    className="gap-4"
+                    listLabel="Component sections"
+                    items={tabs}
+                    defaultValue="checkouts"
+                    panels={{ checkouts: checkoutList, details, history: <AssetHistory history={history} /> }}
+                />
+            </DetailLayout>
 
             {checkingIn && (
                 <ComponentCheckinDialog rowId={checkingIn.id} qty={checkingIn.qty} where={checkingIn.asset.name ?? 'this asset'} onClose={() => setCheckingIn(null)} />

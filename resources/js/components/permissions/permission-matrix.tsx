@@ -1,5 +1,4 @@
-import { Checkbox } from '@/components/ui/checkbox';
-import { cn } from '@/lib/utils';
+import { Checkbox, SegmentedChoice } from '@noix-dev/brix-react';
 
 export type CatalogueSection = { section: string; label: string; permissions: { value: string; label: string }[] };
 export type PermissionState = 1 | -1;
@@ -18,11 +17,14 @@ export interface PermissionMatrixProps {
 const PRIVILEGED = ['superuser', 'admin'];
 const isPrivileged = (key: string) => PRIVILEGED.includes(key);
 
-const TRISTATE: { label: string; state: PermissionState | null }[] = [
-    { label: 'Inherit', state: null },
-    { label: 'Grant', state: 1 },
-    { label: 'Deny', state: -1 },
+/** The three choices of a tristate row; the segmented choice speaks strings. */
+const TRISTATE = [
+    { value: 'inherit', label: 'Inherit' },
+    { value: 'grant', label: 'Grant' },
+    { value: 'deny', label: 'Deny' },
 ];
+const toChoice = (state: PermissionState | null) => (state === 1 ? 'grant' : state === -1 ? 'deny' : 'inherit');
+const fromChoice = (choice: string): PermissionState | null => (choice === 'grant' ? 1 : choice === 'deny' ? -1 : null);
 
 function effectiveText(e?: EffectivePermission): string | null {
     if (!e) return null;
@@ -64,8 +66,8 @@ export function PermissionMatrix({ catalogue, mode, value, onChange, effective, 
                                 <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <Checkbox
                                         aria-label={`All ${section.label}`}
-                                        checked={allGranted}
-                                        onCheckedChange={() => toggleAll(bulkKeys)}
+                                        value={allGranted}
+                                        onValueChange={() => toggleAll(bulkKeys)}
                                     />
                                     all
                                 </label>
@@ -83,45 +85,29 @@ export function PermissionMatrix({ catalogue, mode, value, onChange, effective, 
                                             <label className="flex items-center gap-2 text-sm">
                                                 <Checkbox
                                                     aria-label={name}
-                                                    checked={current === 1}
-                                                    onCheckedChange={(c) => set(p.value, c ? 1 : null)}
+                                                    value={current === 1}
+                                                    onValueChange={(c) => set(p.value, c ? 1 : null)}
                                                 />
                                                 {p.label}
                                             </label>
                                         ) : (
                                             <>
                                                 <span className="text-sm">{p.label}</span>
-                                                <div role="radiogroup" aria-label={name} className="inline-flex overflow-hidden rounded-md border text-xs">
-                                                    {TRISTATE.map((opt) => (
-                                                        <button
-                                                            key={opt.label}
-                                                            type="button"
-                                                            role="radio"
-                                                            aria-checked={current === opt.state}
-                                                            onClick={() => set(p.value, opt.state)}
-                                                            className={cn(
-                                                                'px-2 py-1 transition-colors',
-                                                                current === opt.state
-                                                                    ? opt.state === -1
-                                                                        ? 'bg-destructive text-white'
-                                                                        : opt.state === 1
-                                                                          ? 'bg-primary text-primary-foreground'
-                                                                          : 'bg-muted font-medium'
-                                                                    : 'hover:bg-accent',
-                                                            )}
-                                                        >
-                                                            {opt.label}
-                                                        </button>
-                                                    ))}
-                                                </div>
+                                                <SegmentedChoice
+                                                    groupLabel={name}
+                                                    options={TRISTATE}
+                                                    value={toChoice(current)}
+                                                    onValueChange={(choice) => set(p.value, fromChoice(choice))}
+                                                    testidPrefix={`permission-${p.value}`}
+                                                />
                                                 {effectiveLabel && <span className="text-xs text-muted-foreground">{effectiveLabel}</span>}
                                             </>
                                         )}
                                         {privileged && p.value === 'superuser' && (
-                                            <span className="max-w-56 text-xs text-amber-600">Full access to everything, including settings and groups.</span>
+                                            <span className="max-w-56 text-xs text-warning-on-wash">Full access to everything, including settings and groups.</span>
                                         )}
                                         {privileged && p.value === 'admin' && (
-                                            <span className="max-w-56 text-xs text-amber-600">Everything except superuser-only actions.</span>
+                                            <span className="max-w-56 text-xs text-warning-on-wash">Everything except superuser-only actions.</span>
                                         )}
                                     </div>
                                 );

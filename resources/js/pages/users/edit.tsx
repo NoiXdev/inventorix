@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
 import { UserForm, type GroupOption, type Option } from './user-form';
 import type { CatalogueSection, EffectivePermission, PermissionMap } from '@/components/permissions/permission-matrix';
 
@@ -18,16 +18,12 @@ interface Props {
 
 export default function EditUser({ user, isSelf, groupOptions, catalogue, canAssign, canAssignPrivileged, effective, departmentOptions, locationOptions, managerOptions }: Props) {
     return (
-        <AppLayout title="Edit user" breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: user.email ?? 'User' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Edit user</h1>
-                {user.email && (
-                    <Button type="button" variant="outline"
-                        onClick={() => router.post(`/app/users/${user.id}/send-reset`)}>
-                        Send password reset email
-                    </Button>
-                )}
-            </div>
+        <AppLayout title="Edit user" breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: user.email ?? 'User' }]}
+            actions={user.email ? (
+                <Button type="button" variant="outline" onClick={() => router.post(`/app/users/${user.id}/send-reset`)}>
+                    Send password reset email
+                </Button>
+            ) : undefined}>
             <UserForm initial={user} submitUrl={`/app/users/${user.id}`} method="put" isSelf={isSelf}
                 groupOptions={groupOptions} catalogue={catalogue} canAssign={canAssign} canAssignPrivileged={canAssignPrivileged} effective={effective}
                 departmentOptions={departmentOptions} locationOptions={locationOptions} managerOptions={managerOptions} />

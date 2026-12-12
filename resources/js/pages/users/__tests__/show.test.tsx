@@ -1,18 +1,41 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, description, badges, actions, children }: { title: string; description?: React.ReactNode; badges?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1>{description && <p>{description}</p>}{badges}{actions}{children}</div>
+    ),
+}));
 
 const page = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
-vi.mock('@inertiajs/react', () => ({ usePage: () => page, Link: ({ children, href }: any) => <a href={href}>{children}</a>, router: { visit: vi.fn(), delete: vi.fn() } }));
+const router = vi.hoisted(() => ({ visit: vi.fn(), delete: vi.fn() }));
+vi.mock('@inertiajs/react', () => ({ usePage: () => page, Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>, router }));
+vi.mock('@/lib/notify', () => ({ notify: { error: vi.fn(), success: vi.fn() } }));
 
 import UserShow from '../show';
+import { ConfirmProvider } from '@/hooks/use-confirm';
+import { notify } from '@/lib/notify';
 
 const user = { id: 'u1', name: 'Ada Lovelace', firstname: 'Ada', lastname: 'Lovelace', email: 'ada@x.de', login_enabled: true, assets_count: 1 };
 
+/** Brix tabs switch on mouse down (Radix), so a test presses and clicks. */
+const openTab = (name: string | RegExp) => {
+    const tab = screen.getByRole('tab', { name });
+    fireEvent.mouseDown(tab);
+    fireEvent.click(tab);
+};
+
+/** The value (`dd`) of a fact by its label (`dt`). */
+const fact = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
+
 describe('UserShow', () => {
+    beforeEach(() => {
+        page.props = { auth: { user: null, can: {} } };
+        router.delete.mockClear();
+    });
+
     it('lists owned assets', () => {
-        render(<UserShow groups={[]} effective={{}} user={user} assets={[{ id: 'a1', name: null, asset_tag: null, model_name: 'X1', serial: 'SN1', status: { id: 's1', name: 'In Benutzung', type: 'deployable' }, location_name: 'HQ' }]} />);
+        render(<UserShow groups={[]} effective={{}} user={user} assets={[{ id: 'a1', name: null, asset_tag: null, model_name: 'X1', serial: 'SN1', status: { id: 's1', name: 'In use', type: 'deployable' }, location_name: 'HQ' }]} />);
         expect(screen.getByText('X1')).toBeInTheDocument();
     });
     it('shows an empty state', () => {
@@ -29,8 +52,8 @@ describe('UserShow', () => {
     });
 
     it('lists groups and the effective permissions, grouped by section', () => {
-        page.props = { auth: { user: null, can: {} } };
         render(<UserShow user={user} assets={[]} groups={['IT-Admin', 'Support']} effective={{ 'assets.view': true, 'assets.edit': false, superuser: false, 'maintenances.view': true }} />);
+        openTab('Permissions');
         expect(screen.getByText('IT-Admin')).toBeInTheDocument();
         expect(screen.getByText('Support')).toBeInTheDocument();
         expect(screen.getByText('Effective permissions')).toBeInTheDocument();
@@ -40,14 +63,13 @@ describe('UserShow', () => {
     });
 
     it('shows a hint when the user has no groups or permissions', () => {
-        page.props = { auth: { user: null, can: {} } };
         render(<UserShow user={user} assets={[]} groups={[]} effective={{}} />);
+        openTab('Permissions');
         expect(screen.getByText(/not in any group/i)).toBeInTheDocument();
         expect(screen.getByText(/no permissions/i)).toBeInTheDocument();
     });
 
     it('hides Edit and Delete without users.edit / users.delete', () => {
-        page.props = { auth: { user: null, can: {} } };
         const { unmount } = render(<UserShow user={user} assets={[]} groups={[]} effective={{}} />);
         expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
@@ -65,8 +87,19 @@ describe('UserShow', () => {
         expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     });
 
+    it('deletes only after the question is confirmed, and toasts a refusal', async () => {
+        page.props = { auth: { user: null, can: { 'users.delete': true } } };
+        render(<><ConfirmProvider /><UserShow user={user} assets={[]} groups={[]} effective={{}} canManage /></>);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Delete this user?' });
+        expect(router.delete).not.toHaveBeenCalled();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+        await vi.waitFor(() => expect(router.delete).toHaveBeenCalledWith('/app/users/u1', expect.anything()));
+        router.delete.mock.calls[0][1].onError({ user: 'This user still has assets.' });
+        expect(notify.error).toHaveBeenCalledWith('This user still has assets.');
+    });
+
     it('shows the profile details with a manager link', () => {
-        page.props = { auth: { user: null, can: {} } };
         render(<UserShow user={{ ...user, employee_num: 'E-100', jobtitle: 'Engineer', department_id: 'd1', department_name: 'Finance', manager: { id: 'm1', name: 'Boss Person' }, location_name: 'Berlin', phone: '123', start_date: '2024-01-15' }} assets={[]} groups={[]} effective={{}} />);
         expect(screen.getByText('E-100')).toBeInTheDocument();
         expect(screen.getByText('Engineer')).toBeInTheDocument();
@@ -77,11 +110,58 @@ describe('UserShow', () => {
     });
 
     it('offers the offboarding page only when canOffboard', () => {
-        page.props = { auth: { user: null, can: {} } };
         const { unmount } = render(<UserShow user={user} assets={[]} groups={[]} effective={{}} />);
         expect(screen.queryByRole('link', { name: /Offboarding/ })).not.toBeInTheDocument();
         unmount();
         render(<UserShow user={user} assets={[]} groups={[]} effective={{}} canOffboard />);
         expect(screen.getByRole('link', { name: /Offboarding/ })).toHaveAttribute('href', '/app/users/u1/offboard');
+    });
+});
+
+describe('UserShow detail layout', () => {
+    beforeEach(() => { page.props = { auth: { user: null, can: {} } }; });
+
+    const full = {
+        ...user, employee_num: 'E-100', jobtitle: 'Engineer', department_id: 'd1', department_name: 'Finance',
+        manager: { id: 'm1', name: 'Boss Person' }, location_name: 'Berlin', notes: 'Prefers a big screen.\nWorks Fridays from home.',
+    };
+
+    it('shows the user\'s main fields beside the tabs, with one heading', () => {
+        render(<UserShow user={full} assets={[]} groups={[]} effective={{}} />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeInTheDocument();
+        const layout = document.querySelector('[data-slot="detail-layout"]') as HTMLElement;
+        expect(layout).not.toBeNull();
+        expect(within(fact('Email')).getByText('ada@x.de')).toBeInTheDocument();
+        expect(within(fact('Job title')).getByText('Engineer')).toBeInTheDocument();
+        expect(within(fact('Department')).getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/app/users?filter[department_id]=d1');
+        expect(within(fact('Manager')).getByRole('link', { name: 'Boss Person' })).toHaveAttribute('href', '/app/users/m1');
+        expect(fact('Phone')).toHaveTextContent('Not set');
+        const notes = within(fact('Notes')).getByText(/Prefers a big screen/);
+        expect(notes.textContent).toBe('Prefers a big screen.\nWorks Fridays from home.');
+        expect(notes).toHaveClass('whitespace-pre-line');
+    });
+
+    it('shows a tab per section with its count, 0 included', () => {
+        render(<UserShow user={full} assets={[]} groups={[]} effective={{}} licenses={[]} accessories={[]} consumables={[{ id: 'k1', consumable_id: 'k', name: 'Toner', qty: 2, checked_out_at: null }]} />);
+        expect(screen.getByRole('tablist', { name: 'User sections' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Assets (1)' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Licenses (0)' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Accessories (0)' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Consumables (2)' })).toBeInTheDocument();
+        openTab('Consumables (2)');
+        expect(screen.getByRole('link', { name: 'Toner' })).toHaveAttribute('href', '/app/consumables/k');
+    });
+
+    it('leaves out the tabs the viewer may not see', () => {
+        render(<UserShow user={full} assets={[]} groups={[]} effective={{}} />);
+        expect(screen.queryByRole('tab', { name: /Licenses/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', { name: /Accessories/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', { name: /Consumables/ })).not.toBeInTheDocument();
+    });
+
+    it('links each assigned asset', () => {
+        render(<UserShow user={full} assets={[{ id: 'a1', name: 'Laptop', asset_tag: 'INV-1', model_name: 'X1', serial: 'SN1', status: null, location_name: 'HQ' }]} groups={[]} effective={{}} />);
+        expect(screen.getByRole('link', { name: 'Laptop' })).toHaveAttribute('href', '/app/assets/a1');
     });
 });

@@ -2,21 +2,18 @@ import { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, LogIn, LogOut } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, EmptyState, Tabs, Tooltip,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
+} from '@noix-dev/brix-react';
 import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { NumberField } from '@/components/form/number-field';
 import { UserPicker } from '@/components/form/user-picker';
-import { FormError } from '@/components/form/form-error';
+import { TextareaField } from '@/components/form/textarea-field';
 import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-history';
 import { useCan } from '@/hooks/use-can';
+import { useConfirm } from '@/hooks/use-confirm';
 
 type Option = { value: string; label: string };
 type TargetType = 'user' | 'location' | 'asset';
@@ -45,19 +42,13 @@ interface Props {
 
 const TYPE_LABEL: Record<TargetType, string> = { user: 'User', location: 'Location', asset: 'Asset' };
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-    return (
-        <div>
-            <div className="text-xs text-muted-foreground">{label}</div>
-            <div className="text-sm">{children ?? '—'}</div>
-        </div>
-    );
-}
+/** A fact whose value is drawn by the page (a multi-line text) rather than as text. */
+type Fact = DescriptionItem & { node?: React.ReactNode };
 
 function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?: Props['checkoutOptions'] }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ assignee_type: 'user' as TargetType, assignee_id: '', qty: '1', note: '' });
-    const disabled = accessory.archived || accessory.remaining === 0;
+    const blocker = accessory.archived ? 'Archived accessories cannot be checked out' : accessory.remaining === 0 ? 'None left' : null;
     const openDialog = () => {
         setOpen(true);
         if (!options) router.reload({ only: ['checkoutOptions'] });
@@ -67,18 +58,19 @@ function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?
         form.post(`/app/accessories/${accessory.id}/checkout`, { preserveScroll: true, onSuccess: () => { setOpen(false); form.reset(); } });
     };
 
+    const button = (
+        <Button variant="outline" onClick={openDialog} disabled={blocker !== null}>
+            <LogOut className="h-4 w-4" /> Check out
+        </Button>
+    );
+
     return (
         <>
-            <Button variant="outline" onClick={openDialog} disabled={disabled}
-                title={accessory.archived ? 'Archived accessories cannot be checked out' : accessory.remaining === 0 ? 'None left' : undefined}>
-                <LogOut className="h-4 w-4" /> Check out
-            </Button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Check out</DialogTitle>
-                        <DialogDescription>{options ? `${accessory.remaining} left.` : 'Loading…'}</DialogDescription>
-                    </DialogHeader>
+            {/* A disabled button gets no pointer events; the span carries the tooltip. */}
+            {blocker ? <Tooltip trigger={<span tabIndex={0}>{button}</span>} content={blocker} /> : button}
+            <Dialog open={open} onOpenChange={setOpen} title="Check out" aria-describedby="accessory-checkout-description">
+                <div className="space-y-4">
+                    <p id="accessory-checkout-description" className="text-sm text-muted-foreground">{options ? `${accessory.remaining} left.` : 'Loading…'}</p>
                     {options && (
                         <form onSubmit={submit} className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
@@ -97,18 +89,14 @@ function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?
                             </div>
                             <NumberField id="accessory_qty" label="Quantity" required step="1" min="1" max={String(accessory.remaining)}
                                 value={form.data.qty} onChange={(v) => form.setData('qty', v)} error={form.errors.qty} />
-                            <div className="space-y-2">
-                                <Label htmlFor="accessory_note">Note</Label>
-                                <Textarea id="accessory_note" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
-                                <FormError message={form.errors.note} />
-                            </div>
-                            <DialogFooter>
+                            <TextareaField id="accessory_note" label="Note" rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
+                            <div className="flex justify-end gap-2 pt-2">
                                 <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                                <Button type="submit" disabled={form.processing}>Check out</Button>
-                            </DialogFooter>
+                                <Button type="submit" loading={form.processing}>Check out</Button>
+                            </div>
                         </form>
                     )}
-                </DialogContent>
+                </div>
             </Dialog>
         </>
     );
@@ -116,96 +104,119 @@ function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?
 
 export default function ShowAccessory({ accessory, checkouts, history, checkoutOptions }: Props) {
     const can = useCan();
+    const ask = useConfirm();
     const title = accessory.name ?? 'Accessory';
-    const checkin = (c: Checkout) => {
-        if (confirm(`Check in the unit of ${c.holder.name ?? 'this holder'}?`)) {
+
+    const checkin = async (c: Checkout) => {
+        if (await ask({ title: `Check in the unit of ${c.holder.name ?? 'this holder'}?`, confirmLabel: 'Check in' })) {
             router.post(`/app/accessory-checkouts/${c.id}/checkin`, {}, { preserveScroll: true });
         }
     };
 
+    const summary = (
+        <Card>
+            <CardContent className="space-y-4">
+                {accessory.image_url && <img src={accessory.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
+                <DescriptionList columns={1} items={[
+                    { label: 'Category', value: accessory.category_name },
+                    { label: 'Manufacturer', value: accessory.manufacturer_name },
+                    { label: 'Model number', value: accessory.model_number },
+                    { label: 'Location', value: accessory.location_name },
+                ]} />
+            </CardContent>
+        </Card>
+    );
+
+    const checkoutList = (
+        <Card>
+            <CardContent>
+                {checkouts.length === 0 ? (
+                    <EmptyState size="block" title="Nothing is checked out." />
+                ) : (
+                    <Table>
+                        <TableHeader>
+                            <TableRow><TableHead>Checked out to</TableHead><TableHead>Since</TableHead><TableHead>Note</TableHead><TableHead /></TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {checkouts.map((c) => {
+                                const label = `${c.holder.type ? TYPE_LABEL[c.holder.type] : 'Former holder'}: ${c.holder.name ?? '—'}`;
+                                return (
+                                    <TableRow key={c.id}>
+                                        <TableCell>{c.holder.url ? <Link href={c.holder.url} className="hover:underline">{label}</Link> : label}</TableCell>
+                                        <TableCell>{c.checked_out_at ?? '—'}</TableCell>
+                                        <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
+                                        <TableCell className="text-right">
+                                            {can('accessories.checkin') && (
+                                                <Button size="sm" variant="ghost" aria-label={`Check in the unit of ${c.holder.name ?? 'this holder'}`} onClick={() => void checkin(c)}>
+                                                    <LogIn className="h-4 w-4" /> Check in
+                                                </Button>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                )}
+            </CardContent>
+        </Card>
+    );
+
+    const detailsFacts: Fact[] = [
+        { label: 'Quantity', value: accessory.qty },
+        { label: 'Minimum quantity', value: accessory.min_amt },
+        { label: 'Default supplier', value: accessory.supplier_name },
+        { label: 'Default purchase cost', value: accessory.default_purchase_cost },
+        { label: 'Requestable', value: accessory.requestable ? 'Yes' : 'No' },
+        ...(accessory.notes ? [{ label: 'Notes', value: accessory.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{accessory.notes}</span> }] : []),
+    ];
+
+    const details = (
+        <Card>
+            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+            <CardContent>
+                <DescriptionList
+                    items={detailsFacts}
+                    value={(item) => (item as Fact).node}
+                />
+            </CardContent>
+        </Card>
+    );
+
+    const tabs: TabItem[] = [
+        { value: 'checkouts', label: `Checked out (${checkouts.length})` },
+        { value: 'details', label: 'Details' },
+        { value: 'history', label: 'History' },
+    ];
+
     return (
-        <AppLayout title={title} breadcrumbs={[{ label: 'Accessories', href: '/app/accessories' }, { label: title }]}>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-semibold">{title}</h1>
-                    <Badge variant={accessory.low_stock ? 'destructive' : 'secondary'}>
-                        {accessory.low_stock && <AlertTriangle className="mr-1 h-3 w-3" />}{accessory.remaining} of {accessory.qty} available
+        <AppLayout
+            title={title}
+            breadcrumbs={[{ label: 'Accessories', href: '/app/accessories' }, { label: title }]}
+            badges={(
+                <>
+                    <Badge tone={accessory.low_stock ? 'danger' : 'neutral'}>
+                        {accessory.low_stock && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{accessory.remaining} of {accessory.qty} available
                     </Badge>
-                    {accessory.archived && <Badge variant="outline">Archived</Badge>}
-                </div>
-                <div className="flex gap-2">
+                    {accessory.archived && <Badge>Archived</Badge>}
+                </>
+            )}
+            actions={(
+                <>
                     {can('accessories.checkout') && <CheckoutDialog accessory={accessory} options={checkoutOptions} />}
                     {can('accessories.edit') && <Button asChild><Link href={`/app/accessories/${accessory.id}/edit`}>Edit</Link></Button>}
-                </div>
-            </div>
-
-            <Tabs defaultValue="checkouts">
-                <TabsList>
-                    <TabsTrigger value="checkouts">Checked out ({checkouts.length})</TabsTrigger>
-                    <TabsTrigger value="details">Details</TabsTrigger>
-                    <TabsTrigger value="history">History</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="checkouts" className="mt-4">
-                    <Card>
-                        <CardContent className="py-4">
-                            {checkouts.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">Nothing is checked out.</p>
-                            ) : (
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow><TableHead>Checked out to</TableHead><TableHead>Since</TableHead><TableHead>Note</TableHead><TableHead /></TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {checkouts.map((c) => {
-                                            const label = `${c.holder.type ? TYPE_LABEL[c.holder.type] : 'Former holder'}: ${c.holder.name ?? '—'}`;
-                                            return (
-                                                <TableRow key={c.id}>
-                                                    <TableCell>{c.holder.url ? <Link href={c.holder.url} className="hover:underline">{label}</Link> : label}</TableCell>
-                                                    <TableCell>{c.checked_out_at ?? '—'}</TableCell>
-                                                    <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
-                                                    <TableCell className="text-right">
-                                                        {can('accessories.checkin') && (
-                                                            <Button size="sm" variant="ghost" onClick={() => checkin(c)}><LogIn className="h-4 w-4" /> Check in</Button>
-                                                        )}
-                                                    </TableCell>
-                                                </TableRow>
-                                            );
-                                        })}
-                                    </TableBody>
-                                </Table>
-                            )}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="details" className="mt-4">
-                    <Card>
-                        <CardHeader className="pb-2"><CardTitle className="text-base">Details</CardTitle></CardHeader>
-                        <CardContent className="grid grid-cols-2 gap-6 md:grid-cols-3">
-                            {accessory.image_url && (
-                                <div className="col-span-2 md:col-span-3">
-                                    <img src={accessory.image_url} alt="" className="h-32 w-auto rounded-md border object-contain" />
-                                </div>
-                            )}
-                            <Field label="Category">{accessory.category_name}</Field>
-                            <Field label="Manufacturer">{accessory.manufacturer_name}</Field>
-                            <Field label="Model number">{accessory.model_number}</Field>
-                            <Field label="Location">{accessory.location_name}</Field>
-                            <Field label="Quantity">{accessory.qty}</Field>
-                            <Field label="Minimum quantity">{accessory.min_amt}</Field>
-                            <Field label="Default supplier">{accessory.supplier_name}</Field>
-                            <Field label="Default purchase cost">{accessory.default_purchase_cost}</Field>
-                            <Field label="Requestable">{accessory.requestable ? 'Yes' : 'No'}</Field>
-                            {accessory.notes && <div className="col-span-2 md:col-span-3"><Field label="Notes"><span className="whitespace-pre-line">{accessory.notes}</span></Field></div>}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="history" className="mt-4">
-                    <AssetHistory history={history} />
-                </TabsContent>
-            </Tabs>
+                </>
+            )}
+        >
+            <DetailLayout nav={summary}>
+                <Tabs
+                    className="gap-4"
+                    listLabel="Accessory sections"
+                    items={tabs}
+                    defaultValue="checkouts"
+                    panels={{ checkouts: checkoutList, details, history: <AssetHistory history={history} /> }}
+                />
+            </DetailLayout>
         </AppLayout>
     );
 }

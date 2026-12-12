@@ -1,13 +1,12 @@
 import { Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, EmptyState, Label, RadioGroup,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@noix-dev/brix-react';
 import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
+import { TextareaField } from '@/components/form/textarea-field';
 import { UserPicker } from '@/components/form/user-picker';
 import { FormError } from '@/components/form/form-error';
 import { HandedConsumables, type HandedConsumable } from '@/components/consumables/handed-consumables';
@@ -112,12 +111,8 @@ export default function UserOffboard({
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
-        <AppLayout title={`Offboarding ${name}`} breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: name, href: `/app/users/${user.id}` }, { label: 'Offboarding' }]}>
-            <div className="mb-6">
-                <h1 className="text-2xl font-semibold">Offboarding {name}</h1>
-                <p className="text-sm text-muted-foreground">{user.department_name ? `Department: ${user.department_name}` : 'No department'}</p>
-            </div>
-
+        <AppLayout title={`Offboarding ${name}`} breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: name, href: `/app/users/${user.id}` }, { label: 'Offboarding' }]}
+            description={user.department_name ? `Department: ${user.department_name}` : 'No department'}>
             <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[3fr_2fr]">
                 <div className="space-y-4">
                     <FormError message={errors.items} />
@@ -125,8 +120,8 @@ export default function UserOffboard({
                         const choices = allowed(abilities[section.module]);
                         return (
                             <Card key={section.module}>
-                                <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-                                    <CardTitle className="text-base">{section.title} ({section.rows.length})</CardTitle>
+                                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+                                    <CardTitle>{section.title} ({section.rows.length})</CardTitle>
                                     {section.rows.length > 0 && (
                                         <div className="flex flex-wrap gap-1">
                                             {choices.map((a) => (
@@ -139,7 +134,7 @@ export default function UserOffboard({
                                 </CardHeader>
                                 <CardContent>
                                     {section.rows.length === 0 ? (
-                                        <p className="text-sm text-muted-foreground">{section.empty}</p>
+                                        <EmptyState size="block" title={section.empty} />
                                     ) : (
                                         <Table>
                                             <TableHeader>
@@ -150,15 +145,9 @@ export default function UserOffboard({
                                                     <TableRow key={r.key}>
                                                         {r.cells.map((c, i) => <TableCell key={i}>{c}</TableCell>)}
                                                         <TableCell>
-                                                            <div role="radiogroup" aria-label={`Action for ${r.name}`} className="flex flex-wrap gap-3 text-sm">
-                                                                {choices.map((a) => (
-                                                                    <label key={a} className="flex items-center gap-1">
-                                                                        <input type="radio" name={`action-${r.key}`} value={a}
-                                                                            checked={actions[r.key] === a} onChange={() => setAction(r.key, a)} />
-                                                                        {ACTION_LABELS[a]}
-                                                                    </label>
-                                                                ))}
-                                                            </div>
+                                                            <RadioGroup orientation="horizontal" groupLabel={`Action for ${r.name}`}
+                                                                options={choices.map((a) => ({ value: a, label: ACTION_LABELS[a] }))}
+                                                                value={actions[r.key]} onValueChange={(a) => setAction(r.key, a as Action)} />
                                                         </TableCell>
                                                     </TableRow>
                                                 ))}
@@ -184,32 +173,21 @@ export default function UserOffboard({
                         )}
                         {anyAssetCheckin && (
                             <>
-                                <div>
-                                    <SelectField id="status_id" label="Status of checked-in assets" nullable options={statusOptions}
-                                        value={form.data.status_id} onChange={(v) => form.setData('status_id', v)} error={errors.status_id} />
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        {statusOptions.some((s) => s.value === checkinStatusId) && 'Pre-set to the default check-in status. '}
-                                        Empty: each asset keeps its current status.
-                                    </p>
-                                </div>
-                                <div>
-                                    <ComboboxField id="location_id" label="Location of checked-in assets" nullable options={locationOptions}
-                                        value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={errors.location_id} />
-                                    <p className="mt-1 text-xs text-muted-foreground">Empty: each asset goes to its default location, else stays where it is.</p>
-                                </div>
+                                <SelectField id="status_id" label="Status of checked-in assets" nullable options={statusOptions}
+                                    value={form.data.status_id} onChange={(v) => form.setData('status_id', v)} error={errors.status_id}
+                                    hint={`${statusOptions.some((s) => s.value === checkinStatusId) ? 'Pre-set to the default check-in status. ' : ''}Empty: each asset keeps its current status.`} />
+                                <ComboboxField id="location_id" label="Location of checked-in assets" nullable options={locationOptions}
+                                    value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={errors.location_id}
+                                    hint="Empty: each asset goes to its default location, else stays where it is." />
                             </>
                         )}
-                        <div className="space-y-2">
-                            <Label htmlFor="note">Note</Label>
-                            <Textarea id="note" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
-                            <p className="text-xs text-muted-foreground">Recorded on every item as “Offboarding of {name}”, followed by this note.</p>
-                            <FormError message={errors.note} />
-                        </div>
+                        <TextareaField id="note" label="Note" rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
+                            hint={`Recorded on every item as “Offboarding of ${name}”, followed by this note.`} />
                         {canDisableLogin && (
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
-                                    <Checkbox id="disable_login" checked={form.data.disable_login}
-                                        onCheckedChange={(v) => form.setData('disable_login', v === true)} />
+                                    <Checkbox id="disable_login" value={form.data.disable_login}
+                                        onValueChange={(v) => form.setData('disable_login', v)} />
                                     <Label htmlFor="disable_login">Disable login</Label>
                                 </div>
                                 <FormError message={errors.disable_login} />
@@ -217,7 +195,7 @@ export default function UserOffboard({
                         )}
                         <div className="flex justify-end gap-2 pt-2">
                             <Button type="button" variant="ghost" asChild><Link href={`/app/users/${user.id}`}>Cancel</Link></Button>
-                            <Button type="submit" disabled={form.processing || (chosen.length === 0 && !form.data.disable_login)}>
+                            <Button type="submit" loading={form.processing} disabled={chosen.length === 0 && !form.data.disable_login}>
                                 Offboard{chosen.length > 0 ? ` (${chosen.length})` : ''}
                             </Button>
                         </div>

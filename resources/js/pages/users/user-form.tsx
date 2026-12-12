@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { DateField } from '@/components/form/date-field';
 import { ComboboxField } from '@/components/form/combobox-field';
@@ -122,7 +122,7 @@ export function UserForm({ initial, submitUrl, method, isSelf, groupOptions = []
             )}
 
             <div className="flex gap-2">
-                <Button type="submit" disabled={form.processing}>Save</Button>
+                <Button type="submit" loading={form.processing}>Save</Button>
                 <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
             </div>
         </form>

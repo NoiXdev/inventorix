@@ -1,5 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { NumberField } from '@/components/form/number-field';
@@ -139,7 +139,7 @@ export function LicenseForm({ initial, options, submitUrl, method }: Props) {
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" disabled={form.processing}>{method === 'put' ? 'Save' : 'Create license'}</Button>
+                <Button type="submit" loading={form.processing}>{method === 'put' ? 'Save' : 'Create license'}</Button>
                 <Button type="button" variant="ghost" asChild><Link href={initial ? `/app/licenses/${initial.id}` : '/app/licenses'}>Cancel</Link></Button>
             </div>
         </form>

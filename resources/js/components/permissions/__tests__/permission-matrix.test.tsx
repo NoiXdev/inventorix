@@ -53,4 +53,22 @@ describe('PermissionMatrix', () => {
             effective={{ 'assets.view': { granted: true, via: 'IT-Admin' } }} />);
         expect(screen.getByText('Granted by IT-Admin')).toBeInTheDocument();
     });
+
+    it('tristate mode: the group is one tab stop and the arrow keys choose', () => {
+        const onChange = vi.fn();
+        render(<PermissionMatrix catalogue={catalogue} mode="tristate" value={{}} onChange={onChange} />);
+        const group = screen.getByRole('radiogroup', { name: 'Assets View' });
+        const inherit = within(group).getByRole('radio', { name: 'Inherit' });
+        expect(inherit).toHaveAttribute('aria-checked', 'true');
+        expect(inherit).toHaveAttribute('tabindex', '0');
+        expect(within(group).getByRole('radio', { name: 'Grant' })).toHaveAttribute('tabindex', '-1');
+        fireEvent.keyDown(inherit, { key: 'ArrowRight' });
+        expect(onChange).toHaveBeenLastCalledWith({ 'assets.view': 1 });
+    });
+
+    it('notes what superuser and admin mean', () => {
+        render(<PermissionMatrix catalogue={catalogue} mode="grant" value={{}} onChange={() => {}} />);
+        expect(screen.getByText('Full access to everything, including settings and groups.')).toBeInTheDocument();
+        expect(screen.getByText('Everything except superuser-only actions.')).toBeInTheDocument();
+    });
 });

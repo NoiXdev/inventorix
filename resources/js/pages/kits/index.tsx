@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
+import { Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
 import { Can } from '@/components/can';
+import { useConfirm } from '@/hooks/use-confirm';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
@@ -13,20 +14,26 @@ const columns: TableColumn<Row>[] = [
     { key: 'items_count', label: 'Lines', cell: (r) => r.items_count },
 ];
 
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Can permission="kits.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/kits/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-        <Can permission="kits.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name}?`)) router.delete(`/app/kits/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-    </div>
-);
-
 export default function KitsIndex({ kits }: { kits: { data: Row[]; meta: PaginationMeta } }) {
-    return (
-        <AppLayout title="Kits" breadcrumbs={[{ label: 'Kits' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Kits</h1>
-                <Can permission="kits.create"><Button asChild><Link href="/app/kits/create">New kit</Link></Button></Can>
+    const ask = useConfirm();
+
+    const remove = async (row: Row) => {
+        if (await ask({ title: `Delete ${row.name}?`, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/kits/${row.id}`);
+    };
+
+    const rowActions = (row: Row) => {
+        const { name } = row;
+        return (
+            <div className="flex justify-end gap-1">
+                <Can permission="kits.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/kits/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="kits.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
             </div>
+        );
+    };
+
+    return (
+        <AppLayout title="Kits" breadcrumbs={[{ label: 'Kits' }]}
+            actions={<Can permission="kits.create"><Button asChild><Link href="/app/kits/create">New kit</Link></Button></Can>}>
             <DataTable columns={columns} rows={kits.data} pagination={kits.meta} baseUrl="/app/kits" rowHref={(r) => `/app/kits/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>
     );

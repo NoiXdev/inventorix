@@ -6,11 +6,8 @@ interface Props { groupOptions: GroupOption[]; catalogue: CatalogueSection[]; ca
 
 export default function CreateUser({ groupOptions, catalogue, canAssign, canAssignPrivileged, departmentOptions, locationOptions, managerOptions }: Props) {
     return (
-        <AppLayout title="New user" breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: 'New' }]}>
-            <h1 className="mb-6 text-2xl font-semibold">New user</h1>
-            <p className="mb-4 text-sm text-muted-foreground">
-                If login is enabled, the user receives an email to set their own password.
-            </p>
+        <AppLayout title="New user" breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: 'New' }]}
+            description="If login is enabled, the user receives an email to set their own password.">
             <UserForm submitUrl="/app/users" method="post" groupOptions={groupOptions} catalogue={catalogue} canAssign={canAssign} canAssignPrivileged={canAssignPrivileged}
                 departmentOptions={departmentOptions} locationOptions={locationOptions} managerOptions={managerOptions} />
         </AppLayout>

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, EmptyState } from '@noix-dev/brix-react';
 
 export interface HeldLicense {
     seat_id: string;
@@ -12,10 +12,10 @@ export interface HeldLicense {
 export function HeldLicenses({ licenses, empty }: { licenses: HeldLicense[]; empty: string }) {
     return (
         <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Licenses ({licenses.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Licenses ({licenses.length})</CardTitle></CardHeader>
             <CardContent>
                 {licenses.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{empty}</p>
+                    <EmptyState size="block" title={empty} />
                 ) : (
                     <ul className="divide-y text-sm">
                         {licenses.map((l) => (

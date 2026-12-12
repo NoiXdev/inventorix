@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const page = vi.hoisted(() => ({ url: '/app/licenses/l1', props: {} as Record<string, unknown> }));
@@ -9,9 +9,25 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
     router: { reload: vi.fn(), post: (...a: unknown[]) => post(...a) },
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, badges, actions, children }: { title: string; badges?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1>{badges}{actions}{children}</div>
+    ),
+}));
 
 import ShowLicense from '../show';
+import { ConfirmProvider } from '@/hooks/use-confirm';
+
+const openTab = (name: string | RegExp) => {
+    const tab = screen.getByRole('tab', { name });
+    fireEvent.mouseDown(tab);
+    fireEvent.click(tab);
+};
+const fact = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
+const history = [
+    { id: 2, event: 'checked_out', event_label: 'Checked out', causer_name: 'Cara Causer', created_at: '2026-11-01 10:00:00', changes: [], note: 'Seat for Ada' },
+    { id: 1, event: 'created', event_label: 'Created', causer_name: 'System', created_at: '2026-10-01 09:00:00', changes: [] },
+];
 
 const setCan = (can: Record<string, boolean>) => { page.props = { auth: { user: null, can } }; };
 
@@ -40,7 +56,7 @@ describe('License page', () => {
         expect(screen.getByText('1 of 3 free')).toBeInTheDocument();
     });
 
-    it('offers check-out, check-in and edit only with their permissions', () => {
+    it('offers check-out, check-in and edit only with their permissions', async () => {
         const { unmount } = render(<ShowLicense license={license} seats={seats} history={[]} />);
         expect(screen.queryByRole('button', { name: /Check out seat/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Check in/ })).not.toBeInTheDocument();
@@ -48,21 +64,54 @@ describe('License page', () => {
         unmount();
 
         setCan({ 'licenses.checkout': true, 'licenses.checkin': true, 'licenses.edit': true });
-        render(<ShowLicense license={license} seats={seats} history={[]} />);
+        render(<><ConfirmProvider /><ShowLicense license={license} seats={seats} history={[]} /></>);
         expect(screen.getByRole('button', { name: /Check out seat/ })).toBeEnabled();
         expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
 
-        const confirm = vi.fn(() => true);
-        vi.stubGlobal('confirm', confirm);
-        fireEvent.click(screen.getByRole('button', { name: /Check in/ }));
-        expect(confirm).toHaveBeenCalledWith(expect.stringContaining('used up'));
-        vi.unstubAllGlobals();
-        expect(post).toHaveBeenCalledWith('/app/license-seats/s1/checkin', {}, { preserveScroll: true });
+        fireEvent.click(screen.getByRole('button', { name: 'Check in the seat of Ada' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Check in the seat of Ada?' });
+        expect(dialog).toHaveTextContent('The license is not reassignable: the seat will be used up.');
+        expect(post).not.toHaveBeenCalled();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Check in' }));
+        await vi.waitFor(() => expect(post).toHaveBeenCalledWith('/app/license-seats/s1/checkin', {}, { preserveScroll: true }));
     });
 
     it('disables check-out without free seats', () => {
         setCan({ 'licenses.checkout': true });
         render(<ShowLicense license={{ ...license, free_seats: 0 }} seats={seats} history={[]} />);
         expect(screen.getByRole('button', { name: /Check out seat/ })).toBeDisabled();
+    });
+
+    it('shows the license\'s main fields beside the tabs, with one heading', () => {
+        render(<ShowLicense license={{ ...license, category_name: 'Design', manufacturer_name: 'Autodesk', expiration_date: '2027-01-31', notes: 'Renew in December.\nAsk finance first.' }} seats={seats} history={[]} />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(document.querySelector('[data-slot="detail-layout"]')).not.toBeNull();
+        expect(within(fact('Category')).getByText('Design')).toBeInTheDocument();
+        expect(within(fact('Manufacturer')).getByText('Autodesk')).toBeInTheDocument();
+        expect(within(fact('Expiration date')).getByText('2027-01-31')).toBeInTheDocument();
+        expect(fact('Product key')).toHaveTextContent('Hidden (needs the permission to view product keys)');
+        expect(screen.getByRole('tablist', { name: 'License sections' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Seats (3)' })).toBeInTheDocument();
+        openTab('Details');
+        const notes = within(fact('Notes')).getByText(/Renew in December/);
+        expect(notes.textContent).toBe('Renew in December.\nAsk finance first.');
+        expect(notes).toHaveClass('whitespace-pre-line');
+    });
+
+    it('reveals a visible product key on request', () => {
+        render(<ShowLicense license={{ ...license, product_key: 'ABCD-1234' }} seats={seats} history={[]} />);
+        expect(screen.queryByText('ABCD-1234')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+        expect(screen.getByText('ABCD-1234')).toBeInTheDocument();
+    });
+
+    it('renders the history as a timeline', () => {
+        render(<ShowLicense license={license} seats={seats} history={history} />);
+        openTab('History');
+        const entries = within(screen.getByRole('list', { name: 'History' })).getAllByRole('listitem');
+        expect(entries).toHaveLength(2);
+        expect(within(entries[0]).getByText('Checked out')).toBeInTheDocument();
+        expect(within(entries[0]).getByText('Seat for Ada')).toBeInTheDocument();
+        expect(within(entries[1]).getByText('System')).toBeInTheDocument();
     });
 });
