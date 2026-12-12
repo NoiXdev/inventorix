@@ -42,13 +42,13 @@ describe('AssetForm assignee field', () => {
         render(<AssetForm initial={assignedToUser} options={options} submitUrl="/app/assets/a1" method="put" />);
         expect(screen.getByText('Assigned to')).toBeInTheDocument();
         // The UserPicker's in-field "+" create action is present.
-        expect(screen.getByRole('button', { name: 'Neuen Benutzer anlegen' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Create new user' })).toBeInTheDocument();
     });
 
     it('opens the create dialog from the user picker without submitting the form', () => {
         render(<AssetForm initial={assignedToUser} options={options} submitUrl="/app/assets/a1" method="put" />);
-        fireEvent.click(screen.getByRole('button', { name: 'Neuen Benutzer anlegen' }));
-        expect(screen.getByLabelText(/vorname/i)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Create new user' }));
+        expect(screen.getByLabelText(/first name/i)).toBeInTheDocument();
         expect(submit).not.toHaveBeenCalled();
     });
 
@@ -56,6 +56,6 @@ describe('AssetForm assignee field', () => {
         render(<AssetForm initial={{ ...assignedToUser, assignee_name: 'Ada Lovelace' }} options={{ ...options, assigneeOptions: null }}
             submitUrl="/app/assets/a1" method="put" />);
         expect(screen.getByText('User: Ada Lovelace')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Neuen Benutzer anlegen' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Create new user' })).not.toBeInTheDocument();
     });
 });
