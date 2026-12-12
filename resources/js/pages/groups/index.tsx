@@ -1,27 +1,24 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { type ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/data-table/data-table';
-import type { PaginationMeta } from '@/components/data-table/types';
+import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
 type Row = { id: string; name: string; users_count: number; summary: string };
 
-const columns: ColumnDef<Row>[] = [
-    { accessorKey: 'name', header: 'Name' },
-    { accessorKey: 'users_count', header: 'Users' },
-    { accessorKey: 'summary', header: 'Permissions', enableSorting: false },
-    {
-        id: 'actions', header: '', size: 96,
-        cell: ({ row }) => (
-            <div className="flex justify-end gap-1">
-                <Button asChild variant="ghost" size="icon"><Link href={`/app/groups/${row.original.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>
-                <Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.original.name}? Its members lose the permissions it grants.`)) router.delete(`/app/groups/${row.original.id}`); }}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-        ),
-    },
+const columns: TableColumn<Row>[] = [
+    { key: 'name', label: 'Name', sortable: true, cell: (r) => r.name },
+    { key: 'users_count', label: 'Users', sortable: true, cell: (r) => r.users_count },
+    { key: 'summary', label: 'Permissions', cell: (r) => r.summary },
 ];
+
+const rowActions = (row: Row) => (
+    <div className="flex justify-end gap-1">
+        <Button asChild variant="ghost" size="icon"><Link href={`/app/groups/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>
+        <Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name}? Its members lose the permissions it grants.`)) router.delete(`/app/groups/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button>
+    </div>
+);
 
 export default function GroupsIndex({ groups }: { groups: { data: Row[]; meta: PaginationMeta } }) {
     // Deleting the last superuser group fails with a validation error under `group`.
@@ -38,8 +35,7 @@ export default function GroupsIndex({ groups }: { groups: { data: Row[]; meta: P
                     {deleteError}
                 </div>
             )}
-            <DataTable columns={columns} rows={groups.data} pagination={groups.meta} baseUrl="/app/groups"
-                sortable={['name', 'users_count']} rowHref={(r) => `/app/groups/${r.id}/edit`} />
+            <DataTable columns={columns} rows={groups.data} pagination={groups.meta} baseUrl="/app/groups" rowHref={(r) => `/app/groups/${r.id}/edit`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>
     );
 }

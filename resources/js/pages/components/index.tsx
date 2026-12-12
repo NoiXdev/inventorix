@@ -1,11 +1,10 @@
 import { Link, router } from '@inertiajs/react';
-import { type ColumnDef } from '@tanstack/react-table';
 import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Can } from '@/components/can';
 import { DataTable } from '@/components/data-table/data-table';
-import type { PaginationMeta } from '@/components/data-table/types';
+import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { ComponentOptions } from './component-form';
 
 interface Row {
@@ -18,49 +17,47 @@ interface Row {
 const dash = <span className="text-muted-foreground">—</span>;
 const money = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const columns: ColumnDef<Row>[] = [
+const columns: TableColumn<Row>[] = [
     {
-        accessorKey: 'name',
-        header: 'Name',
-        cell: ({ row }) => (
+        key: 'name',
+        label: 'Name', sortable: true,
+        cell: (row) => (
             <div className="flex items-center gap-2">
-                {row.original.image_url
-                    ? <img src={row.original.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
+                {row.image_url
+                    ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
-                <span>{row.original.name ?? '—'}</span>
+                <span>{row.name ?? '—'}</span>
             </div>
         ),
     },
-    { id: 'category', header: 'Category', cell: ({ row }) => row.original.category_name ?? dash },
-    { id: 'manufacturer', header: 'Manufacturer', cell: ({ row }) => row.original.manufacturer_name ?? dash },
-    { accessorKey: 'model_number', header: 'Model no.', cell: ({ row }) => row.original.model_number ?? dash },
-    { accessorKey: 'serial', header: 'Serial', cell: ({ row }) => row.original.serial ?? dash },
-    { id: 'location', header: 'Location', cell: ({ row }) => row.original.location_name ?? dash },
+    { key: 'category', label: 'Category', cell: (row) => row.category_name ?? dash },
+    { key: 'manufacturer', label: 'Manufacturer', cell: (row) => row.manufacturer_name ?? dash },
+    { key: 'model_number', label: 'Model no.', sortable: true, cell: (row) => row.model_number ?? dash },
+    { key: 'serial', label: 'Serial', sortable: true, cell: (row) => row.serial ?? dash },
+    { key: 'location', label: 'Location', cell: (row) => row.location_name ?? dash },
     {
-        accessorKey: 'qty', header: 'Available / qty',
-        cell: ({ row }) => (
-            <span className={row.original.low_stock ? 'inline-flex items-center gap-1 font-medium text-destructive' : undefined}
-                title={row.original.low_stock ? `At or below the minimum of ${row.original.min_amt}` : undefined}>
-                {row.original.low_stock && <AlertTriangle className="h-4 w-4" aria-label="Low stock" />}
-                {row.original.remaining} / {row.original.qty}
+        key: 'qty', label: 'Available / qty', sortable: true,
+        cell: (row) => (
+            <span className={row.low_stock ? 'inline-flex items-center gap-1 font-medium text-destructive' : undefined}
+                title={row.low_stock ? `At or below the minimum of ${row.min_amt}` : undefined}>
+                {row.low_stock && <AlertTriangle className="h-4 w-4" aria-label="Low stock" />}
+                {row.remaining} / {row.qty}
             </span>
         ),
     },
-    { id: 'min_amt', header: 'Min', cell: ({ row }) => row.original.min_amt ?? dash },
+    { key: 'min_amt', label: 'Min', cell: (row) => row.min_amt ?? dash },
     {
-        accessorKey: 'purchase_cost', header: 'Cost',
-        cell: ({ row }) => row.original.purchase_cost === null ? dash : money.format(Number(row.original.purchase_cost)),
-    },
-    {
-        id: 'actions', header: '', size: 96,
-        cell: ({ row }) => (
-            <div className="flex justify-end gap-1">
-                <Can permission="components.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/components/${row.original.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="components.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.original.name ?? 'this component'}?`)) router.delete(`/app/components/${row.original.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        ),
+        key: 'purchase_cost', label: 'Cost', sortable: true,
+        cell: (row) => row.purchase_cost === null ? dash : money.format(Number(row.purchase_cost)),
     },
 ];
+
+const rowActions = (row: Row) => (
+    <div className="flex justify-end gap-1">
+        <Can permission="components.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/components/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+        <Can permission="components.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name ?? 'this component'}?`)) router.delete(`/app/components/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
+    </div>
+);
 
 export default function ComponentsIndex({ components, ...options }: ComponentOptions & { components: { data: Row[]; meta: PaginationMeta } }) {
     const filters = [
@@ -75,9 +72,8 @@ export default function ComponentsIndex({ components, ...options }: ComponentOpt
                 <h1 className="text-2xl font-semibold">Components</h1>
                 <Can permission="components.create"><Button asChild><Link href="/app/components/create">New component</Link></Button></Can>
             </div>
-            <DataTable columns={columns} rows={components.data} pagination={components.meta} baseUrl="/app/components"
-                sortable={['name', 'model_number', 'serial', 'qty', 'purchase_cost']} filters={filters}
-                rowHref={(r) => `/app/components/${r.id}`} />
+            <DataTable columns={columns} rows={components.data} pagination={components.meta} baseUrl="/app/components" filters={filters}
+                rowHref={(r) => `/app/components/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>
     );
 }

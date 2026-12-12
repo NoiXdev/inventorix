@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { type ColumnDef } from '@tanstack/react-table';
 import { Eye, LogIn, LogOut, Pencil, PencilLine, QrCode, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/data-table/data-table';
-import type { PaginationMeta } from '@/components/data-table/types';
+import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
 import { AssetImportDialog } from '@/components/assets/asset-import-dialog';
 import { Card, CardContent } from '@/components/ui/card';
@@ -52,41 +51,39 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
     const can = useCan();
     const showMaintenances = can('maintenances.view');
 
-    const columns: ColumnDef<Row>[] = [
+    const columns: TableColumn<Row>[] = [
         {
-            id: 'assets.name', accessorFn: (r) => r.name, header: 'Name',
-            cell: ({ row }) => (
+            key: 'assets.name', label: 'Name', sortable: true,
+            cell: (row) => (
                 <span className="flex items-center gap-2">
-                    {row.original.name ?? '—'}
-                    {row.original.archived && <Badge variant="outline">Archived</Badge>}
+                    {row.name ?? '—'}
+                    {row.archived && <Badge variant="outline">Archived</Badge>}
                 </span>
             ),
         },
-        { id: 'assets.asset_tag', accessorFn: (r) => r.asset_tag, header: 'Asset tag', cell: ({ row }) => row.original.asset_tag ?? '—' },
-        { id: 'status_name', accessorFn: (r) => r.status?.name, header: 'Status', cell: ({ row }) => <StatusBadge status={row.original.status} /> },
-        { id: 'category_name', accessorFn: (r) => r.category_name, header: 'Category', cell: ({ row }) => row.original.category_name ?? '—' },
-        { id: 'manufacturer_name', accessorFn: (r) => r.manufacturer_name, header: 'Manufacturer', cell: ({ row }) => row.original.manufacturer_name ?? '—' },
-        { id: 'model_name', accessorFn: (r) => r.model_name, header: 'Model', cell: ({ row }) => row.original.model_name ?? '—' },
-        { id: 'assignee_name', accessorFn: (r) => r.assignee_name, header: 'Assigned to', cell: ({ row }) => row.original.assignee_name ?? '—' },
-        { id: 'assets.serial', accessorFn: (r) => r.serial, header: 'Serial', cell: ({ row }) => row.original.serial ?? '—' },
-        { id: 'assets.purchase_cost', accessorFn: (r) => r.purchase_cost, header: 'Purchase cost', cell: ({ row }) => row.original.purchase_cost ?? '—' },
-        ...(showMaintenances ? [{ id: 'maintenances_count', accessorFn: (r: Row) => r.maintenances_count, header: 'Maintenances', cell: ({ row }: { row: { original: Row } }) => <Badge variant="secondary">{row.original.maintenances_count ?? 0}</Badge> } as ColumnDef<Row>] : []),
-        ...customColumns.map((c): ColumnDef<Row> => ({
-            id: `assets.${c.key}`, accessorFn: (r) => r.custom?.[c.key], header: c.label,
-            cell: ({ row }) => row.original.custom?.[c.key] ?? '—',
+        { key: 'assets.asset_tag', label: 'Asset tag', sortable: true, cell: (row) => row.asset_tag ?? '—' },
+        { key: 'status_name', label: 'Status', sortable: true, cell: (row) => <StatusBadge status={row.status} /> },
+        { key: 'category_name', label: 'Category', sortable: true, cell: (row) => row.category_name ?? '—' },
+        { key: 'manufacturer_name', label: 'Manufacturer', sortable: true, cell: (row) => row.manufacturer_name ?? '—' },
+        { key: 'model_name', label: 'Model', sortable: true, cell: (row) => row.model_name ?? '—' },
+        { key: 'assignee_name', label: 'Assigned to', sortable: true, cell: (row) => row.assignee_name ?? '—' },
+        { key: 'assets.serial', label: 'Serial', sortable: true, cell: (row) => row.serial ?? '—' },
+        { key: 'assets.purchase_cost', label: 'Purchase cost', sortable: true, cell: (row) => row.purchase_cost ?? '—' },
+        ...(showMaintenances ? [{ key: 'maintenances_count', label: 'Maintenances', sortable: true, cell: (row: Row) => <Badge variant="secondary">{row.maintenances_count ?? 0}</Badge> }] : []),
+        ...customColumns.map((c): TableColumn<Row> => ({
+            key: `assets.${c.key}`, label: c.label, sortable: true,
+            cell: (row) => row.custom?.[c.key] ?? '—',
         })),
-        {
-            id: 'actions', header: '', size: 176,
-            cell: ({ row }) => (
-                <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row.original)])} aria-label="Print QR"><QrCode className="h-4 w-4" /></Button>
-                    <Button asChild variant="ghost" size="icon"><Link href={`/app/assets/${row.original.id}`}><Eye className="h-4 w-4" /></Link></Button>
-                    {can('assets.edit') && <Button asChild variant="ghost" size="icon"><Link href={`/app/assets/${row.original.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>}
-                    {can('assets.delete') && <Button variant="ghost" size="icon" onClick={() => { if (confirm('Delete this asset?')) router.delete(`/app/assets/${row.original.id}`); }}><Trash2 className="h-4 w-4" /></Button>}
-                </div>
-            ),
-        },
     ];
+
+    const rowActions = (row: Row) => (
+        <div className="flex justify-end gap-1">
+            <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row)])} aria-label="Print QR"><QrCode className="h-4 w-4" /></Button>
+            <Button asChild variant="ghost" size="icon"><Link href={`/app/assets/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
+            {can('assets.edit') && <Button asChild variant="ghost" size="icon"><Link href={`/app/assets/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>}
+            {can('assets.delete') && <Button variant="ghost" size="icon" onClick={() => { if (confirm('Delete this asset?')) router.delete(`/app/assets/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button>}
+        </div>
+    );
 
     return (
         <AppLayout title="Assets" breadcrumbs={[{ label: 'Assets' }]}>
@@ -135,7 +132,7 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                 pagination={assets.meta}
                 baseUrl="/app/assets"
                 rowHref={(r) => `/app/assets/${r.id}`}
-                sortable={['assets.name', 'assets.asset_tag', 'status_name', 'category_name', 'manufacturer_name', 'model_name', 'assignee_name', 'assets.serial', 'assets.purchase_cost', ...(showMaintenances ? ['maintenances_count'] : []), ...customColumns.map((c) => `assets.${c.key}`)]}
+                actions={rowActions}
                 filters={[
                     { key: 'status_id', label: 'Status', options: statusOptions },
                     { key: 'category_id', label: 'Category', options: categoryOptions },
@@ -146,24 +143,24 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                 ]}
                 enableSelection
                 getRowId={(r) => r.id}
-                renderBulkActions={(rows, clear) => (
+                renderBulkActions={(ids, clear) => (
                     <>
                         {can('assets.checkout') && (
-                            <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-checkout', { ids: rows.map((r) => r.id).join(',') })}>
-                                <LogOut className="h-4 w-4" /> Check out ({rows.length})
+                            <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-checkout', { ids: ids.join(',') })}>
+                                <LogOut className="h-4 w-4" /> Check out ({ids.length})
                             </Button>
                         )}
                         {can('assets.checkin') && (
-                            <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-checkin', { ids: rows.map((r) => r.id).join(',') })}>
-                                <LogIn className="h-4 w-4" /> Check in ({rows.length})
+                            <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-checkin', { ids: ids.join(',') })}>
+                                <LogIn className="h-4 w-4" /> Check in ({ids.length})
                             </Button>
                         )}
                         {can('assets.edit') && (
-                            <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-edit', { ids: rows.map((r) => r.id).join(',') })}>
-                                <PencilLine className="h-4 w-4" /> Edit ({rows.length})
+                            <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-edit', { ids: ids.join(',') })}>
+                                <PencilLine className="h-4 w-4" /> Edit ({ids.length})
                             </Button>
                         )}
-                        <Button size="sm" onClick={() => { setPrintItems(rows.map(itemFor)); clear(); }}>QR drucken ({rows.length})</Button>
+                        <Button size="sm" onClick={() => { setPrintItems(assets.data.filter((r) => ids.includes(r.id)).map(itemFor)); clear(); }}>QR drucken ({ids.length})</Button>
                     </>
                 )}
             />

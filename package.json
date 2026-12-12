@@ -37,7 +37,6 @@
     "@noix-dev/brix-core": "1.2.0",
     "@noix-dev/brix-react": "1.2.0",
     "@noix-dev/brix-tokens": "1.2.0",
-    "@tanstack/react-table": "^8.21.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.61.0",

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { type ColumnDef } from '@tanstack/react-table';
 import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Can } from '@/components/can';
 import { DataTable } from '@/components/data-table/data-table';
 import { visitTable } from '@/components/data-table/use-table-query';
-import type { PaginationMeta } from '@/components/data-table/types';
+import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import { MaintenanceDialog } from '@/components/maintenances/maintenance-dialog';
 import { MaintenanceRowActions } from '@/components/maintenances/maintenance-row-actions';
 import { formatMoney } from '@/components/maintenances/format-money';
@@ -28,7 +27,6 @@ interface Props {
 }
 
 const dash = <span className="text-muted-foreground">—</span>;
-const SORTABLE = ['title', 'type', 'start_date', 'completion_date', 'cost', 'asset_name', 'supplier_name'];
 
 const STATUS_OPTIONS: Option[] = [{ value: 'open', label: 'Open' }, { value: 'completed', label: 'Completed' }];
 
@@ -44,36 +42,33 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
     };
     const openEdit = (m: MaintenanceRow) => { setEditing(m); setDialogOpen(true); };
 
-    const columns: ColumnDef<MaintenanceRow>[] = [
+    const columns: TableColumn<MaintenanceRow>[] = [
         {
-            id: 'asset_name', header: 'Asset',
-            cell: ({ row: { original: m } }) => {
+            key: 'asset_name', label: 'Asset', sortable: true,
+            cell: (m) => {
                 const label = <>{m.asset_name ?? '—'}{m.asset_tag && <span className="text-muted-foreground"> ({m.asset_tag})</span>}</>;
                 return m.asset_url ? <Link href={m.asset_url} className="hover:underline">{label}</Link> : <span>{label}</span>;
             },
         },
         {
-            id: 'title', header: 'Title',
-            cell: ({ row: { original: m } }) => (
+            key: 'title', label: 'Title', sortable: true,
+            cell: (m) => (
                 <span className="flex items-center gap-2">{m.title}{m.is_warranty && <Badge variant="secondary">Warranty</Badge>}</span>
             ),
         },
-        { id: 'type', header: 'Type', cell: ({ row }) => row.original.type_label },
-        { id: 'supplier_name', header: 'Supplier', cell: ({ row }) => row.original.supplier_name ?? dash },
-        { id: 'start_date', header: 'Start', cell: ({ row }) => row.original.start_date },
-        { id: 'completion_date', header: 'Completion', cell: ({ row }) => row.original.completion_date ?? dash },
-        { id: 'days', header: 'Days', cell: ({ row }) => row.original.days },
-        { id: 'warranty', header: 'Warranty', cell: ({ row }) => row.original.is_warranty ? 'Yes' : 'No' },
-        { id: 'cost', header: 'Cost', cell: ({ row }) => row.original.cost === null ? dash : formatMoney(row.original.cost) },
+        { key: 'type', label: 'Type', sortable: true, cell: (row) => row.type_label },
+        { key: 'supplier_name', label: 'Supplier', sortable: true, cell: (row) => row.supplier_name ?? dash },
+        { key: 'start_date', label: 'Start', sortable: true, cell: (row) => row.start_date },
+        { key: 'completion_date', label: 'Completion', sortable: true, cell: (row) => row.completion_date ?? dash },
+        { key: 'days', label: 'Days', cell: (row) => row.days },
+        { key: 'warranty', label: 'Warranty', cell: (row) => row.is_warranty ? 'Yes' : 'No' },
+        { key: 'cost', label: 'Cost', sortable: true, cell: (row) => row.cost === null ? dash : formatMoney(row.cost) },
         {
-            id: 'status', header: 'Status',
-            cell: ({ row }) => <Badge variant={row.original.status === 'open' ? 'default' : 'outline'}>{row.original.status === 'open' ? 'Open' : 'Completed'}</Badge>,
-        },
-        {
-            id: 'actions', header: '', size: 130,
-            cell: ({ row }) => <div className="flex justify-end"><MaintenanceRowActions row={row.original} onEdit={openEdit} /></div>,
+            key: 'status', label: 'Status',
+            cell: (row) => <Badge variant={row.status === 'open' ? 'default' : 'outline'}>{row.status === 'open' ? 'Open' : 'Completed'}</Badge>,
         },
     ];
+    const rowActions = (row: MaintenanceRow) => <div className="flex justify-end"><MaintenanceRowActions row={row} onEdit={openEdit} /></div>;
 
     const filters = [
         { key: 'type', label: 'Type', options: filterOptions.types },
@@ -99,8 +94,7 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
                 </div>
                 <div className="text-sm font-medium">Total cost: {formatMoney(totalCost)}</div>
             </div>
-            <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances"
-                sortable={SORTABLE} filters={filters} getRowId={(r) => r.id} />
+            <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances" filters={filters} getRowId={(r) => r.id} actions={rowActions} />
             <MaintenanceDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} assetOptions={assetOptions}
                 typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
         </AppLayout>

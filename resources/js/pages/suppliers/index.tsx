@@ -1,12 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import { type ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
-import type { PaginationMeta } from '@/components/data-table/types';
+import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { Option } from './supplier-form';
 
 interface Row {
@@ -17,44 +16,42 @@ interface Row {
 
 const dash = <span className="text-muted-foreground">—</span>;
 
-const columns: ColumnDef<Row>[] = [
+const columns: TableColumn<Row>[] = [
     {
-        accessorKey: 'name',
-        header: 'Name',
-        cell: ({ row }) => (
+        key: 'name',
+        label: 'Name', sortable: true,
+        cell: (row) => (
             <div className="flex items-center gap-2">
-                {row.original.image_url
-                    ? <img src={row.original.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
+                {row.image_url
+                    ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
-                <span>{row.original.name}</span>
+                <span>{row.name}</span>
             </div>
         ),
     },
-    { accessorKey: 'city', header: 'City', cell: ({ row }) => row.original.city ?? dash },
-    { accessorKey: 'country', header: 'Country', cell: ({ row }) => row.original.country_name ?? dash },
-    { accessorKey: 'contact', header: 'Contact', cell: ({ row }) => row.original.contact ?? dash },
+    { key: 'city', label: 'City', sortable: true, cell: (row) => row.city ?? dash },
+    { key: 'country', label: 'Country', sortable: true, cell: (row) => row.country_name ?? dash },
+    { key: 'contact', label: 'Contact', sortable: true, cell: (row) => row.contact ?? dash },
     {
-        accessorKey: 'email', header: 'Email',
-        cell: ({ row }) => row.original.email
-            ? <a href={`mailto:${row.original.email}`} className="underline-offset-4 hover:underline">{row.original.email}</a>
+        key: 'email', label: 'Email',
+        cell: (row) => row.email
+            ? <a href={`mailto:${row.email}`} className="underline-offset-4 hover:underline">{row.email}</a>
             : dash,
     },
     {
-        accessorKey: 'phone', header: 'Phone',
-        cell: ({ row }) => row.original.phone
-            ? <a href={`tel:${row.original.phone}`} className="underline-offset-4 hover:underline">{row.original.phone}</a>
+        key: 'phone', label: 'Phone',
+        cell: (row) => row.phone
+            ? <a href={`tel:${row.phone}`} className="underline-offset-4 hover:underline">{row.phone}</a>
             : dash,
-    },
-    {
-        id: 'actions', header: '', size: 96,
-        cell: ({ row }) => (
-            <div className="flex justify-end gap-1">
-                <Can permission="suppliers.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/suppliers/${row.original.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="suppliers.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.original.name}?`)) router.delete(`/app/suppliers/${row.original.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        ),
     },
 ];
+
+const rowActions = (row: Row) => (
+    <div className="flex justify-end gap-1">
+        <Can permission="suppliers.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/suppliers/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+        <Can permission="suppliers.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name}?`)) router.delete(`/app/suppliers/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
+    </div>
+);
 
 export default function SuppliersIndex({ suppliers, countryOptions }: { suppliers: { data: Row[]; meta: PaginationMeta }; countryOptions: Option[] }) {
     const can = useCan();
@@ -65,9 +62,8 @@ export default function SuppliersIndex({ suppliers, countryOptions }: { supplier
                 <Can permission="suppliers.create"><Button asChild><Link href="/app/suppliers/create">New supplier</Link></Button></Can>
             </div>
             <DataTable columns={columns} rows={suppliers.data} pagination={suppliers.meta} baseUrl="/app/suppliers"
-                sortable={['name', 'city', 'country', 'contact']}
                 filters={countryOptions.length > 0 ? [{ key: 'country', label: 'Countries', options: countryOptions }] : []}
-                rowHref={can('suppliers.edit') ? (r) => `/app/suppliers/${r.id}/edit` : undefined} />
+                rowHref={can('suppliers.edit') ? (r) => `/app/suppliers/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>
     );
 }

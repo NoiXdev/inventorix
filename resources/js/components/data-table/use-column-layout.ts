@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react';
-import type { ColumnOrderState, ColumnSizingState, VisibilityState } from '@tanstack/react-table';
 
+/**
+ * The stored shape is the one the TanStack table wrote, kept so saved layouts still load:
+ * `order` lists column keys (unknown ones are ignored), `visibility` maps a key to whether it
+ * is shown (absent means the column's default), `sizing` holds widths from the old resizable
+ * columns and is carried along untouched.
+ */
 export interface ColumnLayout {
-    order: ColumnOrderState;
-    sizing: ColumnSizingState;
-    visibility: VisibilityState;
+    order: string[];
+    sizing: Record<string, number>;
+    visibility: Record<string, boolean>;
+}
+
+interface LayoutColumn {
+    key: string;
+    defaultVisible?: boolean;
+    hideable?: boolean;
 }
 
 const EMPTY: ColumnLayout = { order: [], sizing: {}, visibility: {} };
@@ -21,9 +32,9 @@ function load(key: string): ColumnLayout {
 }
 
 /**
- * Per-table column order / sizing / visibility, persisted in localStorage so
- * a user's layout survives Inertia visits and reloads. Storage failures
- * (private mode, quota) silently fall back to the default layout.
+ * Per-table column order and visibility, persisted in localStorage so a user's layout
+ * survives Inertia visits and reloads. Storage failures (private mode, quota) silently fall
+ * back to the default layout.
  */
 export function useColumnLayout(key: string) {
     const [layout, setLayout] = useState<ColumnLayout>(() => load(key));
@@ -39,12 +50,28 @@ export function useColumnLayout(key: string) {
     return [layout, setLayout, () => setLayout(EMPTY)] as const;
 }
 
-/** Moves `from` to the position of `to` within `order`. */
-export function moveColumn(order: string[], from: string, to: string): string[] {
-    const next = order.filter((id) => id !== from);
-    const index = next.indexOf(to);
-    if (index === -1) return order;
-    // Dropping onto a column further right places the dragged one after it.
-    next.splice(order.indexOf(from) < order.indexOf(to) ? index + 1 : index, 0, from);
-    return next;
+/** Every column key in the stored order; stale keys dropped, columns added since appended. */
+function orderedKeys(layout: ColumnLayout, columns: LayoutColumn[]): string[] {
+    const keys = columns.map((c) => c.key);
+    return [...layout.order.filter((k) => keys.includes(k)), ...keys.filter((k) => !layout.order.includes(k))];
+}
+
+/** The keys to show, in display order. */
+export function visibleKeysOf(layout: ColumnLayout, columns: LayoutColumn[]): string[] {
+    const byKey = new Map(columns.map((c) => [c.key, c]));
+    return orderedKeys(layout, columns).filter((k) => {
+        const column = byKey.get(k)!;
+        return column.hideable === false || (layout.visibility[k] ?? column.defaultVisible !== false);
+    });
+}
+
+/** The layout after the column menu asked for `keys` (shown columns, in display order). */
+export function withVisibleKeys(layout: ColumnLayout, columns: LayoutColumn[], keys: string[]): ColumnLayout {
+    const shown = new Set(keys);
+    const hidden = orderedKeys(layout, columns).filter((k) => !shown.has(k));
+    return {
+        ...layout,
+        order: [...keys, ...hidden],
+        visibility: Object.fromEntries(columns.filter((c) => c.hideable !== false).map((c) => [c.key, shown.has(c.key)])),
+    };
 }
