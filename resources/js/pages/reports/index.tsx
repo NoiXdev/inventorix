@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Banknote, ClipboardCheck, Clock, MapPin, PieChart, ShieldCheck, Users, Wrench, type LucideIcon } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@noix-dev/brix-react';
 
 const ICONS: Record<string, LucideIcon> = {
     Users, ShieldCheck, MapPin, Banknote, PieChart, Wrench, Clock, ClipboardCheck,
@@ -12,7 +12,6 @@ interface Report { key: string; label: string; description: string; icon: string
 export default function ReportsIndex({ reports }: { reports: Report[] }) {
     return (
         <AppLayout title="Reports" breadcrumbs={[{ label: 'Reports' }]}>
-            <h1 className="mb-6 text-2xl font-semibold">Reports</h1>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {reports.map((r) => {
                     const Icon = ICONS[r.icon] ?? PieChart;

@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 const get = vi.fn();
 vi.mock('@inertiajs/react', () => ({ router: { get: (...a: unknown[]) => get(...a) } }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, description, actions, children }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) => (
+        <div><h1>{title}</h1><p>{description}</p>{actions}{children}</div>
+    ),
+}));
 
 import ReportShow from '../show';
 
@@ -22,9 +26,18 @@ const base = {
 };
 
 describe('ReportShow', () => {
+    it('puts the title and the exports in the page header, once', () => {
+        render(<ReportShow {...base} />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('link', { name: 'PDF' })).toHaveAttribute('href', expect.stringMatching(/^\/app\/reports\/guarantee_status\/pdf\?/));
+        expect(screen.getByRole('link', { name: 'Excel' })).toHaveAttribute('href', expect.stringContaining('format=xlsx'));
+        expect(screen.getByRole('link', { name: 'CSV' })).toHaveAttribute('href', expect.stringContaining('format=csv'));
+    });
+
     it('renders columns and a data row', () => {
         render(<ReportShow {...base} />);
-        expect(screen.getByText('Owner')).toBeInTheDocument();
+        expect(screen.getByRole('columnheader', { name: 'Owner' })).toBeInTheDocument();
+        expect(screen.getByRole('cell', { name: 'Alice' })).toBeInTheDocument();
         expect(screen.getByText('Alice')).toBeInTheDocument();
     });
 
@@ -39,6 +52,14 @@ describe('ReportShow', () => {
             expect.objectContaining({ preserveScroll: true }));
     });
 
+    it('pages through the results', () => {
+        get.mockClear();
+        render(<ReportShow {...base} pagination={{ current_page: 1, last_page: 3, per_page: 25, total: 60 }} />);
+        expect(screen.getByRole('button', { name: /per page/i })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+        expect(get).toHaveBeenCalledWith('/app/reports/guarantee_status', expect.objectContaining({ page: 2, per_page: 25 }), expect.anything());
+    });
+
     it('renders a totals row when totals present', () => {
         render(<ReportShow {...base} totals={{ buy_price: 100 }} />);
         expect(screen.getByText('Σ')).toBeInTheDocument();
@@ -46,6 +67,6 @@ describe('ReportShow', () => {
 
     it('shows an empty state with no rows', () => {
         render(<ReportShow {...base} rows={[]} />);
-        expect(screen.getByText(/Keine Daten/)).toBeInTheDocument();
+        expect(screen.getByText('No data for the selected filters.')).toBeInTheDocument();
     });
 });

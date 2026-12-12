@@ -1,10 +1,10 @@
 import { Link, router } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
+import { Badge, Button } from '@noix-dev/brix-react';
+import { useConfirm } from '@/hooks/use-confirm';
 import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
-import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
@@ -33,26 +33,30 @@ const columns: TableColumn<Row>[] = [
     { key: 'category_name', label: 'Category', sortable: true,
       cell: (row) => row.category_name ?? '—' },
     { key: 'assets_count', label: 'Assets', sortable: true,
-      cell: (row) => <Badge variant="secondary">{row.assets_count}</Badge> },
+      cell: (row) => <Badge>{row.assets_count}</Badge> },
 ];
-
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Can permission="models.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/asset-models/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-        <Can permission="models.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name}?`)) router.delete(`/app/asset-models/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-    </div>
-);
 
 interface Props { assetModels: { data: Row[]; meta: PaginationMeta }; manufacturerOptions: Option[]; categoryOptions: Option[]; }
 
 export default function AssetModelsIndex({ assetModels, manufacturerOptions, categoryOptions }: Props) {
+    const ask = useConfirm();
+    const remove = async (row: Row) => {
+        if (await ask({ title: `Delete ${row.name}?`, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/asset-models/${row.id}`);
+    };
+
+    const rowActions = (row: Row) => {
+        const name = row.name;
+        return (
+            <div className="flex justify-end gap-1">
+                <Can permission="models.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/asset-models/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="models.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+            </div>
+        );
+    };
     const can = useCan();
     return (
-        <AppLayout title="Asset models" breadcrumbs={[{ label: 'Asset models' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Asset models</h1>
-                <Can permission="models.create"><Button asChild><Link href="/app/asset-models/create">New asset model</Link></Button></Can>
-            </div>
+        <AppLayout title="Asset models" breadcrumbs={[{ label: 'Asset models' }]}
+            actions={<Can permission="models.create"><Button asChild><Link href="/app/asset-models/create">New asset model</Link></Button></Can>}>
             <DataTable
                 columns={columns}
                 rows={assetModels.data}

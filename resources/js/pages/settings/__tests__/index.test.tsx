@@ -17,7 +17,9 @@ vi.mock('@inertiajs/react', () => ({
         };
     },
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => <div><h1>{title}</h1>{actions}{children}</div>,
+}));
 
 import Settings from '../index';
 
@@ -67,6 +69,12 @@ const props = {
 };
 
 describe('Settings', () => {
+    it('has one heading, with the Groups link in the header', () => {
+        render(<Settings {...(props as any)} />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/app/groups');
+    });
+
     it('renders the General tab with the app name', () => {
         render(<Settings {...(props as any)} />);
         expect(screen.getByDisplayValue('Inventorix')).toBeInTheDocument();

@@ -1,7 +1,8 @@
 import { Link, router } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
+import { useConfirm } from '@/hooks/use-confirm';
 import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
@@ -46,21 +47,25 @@ const columns: TableColumn<Row>[] = [
     },
 ];
 
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Can permission="suppliers.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/suppliers/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-        <Can permission="suppliers.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name}?`)) router.delete(`/app/suppliers/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-    </div>
-);
-
 export default function SuppliersIndex({ suppliers, countryOptions }: { suppliers: { data: Row[]; meta: PaginationMeta }; countryOptions: Option[] }) {
+    const ask = useConfirm();
+    const remove = async (row: Row) => {
+        if (await ask({ title: `Delete ${row.name}?`, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/suppliers/${row.id}`);
+    };
+
+    const rowActions = (row: Row) => {
+        const name = row.name;
+        return (
+            <div className="flex justify-end gap-1">
+                <Can permission="suppliers.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/suppliers/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="suppliers.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+            </div>
+        );
+    };
     const can = useCan();
     return (
-        <AppLayout title="Suppliers" breadcrumbs={[{ label: 'Suppliers' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Suppliers</h1>
-                <Can permission="suppliers.create"><Button asChild><Link href="/app/suppliers/create">New supplier</Link></Button></Can>
-            </div>
+        <AppLayout title="Suppliers" breadcrumbs={[{ label: 'Suppliers' }]}
+            actions={<Can permission="suppliers.create"><Button asChild><Link href="/app/suppliers/create">New supplier</Link></Button></Can>}>
             <DataTable columns={columns} rows={suppliers.data} pagination={suppliers.meta} baseUrl="/app/suppliers"
                 filters={countryOptions.length > 0 ? [{ key: 'country', label: 'Countries', options: countryOptions }] : []}
                 rowHref={can('suppliers.edit') ? (r) => `/app/suppliers/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions} />

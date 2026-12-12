@@ -2,9 +2,10 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Button, Card, CardContent, EmptyState, Pagination,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@noix-dev/brix-react';
 import { SelectField } from '@/components/form/select-field';
 import { DateField } from '@/components/form/date-field';
 import { NumberField } from '@/components/form/number-field';
@@ -81,26 +82,22 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
     const reset = () => router.get(base, {}, { preserveScroll: true });
     const goPage = (page: number) =>
         router.get(base, { ...toParams(values), per_page: pagination?.per_page, page }, { preserveScroll: true, preserveState: true });
-    const setPerPage = (per: string) =>
+    const setPerPage = (per: number) =>
         router.get(base, { ...toParams(values), per_page: per }, { preserveScroll: true, preserveState: true });
 
     return (
-        <AppLayout title={meta.label} breadcrumbs={[{ label: 'Reports', href: '/app/reports' }, { label: meta.label }]}>
-            <div className="mb-4 flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-semibold">{meta.label}</h1>
-                    <p className="text-sm text-muted-foreground">{meta.description}</p>
-                </div>
-                <div className="flex gap-2">
+        <AppLayout title={meta.label} description={meta.description}
+            breadcrumbs={[{ label: 'Reports', href: '/app/reports' }, { label: meta.label }]}
+            actions={(
+                <>
                     <Button asChild variant="outline"><a href={`${base}/pdf${toQuery(values)}`}>PDF</a></Button>
                     <Button asChild variant="outline"><a href={`${base}/export${toQuery(values, { format: 'xlsx' })}`}>Excel</a></Button>
                     <Button asChild variant="outline"><a href={`${base}/export${toQuery(values, { format: 'csv' })}`}>CSV</a></Button>
-                </div>
-            </div>
-
+                </>
+            )}>
             {filterConfig.length > 0 && (
                 <Card className="mb-4">
-                    <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {filterConfig.map((c) => {
                             const v = values[c.key];
                             if (c.type === 'multiselect') return <MultiSelectField key={c.key} id={c.key} label={c.label} options={c.options ?? []} value={v as string[]} onChange={(nv) => set(c.key, nv)} />;
@@ -120,9 +117,9 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
             {filterSummary && <p className="mb-2 text-sm text-muted-foreground">{filterSummary}</p>}
 
             <Card>
-                <CardContent className="pt-6">
+                <CardContent>
                     {rows.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Keine Daten für die gewählten Filter.</p>
+                        <EmptyState size="block" variant="no-results" title="No data for the selected filters." />
                     ) : (
                         <Table>
                             <TableHeader>
@@ -146,21 +143,17 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
                     )}
 
                     {pagination && pagination.last_page > 1 && (
-                        <div className="mt-4 flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground">
-                                {pagination.total} · Seite {pagination.current_page}/{pagination.last_page}
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <select
-                                    className="rounded-md border bg-background px-2 py-1"
-                                    value={String(pagination.per_page)}
-                                    onChange={(e) => setPerPage(e.target.value)}
-                                >
-                                    {['25', '50', '100'].map((n) => <option key={n} value={n}>{n}</option>)}
-                                </select>
-                                <Button variant="outline" size="sm" disabled={pagination.current_page <= 1} onClick={() => goPage(pagination.current_page - 1)}>Prev</Button>
-                                <Button variant="outline" size="sm" disabled={pagination.current_page >= pagination.last_page} onClick={() => goPage(pagination.current_page + 1)}>Next</Button>
-                            </div>
+                        <div className="mt-4">
+                            <Pagination
+                                currentPage={pagination.current_page}
+                                lastPage={pagination.last_page}
+                                total={pagination.total}
+                                perPage={pagination.per_page}
+                                pageSizeSwitch
+                                pageSizes={[25, 50, 100]}
+                                onPageChange={goPage}
+                                onPerPageChange={(size) => setPerPage(size === 'all' ? 100 : size)}
+                            />
                         </div>
                     )}
                 </CardContent>

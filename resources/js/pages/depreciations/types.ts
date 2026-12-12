@@ -11,6 +11,6 @@ export interface Depreciation {
 export type Option = { value: string; label: string };
 
 export const MONTH_OPTIONS: Option[] = [
-    'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-    'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
 ].map((label, i) => ({ value: String(i + 1), label }));

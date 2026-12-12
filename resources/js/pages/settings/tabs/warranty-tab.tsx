@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
 import { SwitchField } from '@/components/form/switch-field';
 import { TagsInput } from '@/components/form/tags-input';
 
@@ -20,7 +20,7 @@ export function WarrantyTab({ t, values }: Props) {
             <TagsInput id="recipients" label={t.warranty.field.recipients} value={form.data.recipients} onChange={(v) => form.setData('recipients', v)} error={form.errors.recipients} />
             <TagsInput id="lead_days" label={t.warranty.field.lead_days} value={form.data.lead_days} onChange={(v) => form.setData('lead_days', v)} error={form.errors.lead_days} />
             <div className="flex gap-2">
-                <Button type="submit" disabled={form.processing}>Save</Button>
+                <Button type="submit" loading={form.processing}>Save</Button>
                 <Button type="button" variant="outline" onClick={test}>{t.warranty.test.action}</Button>
             </div>
         </form>

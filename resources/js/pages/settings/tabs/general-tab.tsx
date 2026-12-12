@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 
@@ -17,7 +17,7 @@ export function GeneralTab({ t, values }: Props) {
                     value={form.data.default_eula} onChange={(v) => form.setData('default_eula', v)} error={form.errors.default_eula} />
                 <p className="mt-1 text-xs text-muted-foreground">{t.general.field.default_eula_help}</p>
             </div>
-            <Button type="submit" disabled={form.processing}>Save</Button>
+            <Button type="submit" loading={form.processing}>Save</Button>
         </form>
     );
 }

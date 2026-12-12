@@ -1,7 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Button, Dialog } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { SelectField } from '@/components/form/select-field';
 import { NumberField } from '@/components/form/number-field';
@@ -16,7 +15,7 @@ interface Props {
 }
 
 const KeepHint = ({ show }: { show: boolean }) =>
-    show ? <p className="-mt-2 text-xs text-muted-foreground">Leer lassen, um den gespeicherten Wert zu behalten.</p> : null;
+    show ? <p className="-mt-2 text-xs text-muted-foreground">Leave empty to keep the stored value.</p> : null;
 
 export function MailTab({ t, values, drivers, schemes }: Props) {
     const form = useForm({
@@ -99,14 +98,16 @@ export function MailTab({ t, values, drivers, schemes }: Props) {
             )}
 
             <div className="flex gap-2">
-                <Button type="submit" disabled={form.processing}>Save</Button>
-                <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogTrigger asChild><Button type="button" variant="outline">{t.mail.test.action}</Button></DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader><DialogTitle>{t.mail.test.action}</DialogTitle></DialogHeader>
+                <Button type="submit" loading={form.processing}>Save</Button>
+                <Button type="button" variant="outline" onClick={() => setOpen(true)}>{t.mail.test.action}</Button>
+                <Dialog open={open} onOpenChange={setOpen} title={t.mail.test.action}>
+                    <div className="space-y-4">
                         <TextField id="test_email" label={t.mail.test.recipient} value={testEmail} onChange={setTestEmail} />
-                        <DialogFooter><Button type="button" onClick={sendTest} disabled={form.processing}>{t.mail.test.action}</Button></DialogFooter>
-                    </DialogContent>
+                        <div className="flex justify-end gap-2">
+                            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+                            <Button type="button" onClick={sendTest} loading={form.processing}>{t.mail.test.action}</Button>
+                        </div>
+                    </div>
                 </Dialog>
             </div>
         </form>

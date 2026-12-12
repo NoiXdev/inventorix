@@ -1,8 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
+import { Badge, Button, Switch } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { SelectField } from '@/components/form/select-field';
 import { FormError } from '@/components/form/form-error';
@@ -62,16 +60,16 @@ export function CustomFieldsetForm({ initial, initialFields = [], availableField
                                     <li key={selected.id} className="flex items-center gap-3 px-3 py-2">
                                         <span className="w-6 text-sm text-muted-foreground">{i + 1}.</span>
                                         <span className="min-w-0 flex-1 truncate">{field?.name ?? 'Unknown field'}</span>
-                                        {field?.element_label && <Badge variant="secondary">{field.element_label}</Badge>}
+                                        {field?.element_label && <Badge>{field.element_label}</Badge>}
                                         <label className="flex items-center gap-2 text-sm">
-                                            <Switch checked={selected.required} aria-label={`${field?.name} required`}
-                                                onCheckedChange={(v) => setFields(form.data.fields.map((f, j) => (j === i ? { ...f, required: v } : f)))} />
+                                            <Switch value={selected.required} aria-label={`${field?.name} required`}
+                                                onValueChange={(v) => setFields(form.data.fields.map((f, j) => (j === i ? { ...f, required: v } : f)))} />
                                             Required
                                         </label>
                                         <div className="flex gap-1">
-                                            <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up"><ArrowUp className="h-4 w-4" /></Button>
-                                            <Button type="button" variant="ghost" size="icon" disabled={i === form.data.fields.length - 1} onClick={() => move(i, 1)} aria-label="Move down"><ArrowDown className="h-4 w-4" /></Button>
-                                            <Button type="button" variant="ghost" size="icon" onClick={() => setFields(form.data.fields.filter((_, j) => j !== i))} aria-label={`Remove ${field?.name}`}><X className="h-4 w-4" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up" tooltip><ArrowUp className="h-4 w-4" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" disabled={i === form.data.fields.length - 1} onClick={() => move(i, 1)} aria-label="Move down" tooltip><ArrowDown className="h-4 w-4" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => setFields(form.data.fields.filter((_, j) => j !== i))} aria-label={`Remove ${field?.name}`} tooltip><X className="h-4 w-4" /></Button>
                                         </div>
                                     </li>
                                 );
@@ -91,7 +89,7 @@ export function CustomFieldsetForm({ initial, initialFields = [], availableField
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" disabled={form.processing}>Save</Button>
+                <Button type="submit" loading={form.processing}>Save</Button>
                 <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
             </div>
         </form>

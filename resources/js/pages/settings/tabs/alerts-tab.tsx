@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
 import { SwitchField } from '@/components/form/switch-field';
 import { TagsInput } from '@/components/form/tags-input';
 import { NumberField } from '@/components/form/number-field';
@@ -50,7 +50,7 @@ export function AlertsTab({ t, values }: { t: any; values: AlertValues }) {
                     value={form.data.offboarding_warning_days} onChange={(v) => form.setData('offboarding_warning_days', v)} error={form.errors.offboarding_warning_days} />
             </div>
             <div className="flex gap-2">
-                <Button type="submit" disabled={form.processing}>Save</Button>
+                <Button type="submit" loading={form.processing}>Save</Button>
                 <Button type="button" variant="outline" onClick={test}>{t.alerts.test.action}</Button>
             </div>
         </form>

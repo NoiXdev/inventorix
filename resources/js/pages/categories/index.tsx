@@ -1,10 +1,10 @@
 import { Link, router } from '@inertiajs/react';
 import { Check, Pencil, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
+import { Badge, Button } from '@noix-dev/brix-react';
+import { useConfirm } from '@/hooks/use-confirm';
 import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
-import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { Option } from './category-form';
@@ -30,26 +30,30 @@ const columns: TableColumn<Row>[] = [
             </div>
         ),
     },
-    { key: 'category_type', label: 'Type', sortable: true, cell: (row) => row.category_type_label ? <Badge variant="secondary">{row.category_type_label}</Badge> : '—' },
+    { key: 'category_type', label: 'Type', sortable: true, cell: (row) => row.category_type_label ? <Badge>{row.category_type_label}</Badge> : '—' },
     { key: 'require_acceptance', label: 'Acceptance', cell: (row) => flag(row.require_acceptance) },
     { key: 'checkin_email', label: 'Check-in email', cell: (row) => flag(row.checkin_email) },
 ];
 
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Can permission="categories.edit"><Button asChild variant="ghost" size="icon"><Link href={`/app/categories/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-        <Can permission="categories.delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm(`Delete ${row.name}?`)) router.delete(`/app/categories/${row.id}`); }}><Trash2 className="h-4 w-4" /></Button></Can>
-    </div>
-);
-
 export default function CategoriesIndex({ categories, typeOptions }: { categories: { data: Row[]; meta: PaginationMeta }; typeOptions: Option[] }) {
+    const ask = useConfirm();
+    const remove = async (row: Row) => {
+        if (await ask({ title: `Delete ${row.name}?`, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/categories/${row.id}`);
+    };
+
+    const rowActions = (row: Row) => {
+        const name = row.name;
+        return (
+            <div className="flex justify-end gap-1">
+                <Can permission="categories.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/categories/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="categories.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+            </div>
+        );
+    };
     const can = useCan();
     return (
-        <AppLayout title="Categories" breadcrumbs={[{ label: 'Categories' }]}>
-            <div className="mb-6 flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Categories</h1>
-                <Can permission="categories.create"><Button asChild><Link href="/app/categories/create">New category</Link></Button></Can>
-            </div>
+        <AppLayout title="Categories" breadcrumbs={[{ label: 'Categories' }]}
+            actions={<Can permission="categories.create"><Button asChild><Link href="/app/categories/create">New category</Link></Button></Can>}>
             <DataTable columns={columns} rows={categories.data} pagination={categories.meta} baseUrl="/app/categories" filters={[{ key: 'category_type', label: 'Types', options: typeOptions }]}
                 rowHref={can('categories.edit') ? (r) => `/app/categories/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

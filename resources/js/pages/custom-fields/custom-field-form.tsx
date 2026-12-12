@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { SelectField } from '@/components/form/select-field';
@@ -135,7 +135,7 @@ export function CustomFieldForm({ initial, elementOptions, formatOptions, textOn
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" disabled={form.processing}>Save</Button>
+                <Button type="submit" loading={form.processing}>Save</Button>
                 <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
             </div>
         </form>
