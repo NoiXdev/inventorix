@@ -98,4 +98,17 @@ describe('Maintenances overview', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(document.getElementById('asset_id')).toBeNull();
     });
+
+    it('clears the start date filters with Reset filters and shows them as pills', () => {
+        window.history.replaceState({}, '', '/app/maintenances?filter[start_from]=2025-01-01&filter[start_to]=2025-02-01');
+        renderIt();
+        expect(screen.getByLabelText('Start from')).toHaveValue('2025-01-01');
+        expect(screen.getByRole('button', { name: 'Remove filter Start from: 2025-01-01' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove filter Start to: 2025-02-01' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+        const url = decodeURIComponent(router.get.mock.calls.at(-1)![0] as string);
+        expect(url).not.toContain('filter[start_from]');
+        expect(url).not.toContain('filter[start_to]');
+        window.history.replaceState({}, '', '/app/maintenances');
+    });
 });

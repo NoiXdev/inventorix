@@ -15,17 +15,28 @@ export function buildTableUrl(
     return `${baseUrl}?${search.toString()}`;
 }
 
-export function visitTable(baseUrl: string, params: Record<string, string>): void {
-    router.get(buildTableUrl(baseUrl, params), {}, { preserveState: true, preserveScroll: true, replace: true });
+/**
+ * The query of the last visit that has not landed yet, and the address it was sent from. A
+ * second change made before Inertia replaced the URL (a filter picked right after typing)
+ * builds on it instead of on the stale address, so the first change is not lost.
+ */
+let pending: { from: string; query: string } | null = null;
+
+/** Forgets an in-flight query; a table calls it when it mounts on a freshly loaded page. */
+export function forgetPendingQuery(): void {
+    pending = null;
 }
 
-/**
- * Given the current `sort` query value and the column being clicked, returns
- * the next sort value to apply: asc -> desc -> asc, starting from asc when
- * the column isn't already the active sort.
- */
-export function nextSort(current: string | null, column: string): string {
-    if (current === column) return `-${column}`;
-    if (current === `-${column}`) return column;
-    return column;
+export function visitTable(baseUrl: string, params: Record<string, string>): void {
+    const from = window.location.href;
+    const current = pending?.from === from ? pending.query : window.location.search;
+    const url = buildTableUrl(baseUrl, params, current);
+    const query = url.slice(url.indexOf('?'));
+    pending = { from, query };
+    router.get(url, {}, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        onFinish: () => { if (pending?.query === query) pending = null; },
+    });
 }

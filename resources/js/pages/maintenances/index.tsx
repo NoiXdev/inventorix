@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
@@ -28,12 +28,20 @@ interface Props {
 
 const dash = <span className="text-muted-foreground">—</span>;
 
+const DATE_FILTERS = [{ key: 'start_from', label: 'Start from' }, { key: 'start_to', label: 'Start to' }];
+
 const STATUS_OPTIONS: Option[] = [{ value: 'open', label: 'Open' }, { value: 'completed', label: 'Completed' }];
 
 export default function MaintenancesIndex({ maintenances, totalCost, filterOptions, maintenanceTypeOptions = [], supplierOptions = [], assetOptions }: Props) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editing, setEditing] = useState<MaintenanceRow | null>(null);
-    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+    const readDates = () => {
+        const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+        return Object.fromEntries(DATE_FILTERS.map(({ key }) => [key, params.get(`filter[${key}]`) ?? '']));
+    };
+    const [dates, setDates] = useState(readDates);
+    // Follow the URL after each visit, so "Reset filters" or a removed pill empties the fields.
+    useEffect(() => setDates(readDates()), [maintenances]);
 
     const openCreate = () => {
         setEditing(null);
@@ -82,19 +90,18 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
                 <h1 className="text-2xl font-semibold">Maintenances</h1>
                 <Can permission="maintenances.create"><Button onClick={openCreate}>New maintenance</Button></Can>
             </div>
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-                <div className="flex flex-wrap items-end gap-3">
-                    {([['start_from', 'Start from'], ['start_to', 'Start to']] as const).map(([key, label]) => (
-                        <div key={key} className="space-y-1">
-                            <Label htmlFor={key} className="text-xs text-muted-foreground">{label}</Label>
-                            <Input id={key} type="date" className="w-44" defaultValue={params.get(`filter[${key}]`) ?? ''}
-                                onChange={(e) => visitTable('/app/maintenances', { [`filter[${key}]`]: e.target.value })} />
-                        </div>
-                    ))}
-                </div>
+            <div className="mb-4 flex justify-end">
                 <div className="text-sm font-medium">Total cost: {formatMoney(totalCost)}</div>
             </div>
-            <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances" filters={filters} getRowId={(r) => r.id} actions={rowActions} />
+            <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances" filters={filters} getRowId={(r) => r.id} actions={rowActions}
+                toolbarFilters={DATE_FILTERS}
+                toolbar={DATE_FILTERS.map(({ key, label }) => (
+                    <div key={key} className="flex items-center gap-2">
+                        <Label htmlFor={key} className="text-xs text-muted-foreground">{label}</Label>
+                        <Input id={key} type="date" className="w-40" value={dates[key]}
+                            onChange={(e) => { setDates({ ...dates, [key]: e.target.value }); visitTable('/app/maintenances', { [`filter[${key}]`]: e.target.value }); }} />
+                    </div>
+                ))} />
             <MaintenanceDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} assetOptions={assetOptions}
                 typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
         </AppLayout>

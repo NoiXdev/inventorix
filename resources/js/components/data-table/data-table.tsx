@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import {
     ActiveFilters, DataTable as BrixDataTable, FilterBar, Pagination, SearchField,
@@ -6,7 +6,7 @@ import {
     UiLabelsProvider, isRowActivationTarget, useUiLabels,
     type ActiveFilter, type DataTableColumn, type TableSort,
 } from '@noix-dev/brix-react';
-import { visitTable } from './use-table-query';
+import { forgetPendingQuery, visitTable } from './use-table-query';
 import { useColumnLayout, visibleKeysOf, withVisibleKeys } from './use-column-layout';
 import { BulkActionBar } from './bulk-action-bar';
 import type { FilterConfig, PaginationMeta, TableColumn } from './types';
@@ -29,6 +29,8 @@ interface Props<T> {
     layoutKey?: string;
     /** Extra controls at the end of the filter bar. */
     toolbar?: ReactNode;
+    /** `filter[key]` params set by controls in `toolbar`: shown as pills and cleared by "Reset filters". */
+    toolbarFilters?: { key: string; label: string }[];
 }
 
 const ALL = '__all__';
@@ -43,7 +45,7 @@ const fromSort = (sort: TableSort): string => (sort ? `${sort.direction === 'des
 
 export function DataTable<T>({
     columns, rows, pagination, baseUrl, searchable = true, filters = [], enableSelection = false,
-    getRowId, renderBulkActions, rowHref, actions, layoutKey, toolbar,
+    getRowId, renderBulkActions, rowHref, actions, layoutKey, toolbar, toolbarFilters = [],
 }: Props<T>) {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
     const [search, setSearch] = useState(params.get('search') ?? '');
@@ -51,6 +53,9 @@ export function DataTable<T>({
     const [layout, setLayout] = useColumnLayout(layoutKey ?? baseUrl);
     const [selected, setSelected] = useState<string[]>([]);
     const labels = useUiLabels();
+
+    // A table that mounts sits on a page that has loaded; nothing of an earlier page is in flight.
+    useEffect(() => forgetPendingQuery(), []);
 
     const brixColumns: DataTableColumn[] = columns.map((c) => ({
         key: c.key,
@@ -81,6 +86,10 @@ export function DataTable<T>({
             const option = f.options.find((o) => o.value === value);
             return [{ id: `filter[${f.key}]`, label: `${f.label}: ${option?.label ?? value}` }];
         }),
+        ...toolbarFilters.flatMap((f) => {
+            const value = params.get(`filter[${f.key}]`);
+            return value ? [{ id: `filter[${f.key}]`, label: `${f.label}: ${value}` }] : [];
+        }),
     ];
     const removeFilter = (id: string) => {
         if (id === 'search') { setSearch(''); lastSearch.current = ''; }
@@ -89,7 +98,7 @@ export function DataTable<T>({
     const resetFilters = () => {
         setSearch('');
         lastSearch.current = '';
-        visitTable(baseUrl, { search: '', ...Object.fromEntries(filters.map((f) => [`filter[${f.key}]`, ''])) });
+        visitTable(baseUrl, { search: '', ...Object.fromEntries([...filters, ...toolbarFilters].map((f) => [`filter[${f.key}]`, ''])) });
     };
 
     // Brix activates a row on a plain click only; ctrl/cmd and middle clicks open a new tab, as before.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTableUrl, nextSort } from '../use-table-query';
+import { buildTableUrl } from '../use-table-query';
 
 describe('buildTableUrl', () => {
     it('sets a param and resets page to 1 when sort changes', () => {
@@ -31,20 +31,5 @@ describe('buildTableUrl', () => {
     it('clears a filter param when value is empty', () => {
         const url = buildTableUrl('/app/asset-models', { 'filter[manufacturer_id]': '' }, '?filter%5Bmanufacturer_id%5D=abc&page=2');
         expect(url).not.toContain('abc');
-    });
-});
-
-describe('nextSort', () => {
-    it('sorts ascending when the column is not currently active', () => {
-        expect(nextSort(null, 'name')).toBe('name');
-        expect(nextSort('other', 'name')).toBe('name');
-    });
-
-    it('sorts descending when the column is currently ascending', () => {
-        expect(nextSort('name', 'name')).toBe('-name');
-    });
-
-    it('sorts ascending when the column is currently descending', () => {
-        expect(nextSort('-name', 'name')).toBe('name');
     });
 });

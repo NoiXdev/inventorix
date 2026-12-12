@@ -47,7 +47,7 @@ export function useColumnLayout(key: string) {
         }
     }, [key, layout]);
 
-    return [layout, setLayout, () => setLayout(EMPTY)] as const;
+    return [layout, setLayout] as const;
 }
 
 /** Every column key in the stored order; stale keys dropped, columns added since appended. */
@@ -65,13 +65,24 @@ export function visibleKeysOf(layout: ColumnLayout, columns: LayoutColumn[]): st
     });
 }
 
-/** The layout after the column menu asked for `keys` (shown columns, in display order). */
+/**
+ * The layout after the column menu asked for `keys` (shown columns, in display order). Merged
+ * into the stored maps, so a column not rendered right now (a permission-gated or custom
+ * column) keeps its saved place and visibility.
+ */
 export function withVisibleKeys(layout: ColumnLayout, columns: LayoutColumn[], keys: string[]): ColumnLayout {
+    const rendered = new Set(columns.map((c) => c.key));
     const shown = new Set(keys);
-    const hidden = orderedKeys(layout, columns).filter((k) => !shown.has(k));
+    const next = [...keys, ...orderedKeys(layout, columns).filter((k) => !shown.has(k))];
+    const stored = [...new Set([...layout.order, ...columns.map((c) => c.key)])];
+    // Rendered columns take the slots rendered columns held; the others stay where they were.
+    let i = 0;
     return {
         ...layout,
-        order: [...keys, ...hidden],
-        visibility: Object.fromEntries(columns.filter((c) => c.hideable !== false).map((c) => [c.key, shown.has(c.key)])),
+        order: stored.map((k) => (rendered.has(k) ? next[i++] : k)),
+        visibility: {
+            ...layout.visibility,
+            ...Object.fromEntries(columns.filter((c) => c.hideable !== false).map((c) => [c.key, shown.has(c.key)])),
+        },
     };
 }

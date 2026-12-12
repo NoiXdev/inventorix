@@ -77,6 +77,29 @@ describe('DataTable query parameters', () => {
         expect(visited()).toContain('page=1');
     });
 
+    it('builds a quick second change on the first one still in flight', async () => {
+        renderTable({ filters });
+        const box = screen.getByRole('searchbox');
+        fireEvent.change(box, { target: { value: 'lap' } });
+        fireEvent.keyDown(box, { key: 'Enter' });
+        // The URL has not caught up with the search visit yet.
+        fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Status' }), { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        await settle();
+        fireEvent.click(screen.getByRole('option', { name: 'Ready' }));
+        await settle();
+        expect(visited()).toContain('search=lap');
+        expect(visited()).toContain('filter[status_id]=s1');
+    });
+
+    it('shows filters kept in the toolbar as pills and resets them', () => {
+        at('?filter[start_from]=2025-01-01&filter[status_id]=s1');
+        renderTable({ filters, toolbarFilters: [{ key: 'start_from', label: 'Start from' }] });
+        expect(screen.getByRole('button', { name: 'Remove filter Start from: 2025-01-01' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+        expect(visited()).not.toContain('filter[start_from]');
+        expect(visited()).not.toContain('filter[status_id]');
+    });
+
     it('shows an active filter as a removable pill', () => {
         at('?filter[status_id]=s1');
         renderTable({ filters });
@@ -120,6 +143,18 @@ describe('DataTable column layout', () => {
         localStorage.setItem('data-table:/x', JSON.stringify({ order: ['__select__', 'email', 'name', 'actions'], sizing: { name: 120 }, visibility: {} }));
         renderTable();
         expect(headers()).toEqual(['Email', 'Name']);
+    });
+
+    it('keeps the saved state of a column that is not rendered right now', async () => {
+        localStorage.setItem('data-table:/x', JSON.stringify({ order: ['gated', 'email', 'name'], sizing: {}, visibility: { gated: false } }));
+        renderTable();
+        fireEvent.click(screen.getByRole('button', { name: /Columns/ }));
+        await settle();
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Email' }));
+        await settle();
+        const saved = JSON.parse(localStorage.getItem('data-table:/x')!);
+        expect(saved.visibility).toMatchObject({ gated: false, email: false });
+        expect(saved.order).toEqual(['gated', 'name', 'email']);
     });
 
     it('stores the layout under layoutKey when given', async () => {
