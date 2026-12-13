@@ -56,4 +56,26 @@ final class RelatedRecords
 
         return $text;
     }
+
+    /** A whole number of $min..$max (inclusive); empty is null. */
+    public static function integer(mixed $value, string $label, int $min, int $max): ?int
+    {
+        $number = ValueParser::integer($value);
+        if ($number !== null && ($number < $min || $number > $max)) {
+            throw new RowImportException("{$label} must be between {$min} and {$max}.");
+        }
+
+        return $number;
+    }
+
+    /** A cost with two places, 0 or more and within the column; empty is null. */
+    public static function cost(mixed $value, string $label = 'purchase_cost'): ?string
+    {
+        $cost = ValueParser::decimal($value);
+        if ($cost !== null && (str_starts_with($cost, '-') || strlen(explode('.', $cost)[0]) > 18)) {
+            throw new RowImportException("{$label} must be between 0 and 999999999999999999.99.");
+        }
+
+        return $cost;
+    }
 }

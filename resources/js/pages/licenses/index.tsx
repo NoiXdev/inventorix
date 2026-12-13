@@ -3,7 +3,9 @@ import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import { Badge, Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
 import { Can } from '@/components/can';
+import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
+import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
@@ -43,9 +45,12 @@ interface Props {
     licenses: { data: Row[]; meta: PaginationMeta };
     categoryOptions: Option[];
     manufacturerOptions: Option[];
+    /** Columns for the import dialog; empty when the user may not import. */
+    importColumns?: ImportColumn[];
 }
 
-export default function LicensesIndex({ licenses, categoryOptions, manufacturerOptions }: Props) {
+export default function LicensesIndex({ licenses, categoryOptions, manufacturerOptions, importColumns = [] }: Props) {
+    const can = useCan();
     const ask = useConfirm();
 
     const remove = async (row: Row) => {
@@ -69,7 +74,12 @@ export default function LicensesIndex({ licenses, categoryOptions, manufacturerO
 
     return (
         <AppLayout title="Licenses" breadcrumbs={[{ label: 'Licenses' }]}
-            actions={<Can permission="licenses.create"><Button asChild><Link href="/app/licenses/create">New license</Link></Button></Can>}>
+            actions={(
+                <>
+                    <ImportDialog area="licenses" label="licenses" columns={importColumns} canImport={can('import') && can('licenses.create')} />
+                    <Can permission="licenses.create"><Button asChild><Link href="/app/licenses/create">New license</Link></Button></Can>
+                </>
+            )}>
             <DataTable columns={columns} rows={licenses.data} pagination={licenses.meta} baseUrl="/app/licenses" filters={filters}
                 rowHref={(r) => `/app/licenses/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

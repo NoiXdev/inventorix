@@ -3,7 +3,9 @@ import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import { Badge, Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
 import { Can } from '@/components/can';
+import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
+import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { ConsumableOptions } from './consumable-form';
@@ -56,7 +58,8 @@ const columns: TableColumn<Row>[] = [
 
 const ARCHIVED_OPTIONS = [{ value: '0', label: 'Active' }, { value: '1', label: 'Archived' }];
 
-export default function ConsumablesIndex({ consumables, ...options }: ConsumableOptions & { consumables: { data: Row[]; meta: PaginationMeta } }) {
+export default function ConsumablesIndex({ consumables, importColumns = [], ...options }: ConsumableOptions & { consumables: { data: Row[]; meta: PaginationMeta }; importColumns?: ImportColumn[] }) {
+    const can = useCan();
     const ask = useConfirm();
 
     const remove = async (row: Row) => {
@@ -82,7 +85,12 @@ export default function ConsumablesIndex({ consumables, ...options }: Consumable
 
     return (
         <AppLayout title="Consumables" breadcrumbs={[{ label: 'Consumables' }]}
-            actions={<Can permission="consumables.create"><Button asChild><Link href="/app/consumables/create">New consumable</Link></Button></Can>}>
+            actions={(
+                <>
+                    <ImportDialog area="consumables" label="consumables" columns={importColumns} canImport={can('import') && can('consumables.create')} />
+                    <Can permission="consumables.create"><Button asChild><Link href="/app/consumables/create">New consumable</Link></Button></Can>
+                </>
+            )}>
             <DataTable columns={columns} rows={consumables.data} pagination={consumables.meta} baseUrl="/app/consumables" filters={filters}
                 rowHref={(r) => `/app/consumables/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

@@ -5,6 +5,7 @@ const page = vi.hoisted(() => ({ url: '/app', props: {} as Record<string, unknow
 const router = vi.hoisted(() => ({ reload: vi.fn(), get: vi.fn(), visit: vi.fn(), delete: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({
     usePage: () => page,
+    useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), reset: vi.fn(), processing: false, errors: {} }),
     Link: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router,
 }));

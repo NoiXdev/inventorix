@@ -3,7 +3,9 @@ import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
 import { Can } from '@/components/can';
+import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
+import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { ComponentOptions } from './component-form';
@@ -53,7 +55,8 @@ const columns: TableColumn<Row>[] = [
     },
 ];
 
-export default function ComponentsIndex({ components, ...options }: ComponentOptions & { components: { data: Row[]; meta: PaginationMeta } }) {
+export default function ComponentsIndex({ components, importColumns = [], ...options }: ComponentOptions & { components: { data: Row[]; meta: PaginationMeta }; importColumns?: ImportColumn[] }) {
+    const can = useCan();
     const ask = useConfirm();
 
     const remove = async (row: Row) => {
@@ -78,7 +81,12 @@ export default function ComponentsIndex({ components, ...options }: ComponentOpt
 
     return (
         <AppLayout title="Components" breadcrumbs={[{ label: 'Components' }]}
-            actions={<Can permission="components.create"><Button asChild><Link href="/app/components/create">New component</Link></Button></Can>}>
+            actions={(
+                <>
+                    <ImportDialog area="components" label="components" columns={importColumns} canImport={can('import') && can('components.create')} />
+                    <Can permission="components.create"><Button asChild><Link href="/app/components/create">New component</Link></Button></Can>
+                </>
+            )}>
             <DataTable columns={columns} rows={components.data} pagination={components.meta} baseUrl="/app/components" filters={filters}
                 rowHref={(r) => `/app/components/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

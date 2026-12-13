@@ -13,6 +13,7 @@ use App\Models\Manufacturer;
 use App\Models\Supplier;
 use App\Support\Assets\CheckoutOptions;
 use App\Support\Consumables\ConsumableHistory;
+use App\Support\Import\ImportRegistry;
 use App\Support\Table\TableQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -65,6 +66,7 @@ class ConsumableController extends Controller
                 ],
             ],
             ...$this->relationOptions(),
+            'importColumns' => ImportRegistry::dialogColumns('consumables', $request->user()),
         ]);
     }
 

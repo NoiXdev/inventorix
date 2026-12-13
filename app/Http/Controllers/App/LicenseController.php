@@ -14,6 +14,7 @@ use App\Models\Manufacturer;
 use App\Models\Supplier;
 use App\Services\LicenseService;
 use App\Support\Assets\CheckoutOptions;
+use App\Support\Import\ImportRegistry;
 use App\Support\Licenses\LicenseHistory;
 use App\Support\Table\TableQuery;
 use Illuminate\Http\RedirectResponse;
@@ -62,6 +63,7 @@ class LicenseController extends Controller
             ],
             'categoryOptions' => $this->categoryOptions(),
             'manufacturerOptions' => $this->options(Manufacturer::query()),
+            'importColumns' => ImportRegistry::dialogColumns('licenses', $request->user()),
         ]);
     }
 

@@ -13,6 +13,7 @@ use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
 use App\Support\Components\ComponentHistory;
+use App\Support\Import\ImportRegistry;
 use App\Support\Table\TableQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -63,6 +64,7 @@ class ComponentController extends Controller
                 ],
             ],
             ...$this->relationOptions(),
+            'importColumns' => ImportRegistry::dialogColumns('components', $request->user()),
         ]);
     }
 

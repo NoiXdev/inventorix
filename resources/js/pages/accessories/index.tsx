@@ -3,7 +3,9 @@ import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import { Badge, Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
 import { Can } from '@/components/can';
+import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
+import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { AccessoryOptions } from './accessory-form';
@@ -55,7 +57,8 @@ const columns: TableColumn<Row>[] = [
 
 const ARCHIVED_OPTIONS = [{ value: '0', label: 'Active' }, { value: '1', label: 'Archived' }];
 
-export default function AccessoriesIndex({ accessories, ...options }: AccessoryOptions & { accessories: { data: Row[]; meta: PaginationMeta } }) {
+export default function AccessoriesIndex({ accessories, importColumns = [], ...options }: AccessoryOptions & { accessories: { data: Row[]; meta: PaginationMeta }; importColumns?: ImportColumn[] }) {
+    const can = useCan();
     const ask = useConfirm();
 
     const remove = async (row: Row) => {
@@ -81,7 +84,12 @@ export default function AccessoriesIndex({ accessories, ...options }: AccessoryO
 
     return (
         <AppLayout title="Accessories" breadcrumbs={[{ label: 'Accessories' }]}
-            actions={<Can permission="accessories.create"><Button asChild><Link href="/app/accessories/create">New accessory</Link></Button></Can>}>
+            actions={(
+                <>
+                    <ImportDialog area="accessories" label="accessories" columns={importColumns} canImport={can('import') && can('accessories.create')} />
+                    <Can permission="accessories.create"><Button asChild><Link href="/app/accessories/create">New accessory</Link></Button></Can>
+                </>
+            )}>
             <DataTable columns={columns} rows={accessories.data} pagination={accessories.meta} baseUrl="/app/accessories" filters={filters}
                 rowHref={(r) => `/app/accessories/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

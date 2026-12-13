@@ -4,6 +4,10 @@ namespace App\Support\Import;
 
 use App\Models\User;
 use App\Support\Assets\AssetImport;
+use App\Support\Import\Importers\AccessoryImporter;
+use App\Support\Import\Importers\ComponentImporter;
+use App\Support\Import\Importers\ConsumableImporter;
+use App\Support\Import\Importers\LicenseImporter;
 use App\Support\Import\Importers\LocationImporter;
 use App\Support\Import\Importers\UserImporter;
 use InvalidArgumentException;
@@ -20,6 +24,10 @@ final class ImportRegistry
         'assets' => [AssetImport::class, 'assets.create'],
         'users' => [UserImporter::class, 'users.create'],
         'locations' => [LocationImporter::class, 'locations.create'],
+        'licenses' => [LicenseImporter::class, 'licenses.create'],
+        'accessories' => [AccessoryImporter::class, 'accessories.create'],
+        'consumables' => [ConsumableImporter::class, 'consumables.create'],
+        'components' => [ComponentImporter::class, 'components.create'],
     ];
 
     /** @return list<string> */

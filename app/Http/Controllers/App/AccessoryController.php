@@ -13,6 +13,7 @@ use App\Models\Manufacturer;
 use App\Models\Supplier;
 use App\Support\Accessories\AccessoryHistory;
 use App\Support\Assets\CheckoutOptions;
+use App\Support\Import\ImportRegistry;
 use App\Support\Table\TableQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -64,6 +65,7 @@ class AccessoryController extends Controller
                 ],
             ],
             ...$this->relationOptions(),
+            'importColumns' => ImportRegistry::dialogColumns('accessories', $request->user()),
         ]);
     }
 
