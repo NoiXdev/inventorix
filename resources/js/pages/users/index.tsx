@@ -6,6 +6,7 @@ import { Badge, Button } from '@noix-dev/brix-react';
 import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
+import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
@@ -31,9 +32,11 @@ const columns: TableColumn<Row>[] = [
 interface IndexProps {
     users: { data: Row[]; meta: PaginationMeta };
     departmentOptions?: Option[]; locationOptions?: Option[]; managerOptions?: Option[];
+    /** Columns for the import dialog; empty when the user may not import. */
+    importColumns?: ImportColumn[];
 }
 
-export default function UsersIndex({ users, departmentOptions = [], locationOptions = [], managerOptions = [] }: IndexProps) {
+export default function UsersIndex({ users, departmentOptions = [], locationOptions = [], managerOptions = [], importColumns = [] }: IndexProps) {
     const can = useCan();
     const ask = useConfirm();
 
@@ -62,7 +65,12 @@ export default function UsersIndex({ users, departmentOptions = [], locationOpti
 
     return (
         <AppLayout title="Users" breadcrumbs={[{ label: 'Users' }]}
-            actions={<Can permission="users.create"><Button asChild><Link href="/app/users/create">New user</Link></Button></Can>}>
+            actions={(
+                <>
+                    <ImportDialog area="users" label="users" columns={importColumns} canImport={can('import') && can('users.create')} />
+                    <Can permission="users.create"><Button asChild><Link href="/app/users/create">New user</Link></Button></Can>
+                </>
+            )}>
             <DataTable columns={columns} rows={users.data} pagination={users.meta} baseUrl="/app/users"
                 filters={filters} actions={rowActions}
                 rowHref={(r) => `/app/users/${r.id}`}

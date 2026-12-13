@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\AccessoryService;
 use App\Services\LicenseService;
 use App\Support\Assets\CheckoutOptions;
+use App\Support\Import\ImportRegistry;
 use App\Support\Table\TableQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -67,6 +68,7 @@ class UserController extends Controller
             'departmentOptions' => Department::options(),
             'locationOptions' => Location::options(),
             'managerOptions' => CheckoutOptions::users(),
+            'importColumns' => ImportRegistry::dialogColumns('users', $request->user()),
         ]);
     }
 

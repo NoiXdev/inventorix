@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Feature\Import;
+
+use App\Models\Location;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\MakesSpreadsheets;
+use Tests\TestCase;
+
+class LocationImporterTest extends TestCase
+{
+    use MakesSpreadsheets;
+    use RefreshDatabase;
+
+    private function actor(array $permissions = ['import' => 1, 'locations.create' => 1, 'locations.view' => 1]): User
+    {
+        return User::factory()->withPermissions($permissions)->create(['login_enabled' => true]);
+    }
+
+    private function upload(array $rows, ?User $actor = null)
+    {
+        $header = ['name', 'parent', 'zip', 'country', 'manager_email'];
+
+        return $this->actingAs($actor ?? $this->actor())->from('/app/locations')
+            ->post('/app/locations/import', ['file' => $this->xlsx([$header, ...$rows])]);
+    }
+
+    public function test_creates_locations_and_links_a_parent_defined_later(): void
+    {
+        $this->upload([
+            ['Room 1', 'HQ', '01234', 'de', ''],
+            ['HQ', '', '', '', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2 && $r['failed'] === [] && $r['warnings'] === []);
+
+        $room = Location::where('name', 'Room 1')->sole();
+        $this->assertSame(Location::where('name', 'HQ')->value('id'), $room->parent_id);
+        $this->assertSame('01234', $room->zip);
+        $this->assertSame('DE', $room->country);
+    }
+
+    public function test_unknown_parent_and_manager_warn_but_keep_the_row(): void
+    {
+        $manager = User::factory()->create(['email' => 'boss@example.com']);
+
+        $this->upload([
+            ['Lone', 'Nowhere', '', '', 'boss@example.com'],
+            ['Other', '', '', '', 'ghost@example.com'],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2 && $r['failed'] === []
+            && $r['warnings'] === [
+                ['row' => 2, 'message' => 'parent Nowhere not found, left empty'],
+                ['row' => 3, 'message' => 'manager ghost@example.com not found, left empty'],
+            ]);
+
+        $this->assertSame($manager->id, Location::where('name', 'Lone')->value('manager_id'));
+        $this->assertNull(Location::where('name', 'Lone')->value('parent_id'));
+    }
+
+    public function test_duplicates_fail_by_name_and_parent(): void
+    {
+        $a = Location::create(['name' => 'Site A']);
+        Location::create(['name' => 'Old', 'parent_id' => $a->id])->delete();
+
+        $this->upload([
+            ['site a', '', '', '', ''],        // existing root
+            ['Site B', '', '', '', ''],
+            ['Room', 'Site A', '', '', ''],
+            ['Room', 'Site B', '', '', ''],     // same name, other parent: allowed
+            ['room', 'site a', '', '', ''],     // in-file duplicate
+            ['Old', 'Site A', '', '', ''],      // soft-deleted duplicate
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 3
+            && collect($r['failed'])->pluck('row')->all() === [2, 6, 7]);
+
+        $this->assertSame(2, Location::where('name', 'Room')->count());
+        $this->assertEqualsCanonicalizing(
+            [Location::where('name', 'Site A')->value('id'), Location::where('name', 'Site B')->value('id')],
+            Location::where('name', 'Room')->pluck('parent_id')->all(),
+        );
+    }
+
+    public function test_invalid_country_fails_and_missing_name_fails(): void
+    {
+        $this->upload([['X', '', '', 'Narnia', ''], ['', '', '123', '', '']])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 0 && collect($r['failed'])->pluck('row')->all() === [2, 3]);
+        $this->assertSame(0, Location::count());
+    }
+
+    public function test_reimport_doubles_nothing(): void
+    {
+        $rows = [['Room 1', 'HQ', '', '', ''], ['HQ', '', '', '', '']];
+        $actor = $this->actor();
+        $this->upload($rows, $actor);
+        $this->assertSame(2, Location::count());
+
+        $this->upload($rows, $actor)->assertSessionHas('importResult', fn ($r) => $r['imported'] === 0 && count($r['failed']) === 2);
+        $this->assertSame(2, Location::count());
+    }
+
+    public function test_parent_cannot_loop(): void
+    {
+        $this->upload([['A', 'B', '', '', ''], ['B', 'A', '', '', '']])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2 && count($r['warnings']) === 1);
+    }
+
+    public function test_template_and_index_props(): void
+    {
+        $this->actingAs($this->actor())->get('/app/locations/import/template')->assertDownload('locations-import-template.xlsx');
+        $this->actingAs($this->actor())->get('/app/locations')->assertInertia(fn (Assert $p) => $p
+            ->where('importColumns.0.name', 'name')->etc());
+        $this->actingAs($this->actor(['locations.view' => 1, 'locations.create' => 1]))->get('/app/locations')
+            ->assertInertia(fn (Assert $p) => $p->where('importColumns', [])->etc());
+        $this->actingAs($this->actor(['import' => 1]))->get('/app/locations/import/template')->assertForbidden();
+    }
+}

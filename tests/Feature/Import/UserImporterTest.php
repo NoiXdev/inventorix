@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Feature\Import;
+
+use App\Models\Department;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\MakesSpreadsheets;
+use Tests\TestCase;
+
+class UserImporterTest extends TestCase
+{
+    use MakesSpreadsheets;
+    use RefreshDatabase;
+
+    private function actor(array $permissions = ['import' => 1, 'users.create' => 1, 'users.view' => 1]): User
+    {
+        return User::factory()->withPermissions($permissions)->create(['login_enabled' => true]);
+    }
+
+    private function upload(array $rows, ?User $actor = null)
+    {
+        $header = ['first_name', 'last_name', 'email', 'department', 'location', 'manager_email', 'start_date'];
+        $actor ??= $this->actor();
+
+        return $this->actingAs($actor)->from('/app/users')
+            ->post('/app/users/import', ['file' => $this->xlsx([$header, ...$rows])]);
+    }
+
+    public function test_creates_a_user_like_quick_create(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        Department::factory()->create(['name' => 'IT']);
+
+        $this->upload([['Ada', 'Lovelace', 'ada@example.com', 'it', 'Berlin', '', '01.02.2026']])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1 && $r['failed'] === [] && $r['warnings'] === []);
+
+        $user = User::where('email', 'ada@example.com')->sole();
+        $this->assertSame('Ada Lovelace', $user->name);
+        $this->assertFalse($user->login_enabled);
+        $this->assertNull($user->password);
+        $this->assertSame('2026-02-01', $user->start_date->toDateString());
+        $this->assertSame(1, Department::where('name', 'IT')->count());
+        $this->assertSame(Department::where('name', 'IT')->value('id'), $user->department_id);
+        $this->assertSame('Berlin', $user->location->name);
+        Mail::assertNothingSent();
+        Notification::assertNothingSent();
+    }
+
+    public function test_invalid_email_and_duplicates_fail_the_row(): void
+    {
+        User::factory()->create(['email' => 'taken@example.com']);
+
+        $this->upload([
+            ['A', 'One', 'not-an-email', '', '', '', ''],
+            ['B', 'Two', 'TAKEN@example.com', '', '', '', ''],
+            ['C', 'Three', 'new@example.com', '', '', '', ''],
+            ['D', 'Four', ' New@example.com ', '', '', '', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1
+            && collect($r['failed'])->pluck('row')->all() === [2, 3, 5]
+            && str_contains($r['failed'][0]['message'], 'Invalid email'));
+
+        $this->assertSame(1, User::where('email', 'new@example.com')->count());
+    }
+
+    public function test_manager_later_in_the_file_is_linked_and_unknown_manager_warns(): void
+    {
+        $this->upload([
+            ['Emp', 'Loyee', 'emp@example.com', '', '', 'boss@example.com', ''],
+            ['Boss', 'Man', 'boss@example.com', '', '', '', ''],
+            ['Lost', 'One', 'lost@example.com', '', '', 'x@y.com', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 3 && $r['failed'] === []
+            && $r['warnings'] === [['row' => 4, 'message' => 'manager x@y.com not found, left empty']]);
+
+        $this->assertSame(User::where('email', 'boss@example.com')->value('id'), User::where('email', 'emp@example.com')->value('manager_id'));
+        $this->assertNull(User::where('email', 'lost@example.com')->value('manager_id'));
+    }
+
+    public function test_reimport_creates_nothing_twice(): void
+    {
+        $rows = [['Ada', 'Lovelace', 'ada@example.com', '', '', '', '']];
+        $actor = $this->actor();
+        $this->upload($rows, $actor);
+        $before = User::count();
+
+        $this->upload($rows, $actor)
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 0 && count($r['failed']) === 1);
+        $this->assertSame($before, User::count());
+    }
+
+    public function test_missing_required_column_rejects_the_file(): void
+    {
+        $this->actingAs($this->actor())->from('/app/users')
+            ->post('/app/users/import', ['file' => $this->csvFile("first_name,last_name\nA,B\n")])
+            ->assertSessionHasErrors('file');
+        $this->assertSame(1, User::count());
+    }
+
+    public function test_template_download_and_permissions(): void
+    {
+        $this->actingAs($this->actor())->get('/app/users/import/template')->assertDownload('users-import-template.xlsx');
+        $limited = $this->actor(['users.create' => 1]);
+        $this->actingAs($limited)->get('/app/users/import/template')->assertForbidden();
+        $this->actingAs($limited)->post('/app/users/import', ['file' => $this->csvFile("a\n1\n")])->assertForbidden();
+    }
+
+    public function test_index_passes_import_columns_only_to_those_who_may_import(): void
+    {
+        $this->actingAs($this->actor())->get('/app/users')->assertInertia(fn (Assert $p) => $p
+            ->where('importColumns.0.name', 'first_name')
+            ->where('importColumns', fn ($c) => collect($c)->firstWhere('name', 'email')['required'] === true)->etc());
+        $this->actingAs($this->actor(['users.view' => 1, 'users.create' => 1]))->get('/app/users')
+            ->assertInertia(fn (Assert $p) => $p->where('importColumns', [])->etc());
+        $this->actingAs($this->actor(['users.view' => 1, 'import' => 1]))->get('/app/users')
+            ->assertInertia(fn (Assert $p) => $p->where('importColumns', [])->etc());
+    }
+}

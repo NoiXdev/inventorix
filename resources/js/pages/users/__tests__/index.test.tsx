@@ -7,7 +7,7 @@ const h = vi.hoisted(() => ({ can: {} as Record<string, boolean>, post: vi.fn(),
 vi.mock('@/layouts/app-layout', () => ({
     default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => <div><h1>{title}</h1>{actions}{children}</div>,
 }));
-vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: { auth: { user: null, can: h.can } } }), Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>, router: { delete: h.del, get: vi.fn(), visit: vi.fn(), post: h.post } }));
+vi.mock('@inertiajs/react', () => ({ useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), reset: vi.fn(), processing: false, errors: {} }), usePage: () => ({ props: { auth: { user: null, can: h.can } } }), Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>, router: { delete: h.del, get: vi.fn(), visit: vi.fn(), post: h.post } }));
 
 import UsersIndex from '../index';
 import { ConfirmProvider } from '@/hooks/use-confirm';
@@ -100,5 +100,18 @@ describe('UsersIndex', () => {
         h.can = {};
         oneRow();
         expect(screen.queryAllByRole('checkbox', { name: 'Select row' })).toHaveLength(0);
+    });
+
+    it('offers Import only with the import and users.create permissions', () => {
+        const meta = { current_page: 1, last_page: 1, per_page: 25, total: 0 } as never;
+        const cols = [{ name: 'email', required: true, help: '' }];
+        h.can = { 'import': true, 'users.create': true };
+        const { unmount } = render(<UsersIndex users={{ data: [], meta }} importColumns={cols} />);
+        expect(screen.getByRole('button', { name: 'Import' })).toBeInTheDocument();
+        unmount();
+
+        h.can = { 'users.create': true };
+        render(<UsersIndex users={{ data: [], meta }} importColumns={cols} />);
+        expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
     });
 });

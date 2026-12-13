@@ -5,6 +5,7 @@ import { Button } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
 import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
+import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { Option } from './location-form';
@@ -41,9 +42,11 @@ interface Props {
     locations: { data: Row[]; meta: PaginationMeta };
     countryOptions: Option[];
     parentOptions: Option[];
+    /** Columns for the import dialog; empty when the user may not import. */
+    importColumns?: ImportColumn[];
 }
 
-export default function LocationsIndex({ locations, countryOptions, parentOptions }: Props) {
+export default function LocationsIndex({ locations, countryOptions, parentOptions, importColumns = [] }: Props) {
     const ask = useConfirm();
     const remove = async (row: Row) => {
         const n = row.assets_count;
@@ -68,7 +71,12 @@ export default function LocationsIndex({ locations, countryOptions, parentOption
 
     return (
         <AppLayout title="Locations" breadcrumbs={[{ label: 'Locations' }]}
-            actions={<Can permission="locations.create"><Button asChild><Link href="/app/locations/create">New location</Link></Button></Can>}>
+            actions={(
+                <>
+                    <ImportDialog area="locations" label="locations" columns={importColumns} canImport={can('import') && can('locations.create')} />
+                    <Can permission="locations.create"><Button asChild><Link href="/app/locations/create">New location</Link></Button></Can>
+                </>
+            )}>
             <DataTable columns={columns} rows={locations.data} pagination={locations.meta} baseUrl="/app/locations" filters={filters}
                 rowHref={can('locations.edit') ? (r) => `/app/locations/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>

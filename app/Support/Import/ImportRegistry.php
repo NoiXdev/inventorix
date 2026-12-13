@@ -4,6 +4,8 @@ namespace App\Support\Import;
 
 use App\Models\User;
 use App\Support\Assets\AssetImport;
+use App\Support\Import\Importers\LocationImporter;
+use App\Support\Import\Importers\UserImporter;
 use InvalidArgumentException;
 
 /**
@@ -16,6 +18,8 @@ final class ImportRegistry
     /** @var array<string, array{0: class-string<Importer>, 1: string}> */
     private const AREAS = [
         'assets' => [AssetImport::class, 'assets.create'],
+        'users' => [UserImporter::class, 'users.create'],
+        'locations' => [LocationImporter::class, 'locations.create'],
     ];
 
     /** @return list<string> */

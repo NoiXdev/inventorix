@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\User;
 use App\Services\AccessoryService;
 use App\Support\Countries;
+use App\Support\Import\ImportRegistry;
 use App\Support\Table\TableQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,7 @@ class LocationController extends Controller
                 ->whereIn('value', Location::query()->whereNotNull('country')->distinct()->pluck('country'))
                 ->values(),
             'parentOptions' => Location::options(),
+            'importColumns' => ImportRegistry::dialogColumns('locations', $request->user()),
         ]);
     }
 
