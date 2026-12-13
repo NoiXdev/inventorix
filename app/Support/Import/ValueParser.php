@@ -53,9 +53,10 @@ final class ValueParser
             return null;
         }
 
-        $normalised = str_replace(' ', '', $text);
-        // One separator followed by exactly three digits groups thousands: 1.500, 1,234.
-        if (preg_match('/^-?\d{1,3}[.,]\d{3}$/', $normalised)) {
+        $normalised = str_replace([' ', "\u{A0}", "\u{202F}"], '', $text);
+        // One separator followed by exactly three digits groups thousands (1.500, 1,234), unless the
+        // leading group starts with 0 (0,500 is a half).
+        if (preg_match('/^-?[1-9]\d{0,2}[.,]\d{3}$/', $normalised)) {
             $normalised = str_replace(['.', ','], '', $normalised);
         }
         $decimal = max((int) strrpos($normalised, '.'), (int) strrpos($normalised, ','));
