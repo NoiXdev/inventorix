@@ -79,6 +79,17 @@ class LocationImporterTest extends TestCase
         );
     }
 
+    public function test_a_child_row_fails_when_a_root_of_that_name_exists_with_an_accurate_message(): void
+    {
+        Location::create(['name' => 'Store']);
+
+        $this->upload([['store', 'Site A', '', '', '']])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 0 && $r['failed'] === [
+                ['row' => 2, 'message' => 'A location named store already exists (under Site A or without a parent).'],
+            ]);
+        $this->assertSame(1, Location::where('name', 'Store')->count());
+    }
+
     public function test_invalid_country_fails_and_missing_name_fails(): void
     {
         $this->upload([['X', '', '', 'Narnia', ''], ['', '', '123', '', '']])

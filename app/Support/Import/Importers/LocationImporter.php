@@ -61,7 +61,9 @@ class LocationImporter implements Importer
             $parent = RelatedRecords::text($row['parent'] ?? null, 'parent', 191);
             $key = mb_strtolower($name).'|'.mb_strtolower($parent ?? '');
             if (isset($seen[$key]) || $this->existsInDatabase($name, $parent, $created)) {
-                throw new RowImportException("A location named {$name}".($parent !== null ? " under {$parent}" : '').' already exists.');
+                throw new RowImportException($parent !== null
+                    ? "A location named {$name} already exists (under {$parent} or without a parent)."
+                    : "A location named {$name} already exists.");
             }
 
             $country = RelatedRecords::text($row['country'] ?? null, 'country', 191);
