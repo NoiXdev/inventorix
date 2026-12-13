@@ -11,35 +11,73 @@ use App\Models\Manufacturer;
 use App\Models\StatusLabel;
 use App\Models\Supplier;
 use App\Models\User;
-use Carbon\Carbon;
+use App\Support\Import\ImportColumn;
+use App\Support\Import\Importer;
+use App\Support\Import\ImportResult;
+use App\Support\Import\ImportsRows;
+use App\Support\Import\RowImportException;
+use App\Support\Import\ValueParser;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
-use Throwable;
 
-class AssetImport
+class AssetImport implements Importer
 {
-    /**
-     * @param  array<int, array<string, string>>  $rows  each keyed by canonical header
-     * @return array{imported:int, failed: array<int, array{row:int, message:string}>}
-     */
-    public function import(array $rows): array
+    use ImportsRows;
+
+    /** Columns only older exports have; a row using them is converted by AssetCsv::fromLegacy(). */
+    private const LEGACY_ONLY = ['owner', 'serial_number', 'buy_date', 'guarantee_end', 'buy_price', 'buy_type'];
+
+    private const HELP = [
+        'id' => 'Leave empty to create a new asset; an existing id fails the row.',
+        'status' => 'A status label name, e.g. "Ready to deploy".',
+        'category' => 'Set on a new model only.',
+        'model' => 'Needs a manufacturer.',
+        'assigned_user' => 'Full name; a user is created when none matches.',
+        'purchase_date' => 'YYYY-MM-DD or DD.MM.YYYY.',
+        'warranty_months' => 'Whole months.',
+        'tags' => 'Comma-separated.',
+    ];
+
+    private const ALIASES = ['status' => ['state'], 'category' => ['asset_type'], 'location' => ['place']];
+
+    public static function area(): string
     {
-        $imported = 0;
-        $failed = [];
+        return 'assets';
+    }
 
-        foreach ($rows as $index => $row) {
-            $rowNumber = $index + 2; // header is line 1; first data row is line 2
-            try {
-                DB::transaction(fn () => $this->importRow($row));
-                $imported++;
-            } catch (RowImportException $e) {
-                $failed[] = ['row' => $rowNumber, 'message' => $e->getMessage()];
-            } catch (Throwable $e) {
-                $failed[] = ['row' => $rowNumber, 'message' => 'Unexpected error: '.$e->getMessage()];
-            }
-        }
+    public function columns(): array
+    {
+        return [
+            ...array_map(fn (string $name) => new ImportColumn(
+                $name,
+                required: $name === 'status',
+                help: self::HELP[$name] ?? '',
+                aliases: self::ALIASES[$name] ?? [],
+            ), AssetCsv::HEADERS),
+            ...array_map(fn (string $name) => new ImportColumn($name, hidden: true), self::LEGACY_ONLY),
+        ];
+    }
 
-        return ['imported' => $imported, 'failed' => $failed];
+    public function import(array $rows, User $actor, int $firstLine = 2): ImportResult
+    {
+        $result = new ImportResult;
+        $this->eachRow($rows, $firstLine, $result, fn (array $row) => $this->importRow($this->normalise($row)));
+
+        return $result;
+    }
+
+    /**
+     * The row as strings keyed by AssetCsv::HEADERS; a row of an older export is converted.
+     *
+     * @param  array<string, string|DateTimeInterface|null>  $row
+     * @return array<string, string>
+     */
+    private function normalise(array $row): array
+    {
+        $row = array_map(fn ($v) => $v instanceof DateTimeInterface ? $v->format('Y-m-d') : trim((string) $v), $row);
+        $legacy = array_filter(array_intersect_key($row, array_flip(self::LEGACY_ONLY)), fn (string $v) => $v !== '') !== [];
+
+        return $legacy ? AssetCsv::fromLegacy($row) : $row;
     }
 
     private function importRow(array $row): void
@@ -97,14 +135,10 @@ class AssetImport
             $asset->asset_tag = $tag;
         }
         $asset->serial = $get('serial') ?: null;
-        $asset->purchase_date = $this->parseDate($get('purchase_date'));
-        $asset->purchase_cost = $this->parseNumber($get('purchase_cost'), 'purchase cost');
+        $asset->purchase_date = ValueParser::date($get('purchase_date'));
+        $asset->purchase_cost = $this->parseCost($get('purchase_cost'));
         $asset->order_number = $get('order_number') ?: null;
-        $months = $this->parseNumber($get('warranty_months'), 'warranty months');
-        if ($months !== null && (string) (int) $months !== $get('warranty_months')) {
-            throw new RowImportException("Invalid warranty months [{$get('warranty_months')}].");
-        }
-        $asset->warranty_months = $months === null ? null : (int) $months;
+        $asset->warranty_months = $this->parseMonths($get('warranty_months'));
         $asset->notes = $get('notes') ?: null;
 
         $asset->save();
@@ -115,31 +149,34 @@ class AssetImport
         }
     }
 
-    private function parseNumber(string $value, string $label): ?string
+    private function parseCost(string $value): ?string
     {
-        if ($value === '') {
-            return null;
-        }
-        if (! is_numeric($value) || (float) $value < 0) {
-            throw new RowImportException("Invalid {$label} [{$value}].");
-        }
-
-        return $value;
-    }
-
-    private function parseDate(string $value): ?string
-    {
-        if ($value === '') {
-            return null;
-        }
         try {
-            return Carbon::parse($value)->toDateString();
-        } catch (Throwable) {
-            throw new RowImportException("Invalid date [{$value}].");
+            $cost = ValueParser::decimal($value);
+        } catch (RowImportException) {
+            $cost = '-1';
         }
+        if ($cost !== null && (float) $cost < 0) {
+            throw new RowImportException("Invalid purchase cost [{$value}].");
+        }
+
+        return $cost;
     }
 
-    /** @param class-string<Model> $modelClass */
+    private function parseMonths(string $value): ?int
+    {
+        try {
+            $months = ValueParser::integer($value);
+        } catch (RowImportException) {
+            $months = -1;
+        }
+        if ($months !== null && $months < 0) {
+            throw new RowImportException("Invalid warranty months [{$value}].");
+        }
+
+        return $months;
+    }
+
     /**
      * A status label by name, or by its former state value ("in-use"), so
      * files exported before status labels existed still import. Unknown
@@ -156,6 +193,7 @@ class AssetImport
             ?? throw new RowImportException("Unknown status [{$value}].");
     }
 
+    /** @param class-string<Model> $modelClass */
     private function firstOrCreateByName(string $modelClass, string $name, bool $required = false): Model
     {
         if ($name === '') {

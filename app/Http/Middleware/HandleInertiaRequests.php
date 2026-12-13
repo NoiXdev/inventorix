@@ -26,6 +26,8 @@ class HandleInertiaRequests extends Middleware
                 ? StatusLabel::query()->where('show_in_nav', true)->withCount('assets')->orderBy('name')->get()
                     ->map(fn (StatusLabel $l) => ['id' => $l->id, 'name' => $l->name, 'count' => $l->assets_count])->all()
                 : [],
+            // The result of the last spreadsheet import, shown above the page by AppLayout.
+            'importResult' => fn () => $request->session()->get('importResult'),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

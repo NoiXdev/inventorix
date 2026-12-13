@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\Permission;
 use App\Listeners\ApplySettingsToJob;
 use App\Models\User;
+use App\Support\Import\ImportRegistry;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Queue\Events\JobProcessing;
@@ -42,6 +43,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Every catalogue permission is a Gate ability; anything else falls through (null).
         Gate::before(fn (User $user, string $ability) => Permission::tryFrom($ability) ? $user->hasAccess($ability) : null);
+
+        // Importing an area needs its create permission (ImportRegistry); `import` itself is a separate `can:`.
+        Gate::define('import-area', fn (User $user, string $area) => ImportRegistry::has($area)
+            && $user->hasAccess(ImportRegistry::permission($area)));
 
         Event::listen(JobProcessing::class, ApplySettingsToJob::class);
 

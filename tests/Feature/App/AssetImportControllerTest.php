@@ -34,6 +34,7 @@ class AssetImportControllerTest extends TestCase
             .",storage,Monitor,Dell,U27,,,SN-B,,,,,\n";
 
         $this->actingAs($this->actor())
+            ->from('/app/assets')
             ->post('/app/assets/import', ['file' => $this->csv($body)])
             ->assertRedirect('/app/assets')
             ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2 && $r['failed'] === []);
@@ -108,13 +109,27 @@ class AssetImportControllerTest extends TestCase
         $this->assertSame('100.00', $asset->purchase_cost);
     }
 
-    public function test_import_rejects_wrong_header(): void
+    public function test_import_rejects_a_header_without_the_status_column(): void
     {
         $body = "foo,bar\n1,2\n";
         $this->actingAs($this->actor())
             ->post('/app/assets/import', ['file' => $this->csv($body)])
-            ->assertSessionHasErrors('file');
+            ->assertSessionHasErrors(['file' => 'Missing required column: status.']);
         $this->assertSame(0, Asset::count());
+    }
+
+    public function test_import_reads_the_legacy_columns_in_any_order(): void
+    {
+        $body = "tags,owner,guarantee_end,buy_date,serial_number,state,place\n,Ada Lovelace,2027-01-05,2024-01-05,SN-A,in-use,Office\n";
+
+        $this->actingAs($this->actor())
+            ->post('/app/assets/import', ['file' => $this->csv($body)])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1 && $r['failed'] === []);
+
+        $asset = Asset::sole();
+        $this->assertSame('Ada Lovelace', $asset->assignee->name);
+        $this->assertSame('Office', $asset->location->name);
+        $this->assertSame(36, $asset->warranty_months);
     }
 
     public function test_import_rejects_over_row_cap(): void

@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { FrameSidebar, PageHeader, ToastHost } from '@noix-dev/brix-react';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppTopbar } from '@/components/app-topbar';
+import { ImportResult } from '@/components/import/import-result';
 import { ConfirmProvider } from '@/hooks/use-confirm';
 import { notify } from '@/lib/notify';
 import type { BreadcrumbItem, PageProps } from '@/types';
@@ -49,6 +50,7 @@ export default function AppLayout({ title, breadcrumbs, description, badges, act
             >
                 <main className="space-y-6">
                     <PageHeader title={title} description={description} badges={badges} actions={actions} />
+                    {props.importResult && <ImportResult result={props.importResult} />}
                     {children}
                 </main>
             </FrameSidebar>

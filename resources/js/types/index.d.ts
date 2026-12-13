@@ -12,6 +12,8 @@ export interface PageProps {
     flash: { success: string | null; error: string | null; warning: string | null };
     /** Status labels shown under Assets in the sidebar. */
     statusNav: { id: string; name: string | null; count: number }[];
+    /** The result of the last spreadsheet import (flashed), shown by AppLayout. */
+    importResult?: import('@/components/import/import-result').ImportResultData | null;
     [key: string]: unknown;
 }
 

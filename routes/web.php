@@ -10,7 +10,6 @@ use App\Http\Controllers\App\AssetBulkEditController;
 use App\Http\Controllers\App\AssetCheckoutController;
 use App\Http\Controllers\App\AssetController;
 use App\Http\Controllers\App\AssetExportController;
-use App\Http\Controllers\App\AssetImportController;
 use App\Http\Controllers\App\AssetModelController;
 use App\Http\Controllers\App\AuthController;
 use App\Http\Controllers\App\CategoryController;
@@ -26,6 +25,7 @@ use App\Http\Controllers\App\DepreciationController;
 use App\Http\Controllers\App\GeneratorController;
 use App\Http\Controllers\App\GroupController;
 use App\Http\Controllers\App\HandoverController;
+use App\Http\Controllers\App\ImportController;
 use App\Http\Controllers\App\KitCheckoutController;
 use App\Http\Controllers\App\KitController;
 use App\Http\Controllers\App\LicenseController;
@@ -49,6 +49,7 @@ use App\Http\Controllers\Auth\MicrosoftAuthController;
 use App\Http\Middleware\ApplyRuntimeSettings;
 use App\Http\Middleware\EnsureLoginEnabled;
 use App\Models\Handover;
+use App\Support\Import\ImportRegistry;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -77,6 +78,15 @@ Route::prefix('app')->name('app.')->group(function () {
             ->middlewareFor('destroy', "can:{$section}.delete");
 
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+
+        // Spreadsheet imports, one per registered area: `import` plus the area's create
+        // permission (the `import-area` gate). Registered before the resource routes.
+        Route::middleware(['can:import', 'can:import-area,area'])->group(function () {
+            Route::post('{area}/import', [ImportController::class, 'store'])
+                ->whereIn('area', ImportRegistry::areas())->name('import.store');
+            Route::get('{area}/import/template', [ImportController::class, 'template'])
+                ->whereIn('area', ImportRegistry::areas())->name('import.template');
+        });
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('my-items', [MyItemsController::class, 'index'])->name('my-items');
         Route::get('my-items/acceptances/{acceptance}', [MyAcceptanceController::class, 'show'])->name('my-items.acceptances.show');
@@ -125,7 +135,6 @@ Route::prefix('app')->name('app.')->group(function () {
         Route::post('kits/{kit}/checkout', [KitCheckoutController::class, 'store'])->middleware('can:kits.checkout')->name('kits.checkout.store');
         $guarded('kits', KitController::class, 'kits');
         Route::get('assets/export', [AssetExportController::class, 'index'])->middleware('can:assets.view')->name('assets.export');
-        Route::post('assets/import', [AssetImportController::class, 'store'])->middleware(['can:import', 'can:assets.create'])->name('assets.import');
         Route::get('assets/bulk-checkout', [AssetCheckoutController::class, 'bulkCreate'])->middleware('can:assets.checkout')->name('assets.bulk-checkout.create');
         Route::post('assets/bulk-checkout', [AssetCheckoutController::class, 'bulkCheckout'])->middleware('can:assets.checkout')->name('assets.bulk-checkout');
         Route::get('assets/{asset}/image', [AssetController::class, 'image'])->name('assets.image');

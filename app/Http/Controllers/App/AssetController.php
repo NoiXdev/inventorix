@@ -30,6 +30,7 @@ use App\Support\Assets\AssetHistory;
 use App\Support\Assets\AssetTableQuery;
 use App\Support\Assets\CheckoutOptions;
 use App\Support\CustomFields\AssetCustomFields;
+use App\Support\Import\ImportRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -110,7 +111,7 @@ class AssetController extends Controller
             'locationOptions' => Location::options(),
             'dueOptions' => AssetDue::options(),
             'customColumns' => $listed->map(fn (CustomField $f) => ['key' => $f->db_column, 'label' => $f->name])->values()->all(),
-            'importResult' => $request->session()->get('importResult'),
+            'importColumns' => ImportRegistry::dialogColumns('assets', $request->user()),
         ]);
     }
 

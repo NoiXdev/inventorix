@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { Eye, LogIn, LogOut, Pencil, PencilLine, QrCode, Trash2 } from 'lucide-react';
-import { Badge, Button, Callout } from '@noix-dev/brix-react';
+import { Badge, Button } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
-import { AssetImportDialog } from '@/components/assets/asset-import-dialog';
+import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 import { QrPrintModal } from '@/components/qr-print/qr-print-modal';
@@ -42,10 +42,11 @@ interface Props {
     dueOptions?: Option[];
     /** Custom fields flagged show_in_listview. */
     customColumns?: { key: string; label: string }[];
-    importResult?: { imported: number; failed: { row: number; message: string }[] } | null;
+    /** Columns for the import dialog; empty when the user may not import. */
+    importColumns?: ImportColumn[];
 }
 
-export default function AssetsIndex({ assets, statusOptions, categoryOptions, manufacturerOptions, locationOptions, dueOptions = [], customColumns = [], importResult }: Props) {
+export default function AssetsIndex({ assets, statusOptions, categoryOptions, manufacturerOptions, locationOptions, dueOptions = [], customColumns = [], importColumns = [] }: Props) {
     const [printItems, setPrintItems] = useState<LabelItem[] | null>(null);
     const can = useCan();
     const ask = useConfirm();
@@ -100,7 +101,7 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                         <a href={`/app/assets/export${typeof window !== 'undefined' ? window.location.search : ''}`}>Export</a>
                     </Button>
                 )}
-                {can('import') && can('assets.create') && <AssetImportDialog />}
+                <ImportDialog area="assets" label="assets" columns={importColumns} canImport={can('import') && can('assets.create')} />
                 {can('assets.checkout') && (
                     <Button variant="outline" asChild>
                         <Link href="/app/assets/bulk-checkout"><LogOut className="h-4 w-4" /> Bulk checkout</Link>
@@ -119,16 +120,6 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                 {can('assets.create') && <Button asChild><Link href="/app/assets/create">New asset</Link></Button>}
             </>
         )}>
-            {importResult && (
-                <Callout tone={importResult.failed.length ? 'warning' : 'success'}
-                    title={`Imported ${importResult.imported}${importResult.failed.length ? `, ${importResult.failed.length} failed` : ''}.`}>
-                    {importResult.failed.length > 0 && (
-                        <ul className="max-h-48 space-y-1 overflow-y-auto">
-                            {importResult.failed.map((f) => <li key={f.row}>Row {f.row}: {f.message}</li>)}
-                        </ul>
-                    )}
-                </Callout>
-            )}
             <DataTable
                 columns={columns}
                 rows={assets.data}

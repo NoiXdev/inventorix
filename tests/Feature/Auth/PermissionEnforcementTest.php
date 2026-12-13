@@ -109,7 +109,8 @@ class PermissionEnforcementTest extends TestCase
             'assets.export' => ['get', fn () => '/app/assets/export', ['assets.view']],
             'scan.resolve' => ['get', fn () => '/app/scan/resolve?code=nothing', ['assets.view']],
             'attachments.open' => ['get', fn () => '/attachments/'.Attachment::factory()->create()->id.'/open', ['assets.view']],
-            'assets.import' => ['post', fn () => '/app/assets/import', ['import', 'assets.create']],
+            'import.store (assets)' => ['post', fn () => '/app/assets/import', ['import', 'assets.create']],
+            'import.template (assets)' => ['get', fn () => '/app/assets/import/template', ['import', 'assets.create']],
             'qr-generator.index' => ['get', fn () => '/app/qr-generator', ['assets.create']],
             'qr-generator.codes' => ['get', fn () => '/app/qr-generator/codes', ['assets.create']],
             'users.quick-store' => ['post', fn () => '/app/users/quick', ['users.create']],
@@ -150,6 +151,7 @@ class PermissionEnforcementTest extends TestCase
         foreach (['import', 'assets.create'] as $only) {
             $user = User::factory()->withPermissions([$only => 1])->create(['login_enabled' => true]);
             $this->actingAs($user)->postJson('/app/assets/import')->assertForbidden();
+            $this->actingAs($user)->getJson('/app/assets/import/template')->assertForbidden();
         }
     }
 

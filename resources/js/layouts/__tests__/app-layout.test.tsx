@@ -32,6 +32,20 @@ describe('AppLayout', () => {
         expect(screen.getByText('body')).toBeInTheDocument();
     });
 
+    it('shows the flashed import result above the page', () => {
+        setProps({ 'assets.view': true });
+        page.props.importResult = { imported: 2, failed: [{ row: 4, message: 'Unknown status [x].' }], warnings: [] };
+        render(<AppLayout title="Assets"><p>body</p></AppLayout>);
+        expect(screen.getByText('Imported 2, 1 failed.')).toBeInTheDocument();
+        expect(screen.getByText('Row 4: Unknown status [x].')).toBeInTheDocument();
+    });
+
+    it('shows no import result when none was flashed', () => {
+        setProps({ 'assets.view': true });
+        render(<AppLayout title="Assets"><p>body</p></AppLayout>);
+        expect(screen.queryByText(/^Imported/)).not.toBeInTheDocument();
+    });
+
     it('renders badges beside the title', () => {
         setProps({ 'assets.view': true });
         render(<AppLayout title="Laptop" badges={<span>Archived</span>}><p>body</p></AppLayout>);
