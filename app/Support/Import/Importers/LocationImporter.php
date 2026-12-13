@@ -94,15 +94,17 @@ class LocationImporter implements Importer
         });
 
         foreach ($pending as $p) {
-            $this->link($p, $result);
+            $this->link($p, $result, $created);
         }
 
         return $result;
     }
 
     /**
-     * Whether a location of this name under a parent of that name exists that was not
-     * created by this file (those are tracked in memory: their parent is not linked yet).
+     * Whether a location of this name exists that was not created by this file (those are
+     * tracked in memory: their parent is not linked yet) under a parent of that name, or, when
+     * the row names a parent, with no parent: a row whose parent was not found or rejected
+     * is stored without one, and a re-import must not create it again.
      *
      * @param  list<string>  $createdIds
      */
@@ -113,15 +115,24 @@ class LocationImporter implements Importer
             ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
             ->whereNotIn('id', $createdIds)
             ->get()
-            ->contains(fn (Location $l) => mb_strtolower($l->parent?->name ?? '') === mb_strtolower($parent ?? ''));
+            ->contains(fn (Location $l) => mb_strtolower($l->parent?->name ?? '') === mb_strtolower($parent ?? '')
+                || ($parent !== null && $l->parent_id === null));
     }
 
-    /** @param array{line:int, id:string, parent:?string, manager:?string} $p */
-    private function link(array $p, ImportResult $result): void
+    /**
+     * @param  array{line:int, id:string, parent:?string, manager:?string}  $p
+     * @param  list<string>  $createdIds
+     */
+    private function link(array $p, ImportResult $result, array $createdIds): void
     {
         $updates = [];
         if ($p['parent'] !== null) {
-            $parent = RelatedRecords::findByName(Location::class, $p['parent']);
+            // A parent of this file wins over an older location of the same name.
+            $parent = Location::query()
+                ->whereIn('id', $createdIds)
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($p['parent'])])
+                ->orderBy('created_at')->first()
+                ?? RelatedRecords::findByName(Location::class, $p['parent']);
             $location = Location::query()->find($p['id']);
             if ($parent === null) {
                 $result->warn($p['line'], "parent {$p['parent']} not found, left empty");

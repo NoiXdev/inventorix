@@ -9,34 +9,38 @@ final class RelatedRecords
 {
     /**
      * The live record of $modelClass whose name equals $name (case-insensitive, trimmed), or
-     * a new one created with $attributes besides the name.
+     * a new one created. $scope (column => value, e.g. `['category_type' => CategoryType::LICENSE]`)
+     * narrows the lookup and is set on a created record; $attributes only on a created one.
      *
      * @template T of Model
      *
      * @param  class-string<T>  $modelClass
+     * @param  array<string, mixed>  $scope
      * @param  array<string, mixed>  $attributes
      * @return T
      */
-    public static function findOrCreateByName(string $modelClass, string $name, array $attributes = []): Model
+    public static function findOrCreateByName(string $modelClass, string $name, array $scope = [], array $attributes = []): Model
     {
         $name = ValueParser::trim($name);
         if ($name === '') {
             throw new RowImportException('Missing required value.');
         }
 
-        return self::findByName($modelClass, $name)
-            ?? $modelClass::query()->create(['name' => $name, ...$attributes]);
+        return self::findByName($modelClass, $name, $scope)
+            ?? $modelClass::query()->create(['name' => $name, ...$scope, ...$attributes]);
     }
 
     /**
      * @template T of Model
      *
      * @param  class-string<T>  $modelClass
+     * @param  array<string, mixed>  $scope
      * @return T|null
      */
-    public static function findByName(string $modelClass, string $name): ?Model
+    public static function findByName(string $modelClass, string $name, array $scope = []): ?Model
     {
         return $modelClass::query()
+            ->where($scope)
             ->whereRaw('LOWER(name) = ?', [mb_strtolower(ValueParser::trim($name))])
             ->orderBy('created_at')
             ->first();

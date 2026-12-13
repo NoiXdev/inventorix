@@ -24,6 +24,12 @@ describe('LocationsIndex import button', () => {
         expect(screen.getByRole('button', { name: 'Import' })).toBeInTheDocument();
     });
 
+    it('is not offered with import but without locations.create', () => {
+        h.can = { import: true };
+        render(<LocationsIndex locations={{ data: [], meta }} countryOptions={[]} parentOptions={[]} importColumns={cols} />);
+        expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
+    });
+
     it('is not offered without the import permission', () => {
         h.can = { 'locations.create': true };
         render(<LocationsIndex locations={{ data: [], meta }} countryOptions={[]} parentOptions={[]} importColumns={cols} />);

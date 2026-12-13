@@ -118,4 +118,26 @@ class UserImporterTest extends TestCase
         $this->actingAs($this->actor(['users.view' => 1, 'import' => 1]))->get('/app/users')
             ->assertInertia(fn (Assert $p) => $p->where('importColumns', [])->etc());
     }
+
+    public function test_all_columns_are_stored_and_end_before_start_fails(): void
+    {
+        $header = ['first_name', 'last_name', 'email', 'employee_number', 'job_title', 'phone', 'mobile', 'start_date', 'end_date', 'notes'];
+        $this->actingAs($this->actor())->post('/app/users/import', ['file' => $this->xlsx([
+            $header,
+            ['Ada', 'L', 'ada@example.com', '007', 'Engineer', '+49 1', '+49 2', '2026-01-01', '31.12.2026', 'A note'],
+            ['Bob', 'B', 'bob@example.com', '', '', '', '', '2026-05-01', '2026-04-01', ''],
+        ])])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1 && collect($r['failed'])->pluck('row')->all() === [3]);
+
+        $u = User::where('email', 'ada@example.com')->sole();
+        $this->assertSame(['007', 'Engineer', '+49 1', '+49 2', '2026-01-01', '2026-12-31', 'A note'],
+            [$u->employee_num, $u->jobtitle, $u->phone, $u->mobile, $u->start_date->toDateString(), $u->end_date->toDateString(), $u->notes]);
+        $this->assertNull(User::where('email', 'bob@example.com')->first());
+    }
+
+    public function test_import_without_the_create_permission_is_forbidden(): void
+    {
+        $this->actingAs($this->actor(['import' => 1]))
+            ->post('/app/users/import', ['file' => $this->csvFile("first_name,last_name,email\nA,B,a@b.de\n")])->assertForbidden();
+        $this->assertSame(0, User::where('email', 'a@b.de')->count());
+    }
 }
