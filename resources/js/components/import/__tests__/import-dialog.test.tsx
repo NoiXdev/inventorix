@@ -49,6 +49,18 @@ describe('ImportDialog', () => {
         expect(within(serial).queryByText('required')).not.toBeInTheDocument();
     });
 
+    it('tells to import locations first on every area but locations', () => {
+        const note = 'Import locations first — other imports create unknown locations at the top level.';
+        const { unmount } = render(<ImportDialog area="users" label="users" columns={columns} canImport />);
+        fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+        expect(within(screen.getByRole('dialog', { name: 'Import users' })).getByText(note)).toBeInTheDocument();
+        unmount();
+
+        render(<ImportDialog area="locations" label="locations" columns={columns} canImport />);
+        fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+        expect(within(screen.getByRole('dialog', { name: 'Import locations' })).queryByText(note)).not.toBeInTheDocument();
+    });
+
     it('posts the file to the area import route', () => {
         form.data = { file: new File(['status\nin-use\n'], 'a.csv', { type: 'text/csv' }) };
         render(<ImportDialog area="assets" label="assets" columns={columns} canImport />);

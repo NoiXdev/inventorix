@@ -34,7 +34,7 @@ class AccessoryImporter extends StockItemImporter
             new ImportColumn('manufacturer', help: 'Created when none matches.'),
             new ImportColumn('model_number'),
             new ImportColumn('min_amt'),
-            new ImportColumn('location', help: 'Created when none matches.'),
+            new ImportColumn('location', help: 'A name or a path like "Building A / Lager"; created at the top level when none matches.'),
             new ImportColumn('supplier', help: 'Created when none matches.'),
             new ImportColumn('purchase_cost', help: 'Default cost; a comma or a dot as decimal separator.'),
             new ImportColumn('requestable', help: 'yes/no; blank keeps the default (no).'),

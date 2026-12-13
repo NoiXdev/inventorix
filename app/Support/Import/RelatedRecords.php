@@ -46,6 +46,12 @@ final class RelatedRecords
             ->first();
     }
 
+    /** " (possibly a deleted record)" when $match is soft-deleted, else empty: for duplicate messages. */
+    public static function deletedNote(?Model $match): string
+    {
+        return $match !== null && method_exists($match, 'trashed') && $match->trashed() ? ' (possibly a deleted record)' : '';
+    }
+
     /** Trimmed text of a cell that must fit $max characters; empty is null. */
     public static function text(mixed $value, string $label, int $max): ?string
     {
@@ -60,7 +66,7 @@ final class RelatedRecords
     /** A whole number of $min..$max (inclusive); empty is null. */
     public static function integer(mixed $value, string $label, int $min, int $max): ?int
     {
-        $number = ValueParser::integer($value);
+        $number = ValueParser::integer($value, $label);
         if ($number !== null && ($number < $min || $number > $max)) {
             throw new RowImportException("{$label} must be between {$min} and {$max}.");
         }
@@ -71,7 +77,7 @@ final class RelatedRecords
     /** A cost with two places, 0 or more and within the column; empty is null. */
     public static function cost(mixed $value, string $label = 'purchase_cost'): ?string
     {
-        $cost = ValueParser::decimal($value);
+        $cost = ValueParser::decimal($value, $label);
         if ($cost !== null && (str_starts_with($cost, '-') || strlen(explode('.', $cost)[0]) > 18)) {
             throw new RowImportException("{$label} must be between 0 and 999999999999999999.99.");
         }

@@ -36,7 +36,7 @@ class ConsumableImporter extends StockItemImporter
             new ImportColumn('model_number'),
             new ImportColumn('item_no'),
             new ImportColumn('min_amt'),
-            new ImportColumn('location', help: 'Created when none matches.'),
+            new ImportColumn('location', help: 'A name or a path like "Building A / Lager"; created at the top level when none matches.'),
             new ImportColumn('supplier', help: 'Created when none matches.'),
             new ImportColumn('purchase_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
             new ImportColumn('purchase_cost', help: 'A comma or a dot as decimal separator.'),
@@ -51,7 +51,7 @@ class ConsumableImporter extends StockItemImporter
         return [
             'item_no' => RelatedRecords::text($row['item_no'] ?? null, 'item_no', 191),
             'supplier_id' => $this->supplierId($row),
-            'purchase_date' => ValueParser::date($row['purchase_date'] ?? null),
+            'purchase_date' => ValueParser::date($row['purchase_date'] ?? null, 'purchase_date'),
             'purchase_cost' => RelatedRecords::cost($row['purchase_cost'] ?? null),
             'order_number' => RelatedRecords::text($row['order_number'] ?? null, 'order_number', 191),
             ...$this->optionalBoolean($row, 'requestable'),

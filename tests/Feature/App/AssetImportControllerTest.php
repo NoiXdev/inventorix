@@ -153,6 +153,36 @@ class AssetImportControllerTest extends TestCase
         $this->assertSame('Spare', $asset->notes);
     }
 
+    public function test_xlsx_number_cells_keep_their_value(): void
+    {
+        $file = $this->xlsx([
+            ['status', 'serial', 'purchase_cost', 'warranty_months', 'location'],
+            ['in-use', 1001, 12.075, 24, 'Office'],
+            ['in-use', 'SN-2', 1500, '', ''],
+            ['in-use', 'SN-3', 2.495, '', ''],
+        ]);
+
+        $this->actingAs($this->actor())
+            ->post('/app/assets/import', ['file' => $file])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 3 && $r['failed'] === []
+                && $r['warnings'] === [['row' => 2, 'message' => 'location Office created at top level']]);
+
+        $first = Asset::where('serial', '1001')->sole();
+        $this->assertContains($first->purchase_cost, ['12.07', '12.08']);
+        $this->assertSame(24, $first->warranty_months);
+        $this->assertSame('1500.00', Asset::where('serial', 'SN-2')->value('purchase_cost'));
+        $this->assertContains(Asset::where('serial', 'SN-3')->value('purchase_cost'), ['2.49', '2.50']);
+    }
+
+    public function test_legacy_xlsx_buy_price_number_cell_keeps_its_value(): void
+    {
+        $file = $this->xlsx([['status', 'serial_number', 'buy_price'], ['in-use', 'SN-L', 12.075]]);
+
+        $this->actingAs($this->actor())->post('/app/assets/import', ['file' => $file])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1);
+        $this->assertContains(Asset::sole()->purchase_cost, ['12.07', '12.08']);
+    }
+
     public function test_name_status_and_serial_number_xlsx_keeps_the_name(): void
     {
         $file = $this->xlsx([['Name', 'Status', 'Serial Number'], ['Ada laptop', 'in-use', 'SN-9']]);

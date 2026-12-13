@@ -3,11 +3,14 @@
 namespace Tests\Feature\Import;
 
 use App\Models\Department;
+use App\Models\Location;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Concerns\MakesSpreadsheets;
 use Tests\TestCase;
 
@@ -37,7 +40,8 @@ class UserImporterTest extends TestCase
         Department::factory()->create(['name' => 'IT']);
 
         $this->upload([['Ada', 'Lovelace', 'ada@example.com', 'it', 'Berlin', '', '01.02.2026']])
-            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1 && $r['failed'] === [] && $r['warnings'] === []);
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1 && $r['failed'] === []
+                && $r['warnings'] === [['row' => 2, 'message' => 'location Berlin created at top level']]);
 
         $user = User::where('email', 'ada@example.com')->sole();
         $this->assertSame('Ada Lovelace', $user->name);
@@ -62,7 +66,7 @@ class UserImporterTest extends TestCase
             ['D', 'Four', ' New@example.com ', '', '', '', ''],
         ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1
             && collect($r['failed'])->pluck('row')->all() === [2, 3, 5]
-            && str_contains($r['failed'][0]['message'], 'Invalid email'));
+            && $r['failed'][0]['message'] === 'Invalid email in email: not-an-email.');
 
         $this->assertSame(1, User::where('email', 'new@example.com')->count());
     }
@@ -78,6 +82,52 @@ class UserImporterTest extends TestCase
 
         $this->assertSame(User::where('email', 'boss@example.com')->value('id'), User::where('email', 'emp@example.com')->value('manager_id'));
         $this->assertNull(User::where('email', 'lost@example.com')->value('manager_id'));
+    }
+
+    public function test_the_manager_link_is_in_the_activity_log(): void
+    {
+        $this->upload([
+            ['Emp', 'Loyee', 'emp@example.com', '', '', 'boss@example.com', ''],
+            ['Boss', 'Man', 'boss@example.com', '', '', '', ''],
+        ]);
+
+        $emp = User::where('email', 'emp@example.com')->sole();
+        $logged = Activity::query()->where('subject_type', $emp->getMorphClass())->where('subject_id', $emp->id)
+            ->where('event', 'updated')->get();
+        $this->assertCount(1, $logged);
+        $this->assertSame(User::where('email', 'boss@example.com')->value('id'), $logged[0]->attribute_changes['attributes']['manager_id']);
+    }
+
+    public function test_an_unexpected_error_while_linking_a_manager_becomes_a_warning(): void
+    {
+        User::updating(function (User $u) {
+            if ($u->isDirty('manager_id')) {
+                throw new RuntimeException('boom');
+            }
+        });
+
+        $this->upload([
+            ['Emp', 'Loyee', 'emp@example.com', '', '', 'boss@example.com', ''],
+            ['Boss', 'Man', 'boss@example.com', '', '', '', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2 && $r['failed'] === []
+            && $r['warnings'] === [['row' => 2, 'message' => 'references could not be linked (unexpected error), left empty']]);
+
+        $this->assertNull(User::where('email', 'emp@example.com')->value('manager_id'));
+    }
+
+    public function test_location_path_and_ambiguous_location(): void
+    {
+        $a = Location::create(['name' => 'Building A']);
+        $lager = Location::create(['name' => 'Lager', 'parent_id' => $a->id]);
+        Location::create(['name' => 'Lager']);
+
+        $this->upload([
+            ['Ada', 'L', 'ada@example.com', '', 'Building A / Lager', '', ''],
+            ['Bob', 'B', 'bob@example.com', '', 'Lager', '', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1 && $r['warnings'] === []
+            && $r['failed'] === [['row' => 3, 'message' => "Location Lager is ambiguous (2 matches); write it as a path like 'Building A / Lager'."]]);
+
+        $this->assertSame($lager->id, User::where('email', 'ada@example.com')->value('location_id'));
     }
 
     public function test_reimport_creates_nothing_twice(): void

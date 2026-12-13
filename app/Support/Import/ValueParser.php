@@ -6,7 +6,11 @@ use DateTimeInterface;
 
 /**
  * Turns spreadsheet cell values into model values. Empty means "not set" (null), except
- * for booleans where empty is false. Unreadable values throw RowImportException.
+ * for booleans where empty is false. Unreadable values throw RowImportException, naming
+ * $column when one is given ("Invalid date in expiration_date: 31.02.2026.").
+ *
+ * xlsx number cells arrive as int/float and are used as they are: the thousands-separator
+ * heuristic applies to typed text only.
  */
 final class ValueParser
 {
@@ -15,7 +19,7 @@ final class ValueParser
     private const FALSE = ['no', 'nein', 'false', '0', ''];
 
     /** Y-m-d from `YYYY-MM-DD`, `DD.MM.YYYY` or an Excel date cell. */
-    public static function date(mixed $value): ?string
+    public static function date(mixed $value, ?string $column = null): ?string
     {
         if ($value instanceof DateTimeInterface) {
             return $value->format('Y-m-d');
@@ -30,10 +34,10 @@ final class ValueParser
         } elseif (preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $text, $m)) {
             [$day, $month, $year] = [(int) $m[1], (int) $m[2], (int) $m[3]];
         } else {
-            throw new RowImportException("Invalid date: {$text}");
+            throw self::invalid('date', $column, $text);
         }
         if (! checkdate($month, $day, $year)) {
-            throw new RowImportException("Invalid date: {$text}");
+            throw self::invalid('date', $column, $text);
         }
 
         return sprintf('%04d-%02d-%02d', $year, $month, $day);
@@ -43,7 +47,7 @@ final class ValueParser
      * A decimal with two places. Of `.` and `,` the last one is the decimal separator
      * and the other a thousands separator (`1.234,50` and `1,234.50` are both 1234.50).
      */
-    public static function decimal(mixed $value): ?string
+    public static function decimal(mixed $value, ?string $column = null): ?string
     {
         if (is_int($value) || is_float($value)) {
             return number_format((float) $value, 2, '.', '');
@@ -67,21 +71,21 @@ final class ValueParser
             $normalised = str_replace($separator, '.', $normalised);
         }
         if (! preg_match('/^-?\d+(\.\d+)?$/', $normalised)) {
-            throw new RowImportException("Invalid number: {$text}");
+            throw self::invalid('number', $column, $text);
         }
 
         return number_format((float) $normalised, 2, '.', '');
     }
 
     /** A whole number. */
-    public static function integer(mixed $value): ?int
+    public static function integer(mixed $value, ?string $column = null): ?int
     {
         if (is_int($value)) {
             return $value;
         }
         if (is_float($value)) {
-            if (floor($value) !== $value) {
-                throw new RowImportException("Invalid whole number: {$value}");
+            if (floor($value) !== $value || abs($value) > PHP_INT_MAX) {
+                throw self::invalid('whole number', $column, self::numberText($value));
             }
 
             return (int) $value;
@@ -91,14 +95,14 @@ final class ValueParser
             return null;
         }
         if (! preg_match('/^-?\d+$/', $text)) {
-            throw new RowImportException("Invalid whole number: {$text}");
+            throw self::invalid('whole number', $column, $text);
         }
 
         return (int) $text;
     }
 
     /** yes/no, ja/nein, true/false, 1/0, x/empty. */
-    public static function boolean(mixed $value): bool
+    public static function boolean(mixed $value, ?string $column = null): bool
     {
         if (is_bool($value)) {
             return $value;
@@ -111,10 +115,10 @@ final class ValueParser
             return false;
         }
 
-        throw new RowImportException("Invalid yes/no value: {$word}");
+        throw self::invalid('yes/no value', $column, self::text($value) ?? '');
     }
 
-    /** Trimmed text; empty is null. */
+    /** Trimmed text; empty is null. A number cell reads as written (42, not 42.0). */
     public static function text(mixed $value): ?string
     {
         if ($value === null) {
@@ -126,9 +130,32 @@ final class ValueParser
         if (is_bool($value)) {
             return $value ? '1' : '0';
         }
+        if (is_int($value) || is_float($value)) {
+            return self::numberText($value);
+        }
         $text = self::trim((string) $value);
 
         return $text === '' ? null : $text;
+    }
+
+    /** A number as text: whole floats without `.0`, no exponent notation. */
+    public static function numberText(int|float $value): string
+    {
+        if (is_int($value)) {
+            return (string) $value;
+        }
+        if (floor($value) === $value && abs($value) < 1e15) {
+            return (string) (int) $value;
+        }
+        $text = (string) $value;
+
+        return str_contains($text, 'E') ? rtrim(rtrim(sprintf('%.10F', $value), '0'), '.') : $text;
+    }
+
+    /** "Invalid date in purchase_date: 31.02.2026." (without a column: "Invalid date: 31.02.2026.") */
+    private static function invalid(string $what, ?string $column, string $text): RowImportException
+    {
+        return new RowImportException('Invalid '.$what.($column !== null ? " in {$column}" : '').": {$text}.");
     }
 
     /** trim() that also removes non-breaking spaces (U+00A0). */

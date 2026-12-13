@@ -3,7 +3,6 @@
 namespace App\Support\Import\Importers;
 
 use App\Models\Department;
-use App\Models\Location;
 use App\Models\User;
 use App\Support\Import\ImportColumn;
 use App\Support\Import\Importer;
@@ -32,11 +31,11 @@ class UserImporter implements Importer
             new ImportColumn('first_name', required: true, aliases: ['firstname', 'first']),
             new ImportColumn('last_name', required: true, aliases: ['lastname', 'last']),
             new ImportColumn('email', required: true, help: 'Must be unique; an existing e-mail fails the row.'),
-            new ImportColumn('employee_number', help: 'Kept as text, leading zeros stay.', aliases: ['employee_num']),
+            new ImportColumn('employee_number', help: 'Format the column as text in Excel to keep leading zeros.', aliases: ['employee_num']),
             new ImportColumn('job_title', aliases: ['jobtitle']),
             new ImportColumn('department', help: 'A department name; created when none matches.'),
             new ImportColumn('manager_email', help: 'E-mail of the manager; may be in the same file.'),
-            new ImportColumn('location', help: 'A location name; created when none matches.'),
+            new ImportColumn('location', help: 'A location name or a path like "Building A / Lager"; created at the top level when none matches.'),
             new ImportColumn('phone'),
             new ImportColumn('mobile'),
             new ImportColumn('start_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
@@ -59,14 +58,17 @@ class UserImporter implements Importer
         });
 
         foreach ($managers as $pending) {
-            $manager = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($pending['email'])])->first();
-            if ($manager === null) {
-                $result->warn($pending['line'], "manager {$pending['email']} not found, left empty");
-            } elseif ($manager->getKey() === $pending['id']) {
-                $result->warn($pending['line'], 'a user cannot be their own manager, left empty');
-            } else {
-                User::query()->whereKey($pending['id'])->update(['manager_id' => $manager->getKey()]);
-            }
+            $this->linkRow($pending['line'], $result, function () use ($pending, $result): void {
+                $manager = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($pending['email'])])->first();
+                if ($manager === null) {
+                    $result->warn($pending['line'], "manager {$pending['email']} not found, left empty");
+                } elseif ($manager->getKey() === $pending['id']) {
+                    $result->warn($pending['line'], 'a user cannot be their own manager, left empty');
+                } else {
+                    // A model update, so the activity log records the change.
+                    User::query()->findOrFail($pending['id'])->update(['manager_id' => $manager->getKey()]);
+                }
+            });
         }
 
         return $result;
@@ -87,15 +89,15 @@ class UserImporter implements Importer
             }
         }
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            throw new RowImportException("Invalid email: {$email}");
+            throw new RowImportException("Invalid email in email: {$email}.");
         }
         if (User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->exists()) {
             throw new RowImportException("A user with email {$email} already exists.");
         }
 
         $managerEmail = RelatedRecords::text($row['manager_email'] ?? null, 'manager_email', 255);
-        $start = ValueParser::date($row['start_date'] ?? null);
-        $end = ValueParser::date($row['end_date'] ?? null);
+        $start = ValueParser::date($row['start_date'] ?? null, 'start_date');
+        $end = ValueParser::date($row['end_date'] ?? null, 'end_date');
         if ($start !== null && $end !== null && $end < $start) {
             throw new RowImportException('end_date is before start_date.');
         }
@@ -117,8 +119,8 @@ class UserImporter implements Importer
         if (($department = RelatedRecords::text($row['department'] ?? null, 'department', 191)) !== null) {
             $attributes['department_id'] = RelatedRecords::findOrCreateByName(Department::class, $department)->getKey();
         }
-        if (($location = RelatedRecords::text($row['location'] ?? null, 'location', 191)) !== null) {
-            $attributes['location_id'] = RelatedRecords::findOrCreateByName(Location::class, $location)->getKey();
+        if (($locationId = $this->locationId($row['location'] ?? null)) !== null) {
+            $attributes['location_id'] = $locationId;
         }
 
         return [User::query()->create($attributes), $managerEmail];

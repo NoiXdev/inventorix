@@ -13,7 +13,9 @@ use Throwable;
 /**
  * Reads the first sheet of an .xlsx or a .csv (comma or semicolon, UTF-8 with or without
  * BOM) into rows keyed by column name. The first row is the header, matched by normalised
- * name in any order; unknown columns are ignored, blank rows skipped.
+ * name in any order; unknown columns are ignored, blank rows skipped. Cells come back as
+ * trimmed text, an int or float (xlsx number cells keep their type, so `12.075` is never
+ * read as a thousands-grouped `12075`), a date, or null.
  */
 final class SpreadsheetReader
 {
@@ -22,7 +24,7 @@ final class SpreadsheetReader
 
     /**
      * @param  list<ImportColumn>  $columns
-     * @return list<array<string, string|DateTimeInterface|null>>
+     * @return list<array<string, string|int|float|DateTimeInterface|null>>
      *
      * @throws ValidationException on `file`: unreadable, a required column missing, too many rows
      */
@@ -95,7 +97,8 @@ final class SpreadsheetReader
 
         $map = [];
         foreach ($header as $index => $cell) {
-            $name = $names[self::normalise((string) self::cell($cell))] ?? null;
+            // ValueParser::text casts any cell safely (a date-typed header cell as Y-m-d).
+            $name = $names[self::normalise(ValueParser::text(self::cell($cell)) ?? '')] ?? null;
             if ($name !== null && ! in_array($name, $map, true)) {
                 $map[$index] = $name;
             }
@@ -112,28 +115,17 @@ final class SpreadsheetReader
         return $map;
     }
 
-    /** A cell as text (numbers without a trailing `.0`), a date, or null when empty. */
-    private static function cell(mixed $value): string|DateTimeInterface|null
+    /** A cell as trimmed text, a number (int/float as read), a date, or null when empty. */
+    private static function cell(mixed $value): string|int|float|DateTimeInterface|null
     {
         return match (true) {
             $value === null => null,
             $value instanceof DateTimeInterface => $value,
             $value instanceof DateInterval => $value->format('%H:%I:%S'),
             is_bool($value) => $value ? '1' : '0',
-            is_int($value) => (string) $value,
-            is_float($value) => self::floatText($value),
+            is_int($value), is_float($value) => $value,
             default => ($text = ValueParser::trim((string) $value)) === '' ? null : $text,
         };
-    }
-
-    private static function floatText(float $value): string
-    {
-        if (floor($value) === $value && abs($value) < 1e15) {
-            return (string) (int) $value;
-        }
-        $text = (string) $value;
-
-        return str_contains($text, 'E') ? rtrim(rtrim(sprintf('%.10F', $value), '0'), '.') : $text;
     }
 
     /** @return \Generator<int, array<int, mixed>> line number => cells */

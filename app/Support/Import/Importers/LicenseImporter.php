@@ -80,31 +80,31 @@ class LicenseImporter implements Importer
             if ($seats === null) {
                 throw new RowImportException('Missing required value: seats.');
             }
-            if ($this->exists($name, $key)) {
-                throw new RowImportException("A license named {$name} with this product key already exists.");
+            if (($existing = $this->existing($name, $key)) !== null) {
+                throw new RowImportException("A license named {$name} with this product key already exists".RelatedRecords::deletedNote($existing).'.');
             }
 
             $email = RelatedRecords::text($row['licensed_to_email'] ?? null, 'licensed_to_email', 191);
             if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-                throw new RowImportException("Invalid email: {$email}");
+                throw new RowImportException("Invalid email in licensed_to_email: {$email}.");
             }
             $attributes = [
                 'name' => $name,
                 'product_key' => $key,
                 'licensed_to_name' => RelatedRecords::text($row['licensed_to_name'] ?? null, 'licensed_to_name', 191),
                 'licensed_to_email' => $email,
-                'purchase_date' => ValueParser::date($row['purchase_date'] ?? null),
+                'purchase_date' => ValueParser::date($row['purchase_date'] ?? null, 'purchase_date'),
                 'purchase_cost' => RelatedRecords::cost($row['purchase_cost'] ?? null),
                 'order_number' => RelatedRecords::text($row['order_number'] ?? null, 'order_number', 191),
                 'purchase_order' => RelatedRecords::text($row['purchase_order'] ?? null, 'purchase_order', 191),
-                'expiration_date' => ValueParser::date($row['expiration_date'] ?? null),
-                'termination_date' => ValueParser::date($row['termination_date'] ?? null),
+                'expiration_date' => ValueParser::date($row['expiration_date'] ?? null, 'expiration_date'),
+                'termination_date' => ValueParser::date($row['termination_date'] ?? null, 'termination_date'),
                 'min_amt' => RelatedRecords::integer($row['min_amt'] ?? null, 'min_amt', 0, 10000),
                 'notes' => RelatedRecords::text($row['notes'] ?? null, 'notes', 5000),
             ];
             foreach (['reassignable', 'maintained'] as $flag) {
                 if (RelatedRecords::text($row[$flag] ?? null, $flag, 20) !== null) {
-                    $attributes[$flag] = ValueParser::boolean($row[$flag]);
+                    $attributes[$flag] = ValueParser::boolean($row[$flag], $flag);
                 }
             }
 
@@ -129,17 +129,30 @@ class LicenseImporter implements Importer
         return $result;
     }
 
-    /** A license of this name (soft-deleted included) whose decrypted key equals $key (empty equals empty). */
-    private function exists(string $name, ?string $key): bool
+    /**
+     * A license of this name (live first, then soft-deleted) whose decrypted key equals $key,
+     * ignoring case and whitespace (empty equals empty), or null.
+     */
+    private function existing(string $name, ?string $key): ?License
     {
+        $wanted = self::comparableKey($key ?? '');
+
         return License::withTrashed()
             ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
             ->get()
-            ->contains(function (License $license) use ($key): bool {
+            ->filter(function (License $license) use ($wanted): bool {
                 $stored = $license->getRawOriginal('product_key') === null ? '' : $license->readableProductKey();
 
                 // A key that cannot be decrypted matches nothing.
-                return $stored !== null && $stored === ($key ?? '');
-            });
+                return $stored !== null && self::comparableKey($stored) === $wanted;
+            })
+            ->sortBy(fn (License $license) => $license->trashed() ? 1 : 0)
+            ->first();
+    }
+
+    /** A product key as compared for duplicates: lowercase, without any whitespace. */
+    private static function comparableKey(string $key): string
+    {
+        return mb_strtolower((string) preg_replace('/[\s\x{00A0}]+/u', '', $key));
     }
 }

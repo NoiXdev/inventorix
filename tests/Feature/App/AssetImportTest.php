@@ -7,6 +7,7 @@ use App\Enums\SystemStatus;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Category;
+use App\Models\Location;
 use App\Models\User;
 use App\Support\Assets\AssetImport;
 use App\Support\Import\Importer;
@@ -192,5 +193,45 @@ class AssetImportTest extends TestCase
         $this->assertSame(0, $again['imported']);
         $this->assertStringContainsString('IT-1', $again['failed'][0]['message']);
         $this->assertStringContainsString('warranty', $again['failed'][1]['message']);
+    }
+
+    public function test_location_path_ambiguity_and_created_warning(): void
+    {
+        $a = Location::create(['name' => 'Building A']);
+        $lager = Location::create(['name' => 'Lager', 'parent_id' => $a->id]);
+        Location::create(['name' => 'Lager']);
+
+        $result = $this->import([
+            $this->row(['serial' => 'S1', 'location' => 'Building A / Lager']),
+            $this->row(['serial' => 'S2', 'location' => 'Lager']),
+            $this->row(['serial' => 'S3', 'location' => 'Building A / Room 2']),
+        ]);
+
+        $this->assertSame(2, $result['imported']);
+        $this->assertSame([['row' => 3, 'message' => "Location Lager is ambiguous (2 matches); write it as a path like 'Building A / Lager'."]], $result['failed']);
+        $this->assertSame([['row' => 4, 'message' => 'location Room 2 created under Building A']], $result['warnings']);
+        $this->assertSame($lager->id, Asset::firstWhere('serial', 'S1')->location_id);
+    }
+
+    public function test_messages_name_the_column_and_deleted_duplicates(): void
+    {
+        $gone = Asset::factory()->create();
+        $gone->delete();
+
+        $result = $this->import([
+            $this->row(['id' => $gone->id]),
+            $this->row(['serial' => 'S2', 'purchase_cost' => '-5']),
+            $this->row(['serial' => 'S3', 'purchase_cost' => 'abc']),
+            $this->row(['serial' => 'S4', 'warranty_months' => '-1']),
+            $this->row(['serial' => 'S5', 'purchase_date' => '31.02.2026']),
+        ]);
+
+        $this->assertSame([
+            "An asset with id {$gone->id} already exists (possibly a deleted record).",
+            'Invalid number in purchase_cost: -5.',
+            'Invalid number in purchase_cost: abc.',
+            'Invalid whole number in warranty_months: -1.',
+            'Invalid date in purchase_date: 31.02.2026.',
+        ], array_column($result['failed'], 'message'));
     }
 }

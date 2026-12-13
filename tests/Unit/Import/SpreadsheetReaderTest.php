@@ -4,6 +4,7 @@ namespace Tests\Unit\Import;
 
 use App\Support\Import\ImportColumn;
 use App\Support\Import\SpreadsheetReader;
+use App\Support\Import\ValueParser;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Validation\ValidationException;
@@ -120,8 +121,37 @@ class SpreadsheetReaderTest extends TestCase
         ]), $this->columns());
 
         $this->assertSame('01234', $rows[0]['zip']);
-        $this->assertSame('42', $rows[0]['employee_number']);
-        $this->assertSame('12.5', $rows[1]['employee_number']);
+        // Number cells stay typed; text columns read them as written.
+        $this->assertSame(42, $rows[0]['employee_number']);
+        $this->assertSame('42', ValueParser::text($rows[0]['employee_number']));
+        $this->assertSame('12.5', ValueParser::text($rows[1]['employee_number']));
+    }
+
+    public function test_xlsx_number_cells_with_three_decimals_are_not_read_as_thousands(): void
+    {
+        $columns = [...$this->columns(), new ImportColumn('purchase_cost')];
+
+        $rows = SpreadsheetReader::read($this->xlsx([
+            ['first_name', 'purchase_cost'],
+            ['Ada', 12.075],
+            ['Max', 2.495],
+            ['Eve', 1500],
+        ]), $columns);
+
+        $this->assertSame(12.075, $rows[0]['purchase_cost']);
+        $this->assertContains(ValueParser::decimal($rows[0]['purchase_cost']), ['12.07', '12.08']);
+        $this->assertContains(ValueParser::decimal($rows[1]['purchase_cost']), ['2.49', '2.50']);
+        $this->assertSame('1500.00', ValueParser::decimal($rows[2]['purchase_cost']));
+    }
+
+    public function test_a_date_typed_header_cell_does_not_crash_the_reader(): void
+    {
+        $rows = SpreadsheetReader::read($this->xlsx([
+            ['first_name', new DateTimeImmutable('2026-03-05'), 'city'],
+            ['Ada', 'x', 'Bonn'],
+        ]), $this->columns());
+
+        $this->assertSame([['first_name' => 'Ada', 'employee_number' => null, 'city' => 'Bonn', 'zip' => null]], $this->values($rows));
     }
 
     public function test_excel_date_cell_comes_back_as_a_date(): void

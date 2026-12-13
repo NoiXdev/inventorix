@@ -46,6 +46,11 @@ export function ImportDialog({ area, label, columns, canImport }: Props) {
                         Upload an Excel (.xlsx) or CSV file, at most 2000 rows. The first row names the columns, in any
                         order; unknown columns are ignored. Rows that fail are listed, the others are imported.
                     </p>
+                    {area !== 'locations' && (
+                        <p className="text-sm text-muted-foreground">
+                            Import locations first — other imports create unknown locations at the top level.
+                        </p>
+                    )}
                     <Button variant="link" asChild className="px-0">
                         <a href={`/app/${area}/import/template`}>Download template</a>
                     </Button>

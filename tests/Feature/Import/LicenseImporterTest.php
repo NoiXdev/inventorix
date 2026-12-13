@@ -110,6 +110,34 @@ class LicenseImporterTest extends TestCase
             && collect($r['failed'])->pluck('row')->all() === [2, 5, 7, 9]);
     }
 
+    public function test_key_comparison_ignores_case_and_whitespace_and_names_deleted_matches(): void
+    {
+        License::factory()->create(['name' => 'Office', 'product_key' => 'abcd-1234', 'seats' => 1]);
+        License::factory()->create(['name' => 'Gone', 'product_key' => 'X-1', 'seats' => 1])->delete();
+
+        $this->upload(['name', 'seats', 'product_key'], [['Office', 1, ' ABCD-1234 '], ['Office', 1, 'ABCD 1234'], ['Gone', 1, 'x-1']])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1 && $r['failed'] === [
+                ['row' => 2, 'message' => 'A license named Office with this product key already exists.'],
+                ['row' => 4, 'message' => 'A license named Gone with this product key already exists (possibly a deleted record).'],
+            ]);
+        $this->assertSame(2, License::where('name', 'Office')->count()); // "ABCD 1234" is not "ABCD-1234"
+    }
+
+    public function test_bad_values_name_their_column(): void
+    {
+        $this->upload(['name', 'seats', 'expiration_date', 'maintained', 'licensed_to_email'], [
+            ['A', 1, '31.02.2026', '', ''],
+            ['B', 1, '', 'vielleicht', ''],
+            ['C', 'two', '', '', ''],
+            ['D', 1, '', '', 'nope'],
+        ])->assertSessionHas('importResult', fn ($r) => collect($r['failed'])->pluck('message')->all() === [
+            'Invalid date in expiration_date: 31.02.2026.',
+            'Invalid yes/no value in maintained: vielleicht.',
+            'Invalid whole number in seats: two.',
+            'Invalid email in licensed_to_email: nope.',
+        ]);
+    }
+
     public function test_reimport_doubles_nothing(): void
     {
         $rows = [['Office', 2, 'K1'], ['Other', 1, '']];

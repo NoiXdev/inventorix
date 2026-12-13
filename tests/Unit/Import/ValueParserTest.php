@@ -24,7 +24,7 @@ class ValueParserTest extends TestCase
     public function test_invalid_dates_throw(string $value): void
     {
         $this->expectException(RowImportException::class);
-        $this->expectExceptionMessage('Invalid date: '.$value);
+        $this->expectExceptionMessage('Invalid date: '.$value.'.');
         ValueParser::date($value);
     }
 
@@ -48,6 +48,37 @@ class ValueParserTest extends TestCase
             ['999.50', '999.50'], [' 12 ', '12.00'], ['-3,5', '-3.50'], [42, '42.00'], [12.5, '12.50'],
             ['', null], [null, null],
         ];
+    }
+
+    public function test_number_cells_skip_the_thousands_rule(): void
+    {
+        // An xlsx number cell is a float/int; only typed text may group thousands.
+        $this->assertContains(ValueParser::decimal(12.075), ['12.07', '12.08']);
+        $this->assertContains(ValueParser::decimal(2.495), ['2.49', '2.50']);
+        $this->assertSame('1500.00', ValueParser::decimal(1500));
+        $this->assertSame('1500.00', ValueParser::decimal(1500.0));
+        $this->assertSame(12, ValueParser::integer(12.0));
+        $this->assertSame('12.075', ValueParser::text(12.075));
+        $this->assertSame('1500', ValueParser::text(1500.0));
+    }
+
+    public function test_messages_name_the_column(): void
+    {
+        $cases = [
+            'Invalid date in expiration_date: 31.02.2026.' => fn () => ValueParser::date('31.02.2026', 'expiration_date'),
+            'Invalid number in purchase_cost: abc.' => fn () => ValueParser::decimal('abc', 'purchase_cost'),
+            'Invalid whole number in qty: 1.5.' => fn () => ValueParser::integer('1.5', 'qty'),
+            'Invalid whole number in qty: 2.5.' => fn () => ValueParser::integer(2.5, 'qty'),
+            'Invalid yes/no value in requestable: vielleicht.' => fn () => ValueParser::boolean('vielleicht', 'requestable'),
+        ];
+        foreach ($cases as $message => $parse) {
+            try {
+                $parse();
+                $this->fail("No exception for: {$message}");
+            } catch (RowImportException $e) {
+                $this->assertSame($message, $e->getMessage());
+            }
+        }
     }
 
     public function test_bad_decimal_throws(): void
@@ -103,6 +134,7 @@ class ValueParserTest extends TestCase
         $this->assertNull(ValueParser::text('   '));
         $this->assertNull(ValueParser::text(null));
         $this->assertSame('42', ValueParser::text(42));
+        $this->assertSame('42', ValueParser::text(42.0));
         $this->assertSame('Müller', ValueParser::text("\u{A0}Müller\u{A0} "));
         $this->assertNull(ValueParser::text("\u{A0}\u{A0}"));
         $this->assertSame('à', ValueParser::text('à'));

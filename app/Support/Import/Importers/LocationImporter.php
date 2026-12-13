@@ -9,12 +9,17 @@ use App\Support\Import\ImportColumn;
 use App\Support\Import\Importer;
 use App\Support\Import\ImportResult;
 use App\Support\Import\ImportsRows;
+use App\Support\Import\LocationPath;
 use App\Support\Import\RelatedRecords;
 use App\Support\Import\RowImportException;
+use App\Support\Import\SpreadsheetReader;
+use App\Support\Import\ValueParser;
 
 /**
- * Creates locations. Parents (by name) and managers (by e-mail) are linked in a second pass,
- * so a parent may come later in the file.
+ * Creates locations. Parents (by name or by a path like "Building A / Lager") and managers (by
+ * e-mail) are linked in a second pass, so a parent may come later in the file. A plain parent
+ * name that would match more than one location (in the database or in this file) fails the
+ * row: it has to be written as a path.
  */
 class LocationImporter implements Importer
 {
@@ -29,12 +34,12 @@ class LocationImporter implements Importer
     {
         return [
             new ImportColumn('name', required: true, help: 'The same name under the same parent fails the row.'),
-            new ImportColumn('parent', help: 'Name of the parent location; may be in the same file.'),
+            new ImportColumn('parent', help: 'Name of the parent location, or a path like "Building A / Lager" when the name is not unique; may be in the same file.'),
             new ImportColumn('address'),
             new ImportColumn('address2'),
             new ImportColumn('city'),
             new ImportColumn('state'),
-            new ImportColumn('zip', help: 'Kept as text, leading zeros stay.'),
+            new ImportColumn('zip', help: 'Format the column as text in Excel to keep leading zeros.'),
             new ImportColumn('country', help: 'Two-letter code, e.g. DE.'),
             new ImportColumn('phone'),
             new ImportColumn('currency', help: 'e.g. EUR.'),
@@ -46,31 +51,37 @@ class LocationImporter implements Importer
     public function import(array $rows, User $actor, int $firstLine = 2): ImportResult
     {
         $result = new ImportResult;
-        /** @var array<string, true> $seen "name|parent" keys of rows created in this file */
+        /** @var array<string, true> $seen keys (see key()) of rows created in this file */
         $seen = [];
         /** @var list<string> $created */
         $created = [];
-        /** @var list<array{line:int, id:string, parent:?string, manager:?string}> $pending */
+        /** @var list<array{line:int, id:string, parent:?list<string>, manager:?string}> $pending */
         $pending = [];
+        $planned = $this->planned($rows, $firstLine);
 
-        $this->eachRow($rows, $firstLine, $result, function (array $row, int $line) use (&$seen, &$created, &$pending): void {
+        $this->eachRow($rows, $firstLine, $result, function (array $row, int $line) use (&$seen, &$created, &$pending, $planned): void {
             $name = RelatedRecords::text($row['name'] ?? null, 'name', 191);
             if ($name === null) {
                 throw new RowImportException('Missing required value: name.');
             }
-            $parent = RelatedRecords::text($row['parent'] ?? null, 'parent', 191);
-            $key = mb_strtolower($name).'|'.mb_strtolower($parent ?? '');
-            if (isset($seen[$key]) || $this->existsInDatabase($name, $parent, $created)) {
-                throw new RowImportException($parent !== null
-                    ? "A location named {$name} already exists (under {$parent} or without a parent)."
-                    : "A location named {$name} already exists.");
+            $parentCell = RelatedRecords::text($row['parent'] ?? null, 'parent', 1000);
+            $parent = $parentCell === null ? null : LocationPath::segments($parentCell);
+            $key = self::key($name, $parent);
+            $inFile = isset($seen[$key]);
+            if ($inFile || ($existing = $this->existingInDatabase($name, $parent, $created)) !== null) {
+                throw new RowImportException(($parent !== null
+                    ? "A location named {$name} already exists (under ".implode(LocationPath::SEPARATOR, $parent).' or without a parent)'
+                    : "A location named {$name} already exists").($inFile ? '' : RelatedRecords::deletedNote($existing)).'.');
+            }
+            if ($parent !== null && count($parent) === 1) {
+                $this->assertUnambiguousParent($parent[0], $line, $planned, $seen, $created);
             }
 
             $country = RelatedRecords::text($row['country'] ?? null, 'country', 191);
             if ($country !== null) {
                 $country = strtoupper($country);
                 if (! in_array($country, Countries::CODES, true)) {
-                    throw new RowImportException("Unknown country code: {$country}");
+                    throw new RowImportException("Unknown country code in country: {$country}.");
                 }
             }
 
@@ -96,64 +107,161 @@ class LocationImporter implements Importer
         });
 
         foreach ($pending as $p) {
-            $this->link($p, $result, $created);
+            if ($p['manager'] !== null) {
+                $this->linkRow($p['line'], $result, fn () => $this->linkManager($p, $result));
+            }
         }
+        $this->linkParents(array_values(array_filter($pending, fn (array $p) => $p['parent'] !== null)), $result);
+
+        usort($result->warnings, fn (array $a, array $b) => $a['row'] <=> $b['row']);
 
         return $result;
     }
 
     /**
-     * Whether a location of this name exists that was not created by this file (those are
-     * tracked in memory: their parent is not linked yet) under a parent of that name, or, when
-     * the row names a parent, with no parent: a row whose parent was not found or rejected
-     * is stored without one, and a re-import must not create it again.
+     * The name and parent cell of every row, by line, for the ambiguity check of parent names
+     * that later rows of the file will create.
      *
-     * @param  list<string>  $createdIds
+     * @return list<array{line:int, name:string, parent:?list<string>}>
      */
-    private function existsInDatabase(string $name, ?string $parent, array $createdIds): bool
+    private function planned(array $rows, int $firstLine): array
     {
-        return Location::withTrashed()
-            ->with('parent')
-            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
-            ->whereNotIn('id', $createdIds)
-            ->get()
-            ->contains(fn (Location $l) => mb_strtolower($l->parent?->name ?? '') === mb_strtolower($parent ?? '')
-                || ($parent !== null && $l->parent_id === null));
+        $planned = [];
+        foreach (array_values($rows) as $index => $row) {
+            $name = ValueParser::text($row['name'] ?? null);
+            if ($name === null) {
+                continue;
+            }
+            try {
+                $parentCell = ValueParser::text($row['parent'] ?? null);
+                $parent = $parentCell === null ? null : LocationPath::segments($parentCell);
+            } catch (RowImportException) {
+                continue; // that row fails on its own
+            }
+            $planned[] = ['line' => SpreadsheetReader::lineOf($row, $firstLine + $index), 'name' => $name, 'parent' => $parent];
+        }
+
+        return $planned;
     }
 
     /**
-     * @param  array{line:int, id:string, parent:?string, manager:?string}  $p
+     * Fails the row when a plain parent name matches more than one location: live ones in the
+     * database (which include rows of this file created so far) plus later rows of this file
+     * that will be created (not duplicates of existing or earlier rows).
+     *
+     * @param  list<array{line:int, name:string, parent:?list<string>}>  $planned
+     * @param  array<string, true>  $seen
      * @param  list<string>  $createdIds
      */
-    private function link(array $p, ImportResult $result, array $createdIds): void
+    private function assertUnambiguousParent(string $parent, int $line, array $planned, array $seen, array $createdIds): void
     {
-        $updates = [];
-        if ($p['parent'] !== null) {
-            // A parent of this file wins over an older location of the same name.
-            $parent = Location::query()
-                ->whereIn('id', $createdIds)
-                ->whereRaw('LOWER(name) = ?', [mb_strtolower($p['parent'])])
-                ->orderBy('created_at')->first()
-                ?? RelatedRecords::findByName(Location::class, $p['parent']);
-            $location = Location::query()->find($p['id']);
-            if ($parent === null) {
-                $result->warn($p['line'], "parent {$p['parent']} not found, left empty");
-            } elseif ($parent->getKey() === $p['id'] || in_array($parent->getKey(), $location->descendantIds(), true)) {
-                $result->warn($p['line'], "parent {$p['parent']} would put the location inside itself, left empty");
-            } else {
-                $updates['parent_id'] = $parent->getKey();
+        $matches = LocationPath::matches([$parent]);
+        $later = [];
+        foreach ($planned as $p) {
+            if ($p['line'] <= $line || mb_strtolower($p['name']) !== mb_strtolower($parent)) {
+                continue;
             }
-        }
-        if ($p['manager'] !== null) {
-            $manager = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($p['manager'])])->first();
-            if ($manager === null) {
-                $result->warn($p['line'], "manager {$p['manager']} not found, left empty");
-            } else {
-                $updates['manager_id'] = $manager->getKey();
+            $key = self::key($p['name'], $p['parent']);
+            if (isset($seen[$key]) || isset($later[$key]) || $this->existingInDatabase($p['name'], $p['parent'], $createdIds) !== null) {
+                continue;
             }
+            $later[$key] = true;
         }
-        if ($updates !== []) {
-            Location::query()->whereKey($p['id'])->update($updates);
+
+        $count = $matches->count() + count($later);
+        if ($count > 1) {
+            throw new RowImportException(LocationPath::ambiguous('Parent', [$parent], $matches, $count));
+        }
+    }
+
+    /**
+     * The location of this name, not created by this file (those are tracked in memory: their
+     * parent is not linked yet), that this row would duplicate: one under the parent the row
+     * names (the path's last segments), or, when the row names a parent, one with no parent (a
+     * row whose parent was not found or rejected is stored without one, and a re-import must
+     * not create it again). Live ones first, soft-deleted ones (and their soft-deleted parents)
+     * count too.
+     *
+     * @param  list<string>|null  $parent
+     * @param  list<string>  $createdIds
+     */
+    private function existingInDatabase(string $name, ?array $parent, array $createdIds): ?Location
+    {
+        $prefix = array_map(mb_strtolower(...), $parent ?? []);
+
+        return Location::withTrashed()
+            ->with(['parent' => fn ($q) => $q->withTrashed()])
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+            ->whereNotIn('id', $createdIds)
+            ->get()
+            ->filter(fn (Location $l) => $l->parent === null
+                || ($prefix !== [] && array_slice(LocationPath::ancestorNames($l), -count($prefix)) === $prefix))
+            ->sortBy(fn (Location $l) => $l->trashed() ? 1 : 0)
+            ->first();
+    }
+
+    /** @param  list<string>|null  $parent */
+    private static function key(string $name, ?array $parent): string
+    {
+        return mb_strtolower($name).'|'.implode("\x1F", array_map(mb_strtolower(...), $parent ?? []));
+    }
+
+    /** @param  array{line:int, id:string, parent:?list<string>, manager:?string}  $p */
+    private function linkManager(array $p, ImportResult $result): void
+    {
+        $manager = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower((string) $p['manager'])])->first();
+        if ($manager === null) {
+            $result->warn($p['line'], "manager {$p['manager']} not found, left empty");
+
+            return;
+        }
+        Location::query()->findOrFail($p['id'])->update(['manager_id' => $manager->getKey()]);
+    }
+
+    /**
+     * Links parents in rounds: a path may run through locations of this file whose own parent is
+     * linked in the same pass, so one that names nothing yet is retried while others progress.
+     *
+     * @param  list<array{line:int, id:string, parent:list<string>, manager:?string}>  $todo
+     */
+    private function linkParents(array $todo, ImportResult $result): void
+    {
+        do {
+            $retry = [];
+            foreach ($todo as $p) {
+                $missing = false;
+                $this->linkRow($p['line'], $result, function () use ($p, $result, &$missing): void {
+                    $written = implode(LocationPath::SEPARATOR, $p['parent']);
+                    $matches = LocationPath::matches($p['parent']);
+                    if ($matches->isEmpty()) {
+                        $missing = true;
+
+                        return;
+                    }
+                    if ($matches->count() > 1) {
+                        $result->warn($p['line'], rtrim(LocationPath::ambiguous('parent', $p['parent'], $matches), '.').', left empty');
+
+                        return;
+                    }
+                    $parent = $matches->first();
+                    $location = Location::query()->findOrFail($p['id']);
+                    if ($parent->getKey() === $p['id'] || in_array($parent->getKey(), $location->descendantIds(), true)) {
+                        $result->warn($p['line'], "parent {$written} would put the location inside itself, left empty");
+
+                        return;
+                    }
+                    $location->update(['parent_id' => $parent->getKey()]);
+                });
+                if ($missing) {
+                    $retry[] = $p;
+                }
+            }
+            $progress = count($retry) < count($todo);
+            $todo = $retry;
+        } while ($progress && $todo !== []);
+
+        foreach ($todo as $p) {
+            $result->warn($p['line'], 'parent '.implode(LocationPath::SEPARATOR, $p['parent']).' not found, left empty');
         }
     }
 }

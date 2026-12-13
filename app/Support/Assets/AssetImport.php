@@ -6,7 +6,6 @@ use App\Enums\CategoryType;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Category;
-use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\StatusLabel;
 use App\Models\Supplier;
@@ -15,6 +14,7 @@ use App\Support\Import\ImportColumn;
 use App\Support\Import\Importer;
 use App\Support\Import\ImportResult;
 use App\Support\Import\ImportsRows;
+use App\Support\Import\RelatedRecords;
 use App\Support\Import\RowImportException;
 use App\Support\Import\ValueParser;
 use DateTimeInterface;
@@ -32,6 +32,7 @@ class AssetImport implements Importer
         'status' => 'A status label name, e.g. "Ready to deploy".',
         'category' => 'Set on a new model only.',
         'model' => 'Needs a manufacturer.',
+        'location' => 'A name or a path like "Building A / Lager"; created at the top level when none matches.',
         'assigned_user' => 'Full name; a user is created when none matches.',
         'purchase_date' => 'YYYY-MM-DD or DD.MM.YYYY.',
         'warranty_months' => 'Whole months.',
@@ -67,18 +68,19 @@ class AssetImport implements Importer
     }
 
     /**
-     * The row as strings keyed by AssetCsv::HEADERS. Values of the legacy-only columns
+     * The row keyed by AssetCsv::HEADERS: text, or an int/float for xlsx number cells (kept
+     * typed so a cost of 12.075 is not read as 12075). Values of the legacy-only columns
      * (converted by AssetCsv::fromLegacy) fill only current fields that are empty, so a
      * current column always wins.
      *
-     * @param  array<string, string|DateTimeInterface|null>  $row
-     * @return array<string, string>
+     * @param  array<string, string|int|float|DateTimeInterface|null>  $row
+     * @return array<string, string|int|float>
      */
     private function normalise(array $row): array
     {
-        $row = array_map(fn ($v) => $v instanceof DateTimeInterface ? $v->format('Y-m-d') : trim((string) $v), $row);
+        $row = array_map(fn ($v) => is_int($v) || is_float($v) ? $v : (ValueParser::text($v) ?? ''), $row);
         $current = array_merge(array_fill_keys(AssetCsv::HEADERS, ''), array_intersect_key($row, array_flip(AssetCsv::HEADERS)));
-        if (array_filter(array_intersect_key($row, array_flip(self::LEGACY_ONLY)), fn (string $v) => $v !== '') === []) {
+        if (array_filter(array_intersect_key($row, array_flip(self::LEGACY_ONLY)), fn ($v) => $v !== '') === []) {
             return $current;
         }
 
@@ -93,13 +95,13 @@ class AssetImport implements Importer
 
     private function importRow(array $row): void
     {
-        $get = fn (string $k): string => trim((string) ($row[$k] ?? ''));
+        $get = fn (string $k): string => ValueParser::text($row[$k] ?? null) ?? '';
 
         $id = $get('id');
         $asset = new Asset;
         if ($id !== '') {
-            if (Asset::withTrashed()->whereKey($id)->exists()) {
-                throw new RowImportException("An asset with id [{$id}] already exists.");
+            if (($existing = Asset::withTrashed()->find($id)) !== null) {
+                throw new RowImportException("An asset with id {$id} already exists".RelatedRecords::deletedNote($existing).'.');
             }
             $asset->{$asset->getKeyName()} = $id;
         }
@@ -128,9 +130,7 @@ class AssetImport implements Importer
             }
         }
 
-        if (($location = $get('location')) !== '') {
-            $asset->location_id = $this->firstOrCreateByName(Location::class, $location)->getKey();
-        }
+        $asset->location_id = $this->locationId($row['location'] ?? null);
         if (($user = $get('assigned_user')) !== '') {
             $asset->assignTo($this->resolveOwner($user));
         }
@@ -140,16 +140,17 @@ class AssetImport implements Importer
 
         $asset->name = $get('name') ?: null;
         if (($tag = $get('asset_tag')) !== '') {
+            // Unique among live assets, like the form.
             if (Asset::query()->where('asset_tag', $tag)->exists()) {
-                throw new RowImportException("An asset with tag [{$tag}] already exists.");
+                throw new RowImportException("An asset with tag {$tag} already exists.");
             }
             $asset->asset_tag = $tag;
         }
         $asset->serial = $get('serial') ?: null;
-        $asset->purchase_date = ValueParser::date($get('purchase_date'));
-        $asset->purchase_cost = $this->parseCost($get('purchase_cost'));
+        $asset->purchase_date = ValueParser::date($get('purchase_date'), 'purchase_date');
+        $asset->purchase_cost = $this->parseCost($row['purchase_cost'] ?? null);
         $asset->order_number = $get('order_number') ?: null;
-        $asset->warranty_months = $this->parseMonths($get('warranty_months'));
+        $asset->warranty_months = $this->parseMonths($row['warranty_months'] ?? null);
         $asset->notes = $get('notes') ?: null;
 
         $asset->save();
@@ -160,29 +161,23 @@ class AssetImport implements Importer
         }
     }
 
-    private function parseCost(string $value): ?string
+    /** A cost of 0 or more ("Invalid number in purchase_cost: -5." otherwise). */
+    private function parseCost(mixed $value): ?string
     {
-        try {
-            $cost = ValueParser::decimal($value);
-        } catch (RowImportException) {
-            $cost = '-1';
-        }
+        $cost = ValueParser::decimal($value, 'purchase_cost');
         if ($cost !== null && (float) $cost < 0) {
-            throw new RowImportException("Invalid purchase cost [{$value}].");
+            throw new RowImportException('Invalid number in purchase_cost: '.ValueParser::text($value).'.');
         }
 
         return $cost;
     }
 
-    private function parseMonths(string $value): ?int
+    /** Whole months, 0 or more ("Invalid whole number in warranty_months: -1." otherwise). */
+    private function parseMonths(mixed $value): ?int
     {
-        try {
-            $months = ValueParser::integer($value);
-        } catch (RowImportException) {
-            $months = -1;
-        }
+        $months = ValueParser::integer($value, 'warranty_months');
         if ($months !== null && $months < 0) {
-            throw new RowImportException("Invalid warranty months [{$value}].");
+            throw new RowImportException('Invalid whole number in warranty_months: '.ValueParser::text($value).'.');
         }
 
         return $months;
@@ -201,7 +196,7 @@ class AssetImport implements Importer
 
         return StatusLabel::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])->first()
             ?? StatusLabel::query()->where('system_key', $value)->first()
-            ?? throw new RowImportException("Unknown status [{$value}].");
+            ?? throw new RowImportException("Unknown status: {$value}.");
     }
 
     /** @param class-string<Model> $modelClass */

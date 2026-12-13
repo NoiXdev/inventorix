@@ -36,7 +36,7 @@ class ComponentImporter extends StockItemImporter
             new ImportColumn('model_number'),
             new ImportColumn('serial'),
             new ImportColumn('min_amt'),
-            new ImportColumn('location', help: 'Created when none matches.'),
+            new ImportColumn('location', help: 'A name or a path like "Building A / Lager"; created at the top level when none matches.'),
             new ImportColumn('supplier', help: 'Created when none matches.'),
             new ImportColumn('order_number'),
             new ImportColumn('purchase_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
@@ -51,7 +51,7 @@ class ComponentImporter extends StockItemImporter
             'serial' => RelatedRecords::text($row['serial'] ?? null, 'serial', 191),
             'supplier_id' => $this->supplierId($row),
             'order_number' => RelatedRecords::text($row['order_number'] ?? null, 'order_number', 191),
-            'purchase_date' => ValueParser::date($row['purchase_date'] ?? null),
+            'purchase_date' => ValueParser::date($row['purchase_date'] ?? null, 'purchase_date'),
             'purchase_cost' => RelatedRecords::cost($row['purchase_cost'] ?? null),
         ];
     }

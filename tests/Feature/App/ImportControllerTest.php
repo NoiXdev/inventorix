@@ -73,7 +73,7 @@ class ImportControllerTest extends TestCase
             ->post('/app/assets/import', ['file' => $this->csvFile("status,serial\nin-use,SN-1\nnonsense,SN-2\n")])
             ->assertRedirect('/app/assets')
             ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1
-                && $r['failed'] === [['row' => 3, 'message' => 'Unknown status [nonsense].']]
+                && $r['failed'] === [['row' => 3, 'message' => 'Unknown status: nonsense.']]
                 && $r['warnings'] === []);
 
         $this->actingAs($actor)

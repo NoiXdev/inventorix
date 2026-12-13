@@ -80,7 +80,7 @@ class User extends Authenticatable
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['permissions', 'login_enabled'])
+            ->logOnly(['permissions', 'login_enabled', 'manager_id'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->useLogName('user');

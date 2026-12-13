@@ -134,20 +134,102 @@ class LocationImporterTest extends TestCase
         $this->assertSame(1, Location::where('name', 'Room')->count());
     }
 
-    public function test_ambiguous_parent_prefers_the_location_of_this_file(): void
+    public function test_a_parent_name_matching_two_locations_fails_and_a_path_resolves(): void
     {
         $site = Location::create(['name' => 'Site']);
         $old = Location::create(['name' => 'Main', 'parent_id' => $site->id]);
-        $this->travel(-1)->minute(); // the older one by creation time is the DB match
-        $old->forceFill(['created_at' => now()])->save();
-        $this->travel(1)->minute();
 
-        $this->upload([['Hall', 'Main', '', '', ''], ['Main', '', '', '', '']])
-            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2 && $r['warnings'] === []);
+        $this->upload([
+            ['Hall', 'Main', '', '', ''],           // DB Main + the Main of row 4: ambiguous
+            ['Hall 2', 'Site / Main', '', '', ''],  // a path names the existing one
+            ['Main', '', '', '', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2 && $r['warnings'] === []
+            && $r['failed'] === [['row' => 2, 'message' => "Parent Main is ambiguous (2 matches); write it as a path like 'Site / Main'."]]);
 
-        $new = Location::where('name', 'Main')->whereNull('parent_id')->sole();
-        $this->assertNotSame($old->id, $new->id);
-        $this->assertSame($new->id, Location::where('name', 'Hall')->value('parent_id'));
+        $this->assertSame($old->id, Location::where('name', 'Hall 2')->value('parent_id'));
+        $this->assertNull(Location::where('name', 'Hall')->first());
+    }
+
+    public function test_a_parent_name_made_ambiguous_by_rows_of_the_file_fails(): void
+    {
+        $this->upload([
+            ['HQ', '', '', '', ''],
+            ['Branch', '', '', '', ''],
+            ['Lager', 'HQ', '', '', ''],
+            ['Lager', 'Branch', '', '', ''],
+            ['Regal', 'Lager', '', '', ''],          // two Lagers in this file
+            ['Regal', 'HQ / Lager', '', '', ''],     // path through rows of this file
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 5 && $r['warnings'] === []
+            && collect($r['failed'])->pluck('row')->all() === [6]
+            && str_starts_with($r['failed'][0]['message'], 'Parent Lager is ambiguous (2 matches)'));
+
+        $hqLager = Location::where('name', 'Lager')->where('parent_id', Location::where('name', 'HQ')->value('id'))->sole();
+        $this->assertSame($hqLager->id, Location::where('name', 'Regal')->value('parent_id'));
+    }
+
+    public function test_a_path_parent_through_a_row_defined_later_is_linked(): void
+    {
+        $this->upload([
+            ['Regal', 'HQ / Lager', '', '', ''],
+            ['Lager', 'HQ', '', '', ''],
+            ['HQ', '', '', '', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 3 && $r['warnings'] === []);
+
+        $this->assertSame(Location::where('name', 'Lager')->value('id'), Location::where('name', 'Regal')->value('parent_id'));
+    }
+
+    public function test_reimport_with_a_unique_parent_still_fails_only_as_duplicates(): void
+    {
+        $rows = [['HQ', '', '', '', ''], ['Room', 'HQ', '', '', '']];
+        $actor = $this->actor();
+        $this->upload($rows, $actor);
+
+        $this->upload($rows, $actor)->assertSessionHas('importResult', fn ($r) => $r['imported'] === 0
+            && collect($r['failed'])->pluck('message')->all() === [
+                'A location named HQ already exists.',
+                'A location named Room already exists (under HQ or without a parent).',
+            ]);
+    }
+
+    public function test_a_duplicate_under_a_deleted_parent_is_recognised(): void
+    {
+        $parent = Location::create(['name' => 'Old Site']);
+        Location::create(['name' => 'Store', 'parent_id' => $parent->id]);
+        $parent->delete();
+
+        $this->upload([['Store', 'Old Site', '', '', '']])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 0 && $r['failed'] === [
+                ['row' => 2, 'message' => 'A location named Store already exists (under Old Site or without a parent).'],
+            ]);
+        $this->assertSame(1, Location::where('name', 'Store')->count());
+    }
+
+    public function test_a_duplicate_of_a_deleted_location_says_so(): void
+    {
+        Location::create(['name' => 'Gone'])->delete();
+
+        $this->upload([['Gone', '', '', '', '']])
+            ->assertSessionHas('importResult', fn ($r) => $r['failed'] === [
+                ['row' => 2, 'message' => 'A location named Gone already exists (possibly a deleted record).'],
+            ]);
+    }
+
+    public function test_an_unexpected_error_while_linking_becomes_a_warning(): void
+    {
+        $manager = User::factory()->create(['email' => 'boss@example.com']);
+        Location::updating(function (Location $l) {
+            if ($l->isDirty('manager_id')) {
+                throw new \RuntimeException('boom');
+            }
+        });
+
+        $this->upload([['HQ', '', '', '', 'boss@example.com'], ['Room', 'HQ', '', '', '']])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2 && $r['failed'] === []
+                && $r['warnings'] === [['row' => 2, 'message' => 'references could not be linked (unexpected error), left empty']]);
+
+        $this->assertNull(Location::where('name', 'HQ')->value('manager_id'));
+        $this->assertSame(Location::where('name', 'HQ')->value('id'), Location::where('name', 'Room')->value('parent_id'));
+        $this->assertNotNull($manager);
     }
 
     public function test_all_columns_are_stored(): void

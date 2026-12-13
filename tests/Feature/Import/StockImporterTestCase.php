@@ -4,6 +4,7 @@ namespace Tests\Feature\Import;
 
 use App\Enums\CategoryType;
 use App\Models\Category;
+use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -111,6 +112,60 @@ abstract class StockImporterTestCase extends TestCase
         $this->assertSame($a->location_id, $b->location_id);
         $this->assertNotNull($a->location_id);
         $this->assertSame(1, Manufacturer::count());
+    }
+
+    public function test_a_created_location_warns_and_a_path_resolves_through_the_hierarchy(): void
+    {
+        $a = Location::create(['name' => 'Building A']);
+        $lagerA = Location::create(['name' => 'Lager', 'parent_id' => $a->id]);
+        Location::create(['name' => 'Lager', 'parent_id' => Location::create(['name' => 'Building B'])->id]);
+
+        $this->upload(['name', 'qty', 'location'], [
+            ['A', 1, 'Building A / Lager'],
+            ['B', 1, 'Lager'],                 // two matches: fails
+            ['C', 1, 'Rack 9'],                // created at top level
+            ['D', 1, 'Building A / Shelf'],    // created under Building A
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 3
+            && $r['failed'] === [['row' => 3, 'message' => "Location Lager is ambiguous (2 matches); write it as a path like 'Building A / Lager'."]]
+            && $r['warnings'] === [
+                ['row' => 4, 'message' => 'location Rack 9 created at top level'],
+                ['row' => 5, 'message' => 'location Shelf created under Building A'],
+            ]);
+
+        $this->assertSame($lagerA->id, $this->model()::where('name', 'A')->value('location_id'));
+        $this->assertNull(Location::where('name', 'Rack 9')->value('parent_id'));
+        $this->assertSame($a->id, Location::where('name', 'Shelf')->value('parent_id'));
+    }
+
+    public function test_a_name_made_ambiguous_by_an_earlier_row_of_the_file_fails(): void
+    {
+        Location::create(['name' => 'Lager']);
+
+        $this->upload(['name', 'qty', 'location'], [
+            ['A', 1, 'Lager'],                 // the one existing Lager
+            ['B', 1, 'Building C / Lager'],    // creates a second Lager
+            ['C', 1, 'lager'],                 // now ambiguous
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 2
+            && collect($r['failed'])->pluck('row')->all() === [4]
+            && str_contains($r['failed'][0]['message'], 'Location lager is ambiguous (2 matches)'));
+    }
+
+    public function test_a_failed_row_keeps_no_location_and_no_warning(): void
+    {
+        $this->upload(['name', 'qty', 'location', 'min_amt'], [['A', 1, 'Brand New', 'lots']])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 0 && $r['warnings'] === []
+                && $r['failed'] === [['row' => 2, 'message' => 'Invalid whole number in min_amt: lots.']]);
+        $this->assertSame(0, Location::count());
+    }
+
+    public function test_a_duplicate_of_a_deleted_record_says_so(): void
+    {
+        $this->model()::factory()->create(['name' => 'Gone', 'manufacturer_id' => null, 'model_number' => null, 'qty' => 1])->delete();
+
+        $this->upload(['name', 'qty'], [['Gone', 1]])
+            ->assertSessionHas('importResult', fn ($r) => $r['failed'] === [
+                ['row' => 2, 'message' => 'Gone already exists with this manufacturer and model number (possibly a deleted record).'],
+            ]);
     }
 
     public function test_bad_values_fail_the_row_cleanly(): void

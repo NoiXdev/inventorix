@@ -4,7 +4,6 @@ namespace App\Support\Import\Importers;
 
 use App\Enums\CategoryType;
 use App\Models\Category;
-use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
 use App\Models\User;
@@ -65,18 +64,17 @@ abstract class StockItemImporter implements Importer
 
             $category = RelatedRecords::text($row['category'] ?? null, 'category', 191);
             $manufacturer = RelatedRecords::text($row['manufacturer'] ?? null, 'manufacturer', 191);
-            $location = RelatedRecords::text($row['location'] ?? null, 'location', 191);
             $attributes['category_id'] = $category === null ? null : RelatedRecords::findOrCreateByName(
                 Category::class, $category, ['category_type' => $this->categoryType()],
             )->getKey();
             $attributes['manufacturer_id'] = $manufacturer === null ? null
                 : RelatedRecords::findOrCreateByName(Manufacturer::class, $manufacturer)->getKey();
-            $attributes['location_id'] = $location === null ? null
-                : RelatedRecords::findOrCreateByName(Location::class, $location)->getKey();
+            $attributes['location_id'] = $this->locationId($row['location'] ?? null);
 
             // After the lookups, so a manufacturer created by an earlier row of this file counts.
-            if ($this->exists($model, $name, $attributes['manufacturer_id'], $modelNumber)) {
-                throw new RowImportException("{$name}".($modelNumber !== null ? " ({$modelNumber})" : '').' already exists with this manufacturer and model number.');
+            if (($existing = $this->existing($model, $name, $attributes['manufacturer_id'], $modelNumber)) !== null) {
+                throw new RowImportException("{$name}".($modelNumber !== null ? " ({$modelNumber})" : '')
+                    .' already exists with this manufacturer and model number'.RelatedRecords::deletedNote($existing).'.');
             }
 
             $model::query()->create($attributes);
@@ -103,16 +101,22 @@ abstract class StockItemImporter implements Importer
     {
         return RelatedRecords::text($row[$column] ?? null, $column, 20) === null
             ? []
-            : [$column => ValueParser::boolean($row[$column])];
+            : [$column => ValueParser::boolean($row[$column], $column)];
     }
 
-    /** @param class-string<Model> $model */
-    private function exists(string $model, string $name, ?string $manufacturerId, ?string $modelNumber): bool
+    /**
+     * The record (live first, then soft-deleted) this row would duplicate, or null.
+     *
+     * @param  class-string<Model>  $model
+     */
+    private function existing(string $model, string $name, ?string $manufacturerId, ?string $modelNumber): ?Model
     {
         return $model::query()->withTrashed()
             ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
             ->where('manufacturer_id', $manufacturerId)
-            ->get(['model_number'])
-            ->contains(fn (Model $m) => mb_strtolower($m->model_number ?? '') === mb_strtolower($modelNumber ?? ''));
+            ->get()
+            ->filter(fn (Model $m) => mb_strtolower($m->model_number ?? '') === mb_strtolower($modelNumber ?? ''))
+            ->sortBy(fn (Model $m) => $m->trashed() ? 1 : 0)
+            ->first();
     }
 }

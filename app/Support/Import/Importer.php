@@ -18,7 +18,7 @@ interface Importer
     public function columns(): array;
 
     /**
-     * @param  list<array<string, string|\DateTimeInterface|null>>  $rows  keyed by column name (as SpreadsheetReader returns them)
+     * @param  list<array<string, string|int|float|\DateTimeInterface|null>>  $rows  keyed by column name (as SpreadsheetReader returns them)
      * @param  int  $firstLine  line number of $rows[0], used when a row carries no SpreadsheetReader::LINE
      */
     public function import(array $rows, User $actor, int $firstLine = 2): ImportResult;
