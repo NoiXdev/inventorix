@@ -54,6 +54,10 @@ final class ValueParser
         }
 
         $normalised = str_replace(' ', '', $text);
+        // One separator followed by exactly three digits groups thousands: 1.500, 1,234.
+        if (preg_match('/^-?\d{1,3}[.,]\d{3}$/', $normalised)) {
+            $normalised = str_replace(['.', ','], '', $normalised);
+        }
         $decimal = max((int) strrpos($normalised, '.'), (int) strrpos($normalised, ','));
         if (str_contains($normalised, '.') || str_contains($normalised, ',')) {
             $separator = $normalised[$decimal];
@@ -121,8 +125,14 @@ final class ValueParser
         if (is_bool($value)) {
             return $value ? '1' : '0';
         }
-        $text = trim((string) $value, " \t\n\r\0\x0B");
+        $text = self::trim((string) $value);
 
         return $text === '' ? null : $text;
+    }
+
+    /** trim() that also removes non-breaking spaces (U+00A0). */
+    public static function trim(string $value): string
+    {
+        return preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', $value) ?? trim($value);
     }
 }

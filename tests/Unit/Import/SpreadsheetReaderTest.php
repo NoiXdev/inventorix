@@ -55,6 +55,14 @@ class SpreadsheetReaderTest extends TestCase
         $this->assertSame([['first_name' => 'Ada', 'employee_number' => 'E7', 'city' => 'Bonn', 'zip' => null]], $this->values($rows));
     }
 
+    public function test_non_breaking_spaces_are_trimmed_from_headers_and_values(): void
+    {
+        $rows = SpreadsheetReader::read($this->csvFile("\u{A0}First Name\u{A0},city\n\u{A0}Ada\u{A0},\u{A0}\n"), $this->columns());
+
+        $this->assertSame('Ada', $rows[0]['first_name']);
+        $this->assertNull($rows[0]['city']);
+    }
+
     public function test_missing_required_column_rejects_the_file_naming_it(): void
     {
         try {

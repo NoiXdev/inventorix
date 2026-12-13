@@ -67,7 +67,9 @@ class AssetImport implements Importer
     }
 
     /**
-     * The row as strings keyed by AssetCsv::HEADERS; a row of an older export is converted.
+     * The row as strings keyed by AssetCsv::HEADERS. Values of the legacy-only columns
+     * (converted by AssetCsv::fromLegacy) fill only current fields that are empty, so a
+     * current column always wins.
      *
      * @param  array<string, string|DateTimeInterface|null>  $row
      * @return array<string, string>
@@ -75,9 +77,18 @@ class AssetImport implements Importer
     private function normalise(array $row): array
     {
         $row = array_map(fn ($v) => $v instanceof DateTimeInterface ? $v->format('Y-m-d') : trim((string) $v), $row);
-        $legacy = array_filter(array_intersect_key($row, array_flip(self::LEGACY_ONLY)), fn (string $v) => $v !== '') !== [];
+        $current = array_merge(array_fill_keys(AssetCsv::HEADERS, ''), array_intersect_key($row, array_flip(AssetCsv::HEADERS)));
+        if (array_filter(array_intersect_key($row, array_flip(self::LEGACY_ONLY)), fn (string $v) => $v !== '') === []) {
+            return $current;
+        }
 
-        return $legacy ? AssetCsv::fromLegacy($row) : $row;
+        foreach (AssetCsv::fromLegacy($row) as $key => $value) {
+            if ($current[$key] === '' && $value !== '') {
+                $current[$key] = $value;
+            }
+        }
+
+        return $current;
     }
 
     private function importRow(array $row): void

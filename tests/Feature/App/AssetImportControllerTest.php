@@ -6,10 +6,12 @@ use App\Models\Asset;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Tests\Concerns\MakesSpreadsheets;
 use Tests\TestCase;
 
 class AssetImportControllerTest extends TestCase
 {
+    use MakesSpreadsheets;
     use RefreshDatabase;
 
     private function actor(): User
@@ -130,6 +132,38 @@ class AssetImportControllerTest extends TestCase
         $this->assertSame('Ada Lovelace', $asset->assignee->name);
         $this->assertSame('Office', $asset->location->name);
         $this->assertSame(36, $asset->warranty_months);
+    }
+
+    public function test_legacy_named_columns_in_a_current_file_keep_the_current_values(): void
+    {
+        $file = $this->xlsx([
+            ['Name', 'Status', 'Serial Number', 'Owner', 'Assigned User', 'Purchase Date', 'Buy Date', 'Guarantee End', 'Notes'],
+            ['Ada laptop', 'in-use', 'SN-77', 'Old Owner', 'Ada Lovelace', '2024-01-05', '2020-01-01', '2027-01-05', 'Spare'],
+        ]);
+
+        $this->actingAs($this->actor())
+            ->post('/app/assets/import', ['file' => $file])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1 && $r['failed'] === []);
+
+        $asset = Asset::sole();
+        $this->assertSame('Ada laptop', $asset->name);
+        $this->assertSame('SN-77', $asset->serial);
+        $this->assertSame('Ada Lovelace', $asset->assignee->name);
+        $this->assertSame('2024-01-05', $asset->purchase_date->toDateString());
+        $this->assertSame('Spare', $asset->notes);
+    }
+
+    public function test_name_status_and_serial_number_xlsx_keeps_the_name(): void
+    {
+        $file = $this->xlsx([['Name', 'Status', 'Serial Number'], ['Ada laptop', 'in-use', 'SN-9']]);
+
+        $this->actingAs($this->actor())
+            ->post('/app/assets/import', ['file' => $file])
+            ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 1);
+
+        $asset = Asset::sole();
+        $this->assertSame('Ada laptop', $asset->name);
+        $this->assertSame('SN-9', $asset->serial);
     }
 
     public function test_import_rejects_over_row_cap(): void

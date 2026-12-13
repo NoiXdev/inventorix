@@ -11,7 +11,8 @@ trait ImportsRows
 {
     /**
      * Runs $import for each row in its own transaction. A RowImportException (or any other
-     * error) rolls that row back and is recorded against its spreadsheet line.
+     * error, reported and shown as a generic message) rolls that row back and is recorded
+     * against its spreadsheet line.
      *
      * @param  list<array<string, string|\DateTimeInterface|null>>  $rows
      * @param  Closure(array<string, string|\DateTimeInterface|null>, int): void  $import  receives the row and its line
@@ -28,7 +29,7 @@ trait ImportsRows
                 $result->fail($line, $e->getMessage());
             } catch (Throwable $e) {
                 report($e);
-                $result->fail($line, 'Unexpected error: '.$e->getMessage());
+                $result->fail($line, 'Unexpected error in this row.');
             }
         }
     }

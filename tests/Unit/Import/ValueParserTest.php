@@ -43,6 +43,7 @@ class ValueParserTest extends TestCase
     {
         return [
             ['1.234,50', '1234.50'], ['1,234.50', '1234.50'], ['1234,5', '1234.50'], ['1234', '1234.00'],
+            ['1.500', '1500.00'], ['1,234', '1234.00'], ['-1.500', '-1500.00'], ['1,5', '1.50'], ['1.5', '1.50'], ['12,34', '12.34'], ['1234.567', '1234.57'],
             ['999.50', '999.50'], [' 12 ', '12.00'], ['-3,5', '-3.50'], [42, '42.00'], [12.5, '12.50'],
             ['', null], [null, null],
         ];
@@ -101,5 +102,8 @@ class ValueParserTest extends TestCase
         $this->assertNull(ValueParser::text('   '));
         $this->assertNull(ValueParser::text(null));
         $this->assertSame('42', ValueParser::text(42));
+        $this->assertSame('Müller', ValueParser::text("\u{A0}Müller\u{A0} "));
+        $this->assertNull(ValueParser::text("\u{A0}\u{A0}"));
+        $this->assertSame('à', ValueParser::text('à'));
     }
 }

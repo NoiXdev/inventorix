@@ -72,7 +72,7 @@ final class SpreadsheetReader
     /** Trimmed, lowercase, runs of spaces and dashes as `_`, BOM removed. */
     public static function normalise(string $header): string
     {
-        $header = trim(str_replace("\u{FEFF}", '', $header));
+        $header = ValueParser::trim(str_replace("\u{FEFF}", '', $header));
 
         return (string) preg_replace('/[\s\-]+/u', '_', mb_strtolower($header));
     }
@@ -122,7 +122,7 @@ final class SpreadsheetReader
             is_bool($value) => $value ? '1' : '0',
             is_int($value) => (string) $value,
             is_float($value) => self::floatText($value),
-            default => ($text = trim((string) $value)) === '' ? null : $text,
+            default => ($text = ValueParser::trim((string) $value)) === '' ? null : $text,
         };
     }
 
