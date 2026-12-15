@@ -195,7 +195,7 @@ class AssetController extends Controller
                 'note' => $a->note,
                 'original_name' => $a->original_name,
                 'size' => $a->size,
-                'size_label' => $this->humanSize((int) $a->size),
+                'size_label' => Formats::fileSize((int) $a->size),
                 'uploaded_by_name' => optional($a->uploadedBy)->name,
                 'created_at' => optional($a->created_at)->toDateTimeString(),
                 'url' => route('attachments.open', $a),
@@ -370,19 +370,6 @@ class AssetController extends Controller
     private function options($query): array
     {
         return $query->orderBy('name')->get()->map(fn ($m) => ['value' => $m->id, 'label' => $m->name])->all();
-    }
-
-    private function humanSize(int $bytes): string
-    {
-        if ($bytes < 1024) {
-            return $bytes.' B';
-        }
-        $kb = $bytes / 1024;
-        if ($kb < 1024) {
-            return rtrim(rtrim(number_format($kb, 1, '.', ''), '0'), '.').' KB';
-        }
-
-        return rtrim(rtrim(number_format($kb / 1024, 1, '.', ''), '0'), '.').' MB';
     }
 
     /** @return array<string, mixed> */

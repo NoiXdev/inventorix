@@ -105,7 +105,7 @@ class MaintenanceHistoryReport extends AbstractReport
             ReportColumn::make('start_date', __("{$t}.start_date"), fn (Maintenance $m): ?string => $m->start_date ? Formats::date($m->start_date) : null),
             ReportColumn::make('completion_date', __("{$t}.completion_date"), fn (Maintenance $m): ?string => $m->completion_date ? Formats::date($m->completion_date) : null),
             ReportColumn::make('warranty', __("{$t}.warranty"), fn (Maintenance $m): string => $m->is_warranty ? __('common.yes') : __('common.no')),
-            ReportColumn::make('cost', __("{$t}.cost"), fn (Maintenance $m): ?string => $m->cost),
+            ReportColumn::make('cost', __("{$t}.cost"), fn (Maintenance $m): ?string => $m->cost)->money(),
             ReportColumn::make('state', __("{$t}.state"), fn (Maintenance $m): string => $m->isOpen() ? __("{$s}.open") : __("{$s}.completed")),
         ];
     }

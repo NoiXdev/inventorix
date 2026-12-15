@@ -15,4 +15,7 @@ return [
     'stopped' => 'Nach :done von :total Etiketten gestoppt.',
     'pair' => 'Drucker koppeln',
     'print' => 'Drucken',
+    'pair_failed' => 'Der Drucker konnte nicht gekoppelt werden.',
+    'print_failed' => 'Der Druck ist fehlgeschlagen.',
+    'error_detail' => 'Details: :detail',
 ];

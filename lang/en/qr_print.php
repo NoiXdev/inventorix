@@ -15,4 +15,7 @@ return [
     'stopped' => 'Stopped after :done of :total labels.',
     'pair' => 'Pair printer',
     'print' => 'Print',
+    'pair_failed' => 'The printer could not be paired.',
+    'print_failed' => 'Printing failed.',
+    'error_detail' => 'Details: :detail',
 ];

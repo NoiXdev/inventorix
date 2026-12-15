@@ -37,4 +37,16 @@ class FormatsTest extends TestCase
         $this->assertSame('', Formats::money(null));
         $this->assertSame('', Formats::money(''));
     }
+
+    public function test_file_sizes_use_the_locale_decimal_separator(): void
+    {
+        App::setLocale('de');
+        $this->assertSame('1,5 MB', Formats::fileSize(1572864));
+        $this->assertSame('2 KB', Formats::fileSize(2048));
+        $this->assertSame('512 B', Formats::fileSize(512));
+
+        App::setLocale('en');
+        $this->assertSame('1.5 MB', Formats::fileSize(1572864));
+        $this->assertSame('1.3 KB', Formats::fileSize(1300));
+    }
 }

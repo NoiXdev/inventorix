@@ -49,7 +49,7 @@ class StateOverviewReport extends AbstractReport
         return [
             ReportColumn::make('state', __("{$t}.state"), fn (Asset $a): ?string => $a->status?->name),
             ReportColumn::make('assets_count', __("{$t}.assets_count"), fn (Asset $a): int => (int) $a->assets_count),
-            ReportColumn::make('total_price', __("{$t}.total_price"), fn (Asset $a) => $a->total_price),
+            ReportColumn::make('total_price', __("{$t}.total_price"), fn (Asset $a) => $a->total_price)->money(),
         ];
     }
 

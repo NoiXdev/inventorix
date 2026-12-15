@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Settings\GeneralSettings;
 use Closure;
 use Illuminate\Support\Facades\App;
+use Spatie\LaravelSettings\Exceptions\MissingSettings;
 
 /** The interface languages and how one is picked for a user. */
 final class Locales
@@ -20,10 +21,18 @@ final class Locales
         return in_array($locale, self::SUPPORTED, true);
     }
 
-    /** The instance default from the general settings, falling back to `app.default_locale`. */
+    /**
+     * The instance default from the general settings. Falls back to `app.default_locale` when the
+     * setting is empty or unsupported, or not stored yet (MissingSettings, e.g. before its
+     * settings migration has run), and to the first supported locale after that.
+     */
     public static function default(): string
     {
-        $setting = app(GeneralSettings::class)->default_locale ?? null;
+        try {
+            $setting = app(GeneralSettings::class)->default_locale ?? null;
+        } catch (MissingSettings) {
+            $setting = null;
+        }
 
         if (self::isSupported($setting)) {
             return $setting;

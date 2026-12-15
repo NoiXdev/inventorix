@@ -72,7 +72,10 @@ return [
     ],
 
     'target' => [
+        'user' => 'User: :name',
+        'location' => 'Location: :name',
         'asset' => 'Asset: :name',
+        'former_holder' => 'Former holder: :name',
     ],
 
     'summary' => [

@@ -37,6 +37,19 @@ final class Formats
         return number_format((float) $amount, 2, $decimal, $thousands);
     }
 
+    /** A byte count as B, KB or MB with at most one decimal (de 1,5 MB, en 1.5 MB). */
+    public static function fileSize(int $bytes): string
+    {
+        if ($bytes < 1024) {
+            return $bytes.' B';
+        }
+        [$value, $unit] = $bytes < 1024 * 1024 ? [$bytes / 1024, 'KB'] : [$bytes / 1024 / 1024, 'MB'];
+        $decimal = self::NUMBER[self::locale()][0];
+        $text = number_format($value, 1, $decimal, '');
+
+        return (str_ends_with($text, $decimal.'0') ? substr($text, 0, -2) : $text).' '.$unit;
+    }
+
     private static function locale(): string
     {
         $locale = App::getLocale();

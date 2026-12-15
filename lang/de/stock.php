@@ -21,7 +21,7 @@ return [
     'delete_title' => ':name löschen?',
     'holder' => ':type: :name',
     'former_holder' => 'Früherer Inhaber',
-    'this_holder' => 'diesen Inhaber',
+    'this_holder' => 'diesem Inhaber',
     'checked_out_tab' => 'Ausgegeben (:count)',
     'of_available' => ':remaining von :qty verfügbar',
     'of_left' => ':remaining von :qty übrig',

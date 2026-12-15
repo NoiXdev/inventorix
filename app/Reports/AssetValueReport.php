@@ -113,14 +113,14 @@ class AssetValueReport extends AbstractReport
                 ReportColumn::make('model', __("{$t}.model"), fn (Asset $a): ?string => $a->model?->name),
                 ReportColumn::make('serial', __("{$t}.serial"), fn (Asset $a): ?string => $a->serial),
                 ReportColumn::make('state', __("{$t}.state"), fn (Asset $a): ?string => $a->status?->name),
-                ReportColumn::make('purchase_cost', __("{$t}.purchase_cost"), fn (Asset $a) => $a->purchase_cost),
+                ReportColumn::make('purchase_cost', __("{$t}.purchase_cost"), fn (Asset $a) => $a->purchase_cost)->money(),
             ];
         }
 
         return [
             ReportColumn::make('group', __("{$t}.group"), fn (Asset $a): string => $this->groupLabel($a)),
             ReportColumn::make('assets_count', __("{$t}.assets_count"), fn (Asset $a): int => (int) $a->assets_count),
-            ReportColumn::make('total_price', __("{$t}.total_price"), fn (Asset $a) => $a->total_price),
+            ReportColumn::make('total_price', __("{$t}.total_price"), fn (Asset $a) => $a->total_price)->money(),
         ];
     }
 
@@ -147,17 +147,19 @@ class AssetValueReport extends AbstractReport
     public function pdfData(): array
     {
         $data = parent::pdfData();
-        // Append a grand-total row so the financial PDF always shows the sum.
+        // Append a grand-total row so the financial PDF always shows the sum (of the raw amounts).
         $priceIndex = $this->isDetailed() ? 5 : 2;
+        $rows = $this->reportRows();
         $total = array_sum(array_map(
             fn (array $row): float => (float) ($row[$priceIndex] ?? 0),
-            $data['rows'],
+            $rows,
         ));
 
         $totalRow = array_fill(0, count($data['headings']), '');
         $totalRow[0] = __('evaluation.reports.asset_value.total');
         $totalRow[$priceIndex] = $total;
-        $data['rows'][] = $totalRow;
+        $rows[] = $totalRow;
+        $data['rows'] = $this->displayRows($rows);
 
         return $data;
     }

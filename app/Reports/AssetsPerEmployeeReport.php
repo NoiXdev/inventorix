@@ -60,7 +60,7 @@ class AssetsPerEmployeeReport extends AbstractReport
             ReportColumn::make('serial', __("{$t}.serial"), fn (Asset $a): ?string => $a->serial),
             ReportColumn::make('state', __("{$t}.state"), fn (Asset $a): ?string => $a->status?->name),
             ReportColumn::make('warranty_end', __("{$t}.warranty_end"), fn (Asset $a): ?string => $a->warrantyEnd() ? Formats::date($a->warrantyEnd()) : null),
-            ReportColumn::make('purchase_cost', __("{$t}.purchase_cost"), fn (Asset $a) => $a->purchase_cost),
+            ReportColumn::make('purchase_cost', __("{$t}.purchase_cost"), fn (Asset $a) => $a->purchase_cost)->money(),
         ];
     }
 
@@ -97,7 +97,7 @@ class AssetsPerEmployeeReport extends AbstractReport
                 'employee' => $assets->first()->assignedUser?->name ?? $noOwnerLabel,
                 'hasOwner' => $assets->first()->assignedUser !== null,
                 'rows' => $assets->map(fn (Asset $asset): array => array_map(
-                    fn (ReportColumn $column) => $column->resolve($asset),
+                    fn (ReportColumn $column) => $column->display($column->resolve($asset)),
                     $columns,
                 ))->all(),
             ])

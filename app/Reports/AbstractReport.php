@@ -103,13 +103,34 @@ abstract class AbstractReport
             ->all();
     }
 
-    /** Paginated positional rows for the on-screen list table. */
+    /**
+     * Positional rows (from reportRows()) formatted for reading: money columns localized.
+     * For the web page and PDFs; xlsx/csv exports keep reportRows() as they are.
+     *
+     * @param  array<int, array<int, mixed>>|null  $rows
+     * @return array<int, array<int, mixed>>
+     */
+    public function displayRows(?array $rows = null): array
+    {
+        $columns = array_values($this->reportColumns());
+
+        return array_map(
+            static fn (array $row): array => array_map(
+                static fn (mixed $value, int $i) => isset($columns[$i]) ? $columns[$i]->display($value) : $value,
+                $row,
+                array_keys($row),
+            ),
+            $rows ?? $this->reportRows(),
+        );
+    }
+
+    /** Paginated positional rows for the on-screen list table, money columns localized. */
     public function paginate(int $perPage): LengthAwarePaginator
     {
         $columns = $this->reportColumns();
         $paginator = $this->reportQuery()->paginate($perPage)->withQueryString();
         $paginator->getCollection()->transform(fn (Model $record): array => array_map(
-            static fn (ReportColumn $c) => $c->resolve($record),
+            static fn (ReportColumn $c) => $c->display($c->resolve($record)),
             $columns,
         ));
 
@@ -139,6 +160,23 @@ abstract class AbstractReport
         return $totals;
     }
 
+    /**
+     * totals() formatted for the on-screen totals row (money columns localized).
+     *
+     * @return array<string, mixed>
+     */
+    public function displayTotals(): array
+    {
+        $totals = $this->totals();
+        foreach ($this->reportColumns() as $column) {
+            if (array_key_exists($column->key, $totals)) {
+                $totals[$column->key] = $column->display($totals[$column->key]);
+            }
+        }
+
+        return $totals;
+    }
+
     public function pdfView(): string
     {
         return 'pdf.reports.layout';
@@ -150,7 +188,7 @@ abstract class AbstractReport
         return [
             'title' => static::reportLabel(),
             'headings' => $this->reportHeadings(),
-            'rows' => $this->reportRows(),
+            'rows' => $this->displayRows(),
             'filterSummary' => $this->filterSummary(),
             'companyName' => config('handover.company.name'),
             'generatedAt' => Formats::dateTime(now()),

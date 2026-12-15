@@ -58,11 +58,11 @@ class ReportController extends Controller
                 'total' => $paginator->total(),
             ];
         } else {
-            $props['rows'] = $instance->reportRows();
+            $props['rows'] = $instance->displayRows();
         }
 
         if ($instance->tableSummaries() !== []) {
-            $props['totals'] = (object) $instance->totals();
+            $props['totals'] = (object) $instance->displayTotals();
         }
 
         return Inertia::render('reports/show', $props);

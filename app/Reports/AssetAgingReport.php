@@ -73,7 +73,7 @@ class AssetAgingReport extends AbstractReport
             ReportColumn::make('age_years', __("{$t}.age_years"), fn (Asset $a): ?int => $a->purchase_date
                 ? (int) floor($a->purchase_date->copy()->startOfDay()->diffInYears(now()->startOfDay()))
                 : null),
-            ReportColumn::make('purchase_cost', __("{$t}.purchase_cost"), fn (Asset $a) => $a->purchase_cost),
+            ReportColumn::make('purchase_cost', __("{$t}.purchase_cost"), fn (Asset $a) => $a->purchase_cost)->money(),
             ReportColumn::make('state', __("{$t}.state"), fn (Asset $a): ?string => $a->status?->name),
         ];
     }

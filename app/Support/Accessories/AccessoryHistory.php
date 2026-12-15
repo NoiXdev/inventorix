@@ -47,7 +47,7 @@ class AccessoryHistory
                         ];
                     }
                 }
-                $target = $a->getProperty('target');
+                $target = HistoryText::target($a->getProperty('target'));
 
                 return [
                     'id' => $a->id,
