@@ -12,12 +12,6 @@ enum CategoryType: string
 
     public function getLabel(): ?string
     {
-        return match ($this) {
-            self::ASSET => 'Asset',
-            self::ACCESSORY => 'Zubehör',
-            self::CONSUMABLE => 'Verbrauchsmaterial',
-            self::COMPONENT => 'Komponente',
-            self::LICENSE => 'Lizenz',
-        };
+        return __('enums.category_type.'.$this->value);
     }
 }

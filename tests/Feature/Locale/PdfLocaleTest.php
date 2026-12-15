@@ -46,7 +46,7 @@ class PdfLocaleTest extends TestCase
         $html = GenerateHandoverPdf::renderHtml($handover, 'AAAA');
 
         $this->assertStringContainsString(trans('handover.pdf.title', [], 'en'), $html);
-        $this->assertStringContainsString(trans('handover.type.lend', [], 'en'), $html);
+        $this->assertStringContainsString(trans('enums.handover_type.lend', [], 'en'), $html);
         $this->assertStringContainsString(trans('handover.pdf.model', [], 'en'), $html);
         $this->assertStringContainsString('15/12/2026', $html);
         $this->assertStringNotContainsString(trans('handover.pdf.title', [], 'de'), $html);

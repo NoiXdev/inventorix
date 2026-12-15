@@ -33,17 +33,17 @@ class LocationImporter implements Importer
     public function columns(): array
     {
         return [
-            new ImportColumn('name', required: true, help: 'The same name under the same parent fails the row.'),
-            new ImportColumn('parent', help: 'Name of the parent location, or a path like "Building A / Lager" when the name is not unique; may be in the same file.'),
+            new ImportColumn('name', required: true, help: __('imports.column_help.location_name')),
+            new ImportColumn('parent', help: __('imports.column_help.location_parent')),
             new ImportColumn('address'),
             new ImportColumn('address2'),
             new ImportColumn('city'),
             new ImportColumn('state'),
-            new ImportColumn('zip', help: 'Format the column as text in Excel to keep leading zeros.'),
-            new ImportColumn('country', help: 'Two-letter code, e.g. DE.'),
+            new ImportColumn('zip', help: __('imports.column_help.leading_zeros')),
+            new ImportColumn('country', help: __('imports.column_help.country')),
             new ImportColumn('phone'),
-            new ImportColumn('currency', help: 'e.g. EUR.'),
-            new ImportColumn('manager_email', help: 'E-mail of an existing user.'),
+            new ImportColumn('currency', help: __('imports.column_help.currency')),
+            new ImportColumn('manager_email', help: __('imports.column_help.manager_existing')),
             new ImportColumn('notes'),
         ];
     }
@@ -63,16 +63,17 @@ class LocationImporter implements Importer
         $this->eachRow($rows, $firstLine, $result, function (array $row, int $line) use (&$seen, &$created, &$pending, $planned, $names): void {
             $name = RelatedRecords::text($row['name'] ?? null, 'name', 191);
             if ($name === null) {
-                throw new RowImportException('Missing required value: name.');
+                throw new RowImportException(__('imports.errors.missing_in', ['column' => 'name']));
             }
             $parentCell = RelatedRecords::text($row['parent'] ?? null, 'parent', 1000);
             $parent = $parentCell === null ? null : LocationPath::segments($parentCell, 'parent', $names);
             $key = self::key($name, $parent);
             $inFile = isset($seen[$key]);
             if ($inFile || ($existing = $this->existingInDatabase($name, $parent, $created)) !== null) {
-                throw new RowImportException(($parent !== null
-                    ? "A location named {$name} already exists (under ".implode(LocationPath::SEPARATOR, $parent).' or without a parent)'
-                    : "A location named {$name} already exists").($inFile ? '' : RelatedRecords::deletedNote($existing)).'.');
+                $note = $inFile ? '' : RelatedRecords::deletedNote($existing);
+                throw new RowImportException($parent !== null
+                    ? __('imports.errors.location_exists_under', ['name' => $name, 'parent' => implode(LocationPath::SEPARATOR, $parent), 'note' => $note])
+                    : __('imports.errors.location_exists', ['name' => $name, 'note' => $note]));
             }
             if ($parent !== null && count($parent) === 1) {
                 $this->assertUnambiguousParent($parent[0], $line, $planned, $seen, $created);
@@ -82,7 +83,7 @@ class LocationImporter implements Importer
             if ($country !== null) {
                 $country = strtoupper($country);
                 if (! in_array($country, Countries::CODES, true)) {
-                    throw new RowImportException("Unknown country code in country: {$country}.");
+                    throw new RowImportException(__('imports.errors.country', ['value' => $country]));
                 }
             }
 
@@ -231,7 +232,7 @@ class LocationImporter implements Importer
     {
         $manager = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower((string) $p['manager'])])->first();
         if ($manager === null) {
-            $result->warn($p['line'], "manager {$p['manager']} not found, left empty");
+            $result->warn($p['line'], __('imports.warnings.manager_not_found', ['email' => $p['manager']]));
 
             return;
         }
@@ -262,14 +263,14 @@ class LocationImporter implements Importer
                         return;
                     }
                     if ($matches->count() > 1) {
-                        $result->warn($p['line'], rtrim(LocationPath::ambiguous('parent', $p['parent'], $matches), '.').', left empty');
+                        $result->warn($p['line'], __('imports.warnings.left_empty', ['message' => rtrim(LocationPath::ambiguous('parent', $p['parent'], $matches), '.')]));
 
                         return;
                     }
                     $parent = $matches->first();
                     $location = Location::query()->findOrFail($p['id']);
                     if ($parent->getKey() === $p['id'] || in_array($parent->getKey(), $location->descendantIds(), true)) {
-                        $result->warn($p['line'], "parent {$written} would put the location inside itself, left empty");
+                        $result->warn($p['line'], __('imports.warnings.parent_inside_itself', ['parent' => $written]));
 
                         return;
                     }
@@ -285,7 +286,7 @@ class LocationImporter implements Importer
         } while ($progress && $todo !== []);
 
         foreach ($todo as $p) {
-            $result->warn($p['line'], 'parent '.implode(LocationPath::SEPARATOR, $p['parent']).' not found, left empty');
+            $result->warn($p['line'], __('imports.warnings.parent_not_found', ['parent' => implode(LocationPath::SEPARATOR, $p['parent'])]));
         }
 
         $this->recheckParents($linked, $result);
@@ -314,8 +315,8 @@ class LocationImporter implements Importer
                 $this->linkRow($p['line'], $result, function () use ($p, $location, $matches, $result): void {
                     $location->update(['parent_id' => null]);
                     $result->warn($p['line'], $matches->count() > 1
-                        ? rtrim(LocationPath::ambiguous('parent', $p['parent'], $matches), '.').', left empty'
-                        : 'parent '.implode(LocationPath::SEPARATOR, $p['parent']).' not found, left empty');
+                        ? __('imports.warnings.left_empty', ['message' => rtrim(LocationPath::ambiguous('parent', $p['parent'], $matches), '.')])
+                        : __('imports.warnings.parent_not_found', ['parent' => implode(LocationPath::SEPARATOR, $p['parent'])]));
                 });
             }
             $changed = count($kept) < count($linked);

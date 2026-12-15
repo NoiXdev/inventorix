@@ -108,25 +108,15 @@ enum Permission: string
 
     public function label(): string
     {
+        $p = 'enums.permission.';
+
         return match ($this) {
-            self::SUPERUSER => 'Superuser',
-            self::ADMIN => 'Admin',
-            self::IMPORT => 'Import',
-            self::REPORTS_VIEW => 'View reports',
-            self::ASSETS_CHECKOUT => 'Check out',
-            self::ASSETS_CHECKIN => 'Check in',
-            self::ASSETS_AUDIT => 'Audit',
-            self::LICENSES_CHECKOUT => 'Check out',
-            self::LICENSES_CHECKIN => 'Check in',
-            self::LICENSES_KEYS => 'View product keys',
-            self::ACCESSORIES_CHECKOUT => 'Check out',
-            self::ACCESSORIES_CHECKIN => 'Check in',
-            self::CONSUMABLES_CHECKOUT => 'Check out',
-            self::COMPONENTS_CHECKOUT => 'Check out',
-            self::COMPONENTS_CHECKIN => 'Check in',
-            self::KITS_CHECKOUT => 'Check out',
-            self::ASSETS_FILES => 'Manage files',
-            default => ucfirst(explode('.', $this->value)[1]),
+            self::SUPERUSER => __($p.'superuser'),
+            self::ADMIN => __($p.'admin'),
+            self::IMPORT => __($p.'import'),
+            self::REPORTS_VIEW => __($p.'reports_view'),
+            // The action after the dot: view, create, edit, delete, checkout, checkin, audit, files, keys.
+            default => __($p.explode('.', $this->value)[1]),
         };
     }
 
@@ -139,27 +129,11 @@ enum Permission: string
     /** @return array<string, string> section key => heading, in matrix order */
     public static function sectionLabels(): array
     {
-        return [
-            'global' => 'Global',
-            'assets' => 'Assets',
-            'maintenances' => 'Maintenances',
-            'handovers' => 'Handovers',
-            'licenses' => 'Licenses',
-            'accessories' => 'Accessories',
-            'consumables' => 'Consumables',
-            'components' => 'Components',
-            'kits' => 'Kits',
-            'models' => 'Asset models',
-            'categories' => 'Categories',
-            'manufacturers' => 'Manufacturers',
-            'suppliers' => 'Suppliers',
-            'locations' => 'Locations',
-            'statuslabels' => 'Status labels',
-            'customfields' => 'Custom fields',
-            'depreciations' => 'Depreciations',
-            'departments' => 'Departments',
-            'users' => 'Users',
-        ];
+        $sections = ['global', 'assets', 'maintenances', 'handovers', 'licenses', 'accessories', 'consumables', 'components', 'kits',
+            'models', 'categories', 'manufacturers', 'suppliers', 'locations', 'statuslabels', 'customfields', 'depreciations',
+            'departments', 'users'];
+
+        return array_combine($sections, array_map(fn (string $s): string => __('enums.permission.section.'.$s), $sections));
     }
 
     /** @return list<array{section: string, label: string, permissions: list<array{value: string, label: string}>}> */

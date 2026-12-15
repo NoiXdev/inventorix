@@ -12,12 +12,6 @@ enum AttachmentCategory: string
 
     public function getLabel(): ?string
     {
-        return match ($this) {
-            self::RECHNUNG => 'Rechnung',
-            self::FOTO => 'Foto',
-            self::VIDEO => 'Video',
-            self::DOKUMENT => 'Dokument',
-            self::SONSTIGES => 'Sonstiges',
-        };
+        return __('enums.attachment_category.'.$this->value);
     }
 }

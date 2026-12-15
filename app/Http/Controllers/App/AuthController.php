@@ -27,12 +27,12 @@ class AuthController extends Controller
         ]);
 
         if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
-            throw ValidationException::withMessages(['email' => __('These credentials do not match our records.')]);
+            throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
         if (! $request->user()->login_enabled) {
             Auth::guard('web')->logout();
-            throw ValidationException::withMessages(['email' => __('This account is disabled.')]);
+            throw ValidationException::withMessages(['email' => __('auth.disabled')]);
         }
 
         $request->session()->regenerate();

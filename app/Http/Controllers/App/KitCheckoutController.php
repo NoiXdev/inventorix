@@ -27,7 +27,7 @@ class KitCheckoutController extends Controller
         $lines = $kit->lines();
         $blocked = KitCheckoutRequest::permissionBlockers($request->user(), $lines);
         if ($lines->isEmpty()) {
-            $blocked[] = 'The kit is empty.';
+            $blocked[] = __('kits.errors.empty');
         }
 
         $rows = $lines->map(function (KitItem $line) use (&$blocked): array {
@@ -44,9 +44,9 @@ class KitCheckoutController extends Controller
             }
 
             if (! $row['available']) {
-                $blocked[] = ($name ?? 'An item').' is no longer available.';
+                $blocked[] = $name !== null ? __('kits.errors.unavailable', ['name' => $name]) : __('kits.errors.item_unavailable');
             } elseif ($row['stock'] < $line->qty) {
-                $blocked[] = "Only {$row['stock']} of {$name} available; the kit needs {$line->qty}.";
+                $blocked[] = __('kits.errors.short', ['stock' => $row['stock'], 'name' => $name, 'qty' => $line->qty]);
             }
 
             return $row;
@@ -74,9 +74,9 @@ class KitCheckoutController extends Controller
         $parts = collect([
             'asset' => $counts['assets'], 'license' => $counts['licenses'],
             'accessory' => $counts['accessories'], 'consumable' => $counts['consumables'],
-        ])->filter()->map(fn (int $n, string $noun) => "{$n} ".($n === 1 ? $noun : ($noun === 'accessory' ? 'accessories' : "{$noun}s")));
+        ])->filter()->map(fn (int $n, string $noun) => trans_choice('kits.count.'.$noun, $n, ['count' => $n]));
 
-        return to_route('app.users.show', $user)->with('success', 'Kit checked out: '.$parts->implode(', ').'.');
+        return to_route('app.users.show', $user)->with('success', __('kits.flash.checked_out', ['items' => $parts->implode(', ')]));
     }
 
     /**

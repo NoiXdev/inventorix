@@ -81,7 +81,7 @@ class UserRequest extends FormRequest
                 $submitted = (array) $this->input('groups', []);
                 $changed = array_merge(array_diff($submitted, $current), array_diff($current, $submitted));
                 if (Group::whereIn('id', $changed)->get()->contains(fn (Group $g) => $g->isPrivileged())) {
-                    $validator->errors()->add('groups', 'Only a superuser can add or remove a group that grants admin or superuser.');
+                    $validator->errors()->add('groups', __('users.validation.superuser_group'));
                 }
             }
 
@@ -91,7 +91,7 @@ class UserRequest extends FormRequest
                 foreach ([Permission::SUPERUSER, Permission::ADMIN] as $privileged) {
                     $key = $privileged->value;
                     if (array_key_exists($key, $submitted) && (int) $submitted[$key] !== (int) ($current[$key] ?? 0)) {
-                        $validator->errors()->add('permissions', 'Only a superuser can grant or deny admin or superuser.');
+                        $validator->errors()->add('permissions', __('users.validation.superuser_grant'));
                         break;
                     }
                 }
@@ -125,12 +125,12 @@ class UserRequest extends FormRequest
         return function (string $attribute, mixed $value, Closure $fail): void {
             foreach ((array) $value as $key => $state) {
                 if (Permission::tryFrom((string) $key) === null) {
-                    $fail("Unknown permission: {$key}.");
+                    $fail(__('users.validation.unknown_permission', ['key' => $key]));
 
                     return;
                 }
                 if (! in_array($state, [1, -1, '1', '-1'], true)) {
-                    $fail('Each permission must be granted (1) or denied (-1).');
+                    $fail(__('users.validation.permission_state'));
 
                     return;
                 }

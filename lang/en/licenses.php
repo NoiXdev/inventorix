@@ -40,4 +40,25 @@ return [
     'maintained_desc' => 'Covered by a maintenance or subscription contract.',
     'requestable_desc' => 'Users may request a seat.',
     'purchasing_term' => 'Purchasing and term',
+    'flash' => [
+        'created' => 'License created.',
+        'updated' => 'License updated.',
+        'deleted' => 'License deleted.',
+        'seat_checked_out' => 'Seat checked out.',
+        'seat_checked_in' => 'Seat checked in.',
+        'seat_used_up' => 'Seat checked in; it is used up (the license is not reassignable).',
+    ],
+    'errors' => [
+        'seats_out' => 'Check all seats in before deleting the license.',
+        'min_one_seat' => 'A license has at least one seat.',
+        'seats_in_use' => ':count seats are checked out or used up; the license cannot have fewer. Check seats in first.',
+        'deleted' => 'The license is deleted.',
+        'no_free_seat' => 'All seats of this license are checked out.',
+        'seat_not_out' => 'The seat is not checked out.',
+        'seat_not_user' => 'The seat is not checked out to a user.',
+        'seat_same_user' => 'The seat is already checked out to this user.',
+    ],
+    'validation' => [
+        'category' => 'Choose a license category.',
+    ],
 ];

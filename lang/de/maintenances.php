@@ -40,4 +40,17 @@ return [
         'start_date' => 'Startdatum',
         'completion_date' => 'Abschlussdatum',
     ],
+    'flash' => [
+        'created' => 'Wartung erstellt.',
+        'updated' => 'Wartung aktualisiert.',
+        'deleted' => 'Wartung gelöscht.',
+        'completed' => 'Wartung abgeschlossen.',
+        'reopened' => 'Wartung wieder geöffnet.',
+    ],
+    'errors' => [
+        'complete_before_start' => 'Eine Wartung kann nicht vor ihrem Startdatum abgeschlossen werden.',
+    ],
+    'validation' => [
+        'supplier' => 'Der ausgewählte Lieferant ist ungültig.',
+    ],
 ];

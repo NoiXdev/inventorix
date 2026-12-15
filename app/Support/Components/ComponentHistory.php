@@ -7,19 +7,19 @@ use App\Models\Component;
 use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
+use App\Support\History\HistoryText;
 use Spatie\Activitylog\Models\Activity;
 
 /** The history of a component: changes and check-outs / check-ins, newest first. */
 class ComponentHistory
 {
+    /** field => key under history.field */
     private const LABELS = [
-        'name' => 'Name', 'category_id' => 'Category', 'manufacturer_id' => 'Manufacturer', 'model_number' => 'Model number',
-        'serial' => 'Serial number', 'location_id' => 'Location', 'supplier_id' => 'Supplier', 'order_number' => 'Order number',
-        'purchase_date' => 'Purchase date', 'purchase_cost' => 'Purchase cost', 'qty' => 'Quantity',
-        'min_amt' => 'Minimum quantity', 'notes' => 'Notes',
+        'name' => 'name', 'category_id' => 'category', 'manufacturer_id' => 'manufacturer', 'model_number' => 'model_number',
+        'serial' => 'serial_number', 'location_id' => 'location', 'supplier_id' => 'supplier', 'order_number' => 'order_number',
+        'purchase_date' => 'purchase_date', 'purchase_cost' => 'purchase_cost', 'qty' => 'quantity',
+        'min_amt' => 'min_quantity', 'notes' => 'notes',
     ];
-
-    private const EVENT_LABELS = ['checked_out' => 'Checked out', 'checked_in' => 'Checked in'];
 
     /** @var array<string, array<string, ?string>> field => id => name, per for() call */
     private static array $names = [];
@@ -42,7 +42,7 @@ class ComponentHistory
                 foreach ($new as $field => $value) {
                     if (isset(self::LABELS[$field])) {
                         $changes[] = [
-                            'field' => $field, 'label' => self::LABELS[$field],
+                            'field' => $field, 'label' => HistoryText::field(self::LABELS[$field]),
                             'old' => self::resolve($field, $old[$field] ?? null), 'new' => self::resolve($field, $value),
                         ];
                     }
@@ -50,15 +50,15 @@ class ComponentHistory
                 $target = $a->getProperty('target');
                 $qty = $a->getProperty('qty');
                 $line = is_array($target)
-                    ? 'Asset: '.($target['name'] ?? '—').($qty > 1 ? " (×{$qty})" : '')
+                    ? __('history.target.asset', ['name' => $target['name'] ?? '—']).($qty > 1 ? " (×{$qty})" : '')
                     : null;
 
                 return [
                     'id' => $a->id,
                     'event' => $a->event,
-                    'event_label' => self::EVENT_LABELS[$a->event] ?? ucfirst((string) $a->event),
+                    'event_label' => HistoryText::event($a),
                     'note' => trim(implode("\n", array_filter([$line, $a->getProperty('note')]))) ?: null,
-                    'causer_name' => $a->causer_id === null ? 'System' : ($a->causer?->name ?? $a->causer?->email ?? 'Former user'),
+                    'causer_name' => HistoryText::causer($a),
                     'created_at' => optional($a->created_at)->toDateTimeString(),
                     'changes' => $changes,
                 ];

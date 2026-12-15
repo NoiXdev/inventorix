@@ -37,7 +37,7 @@ class AssetCheckoutController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return to_route('app.assets.show', $asset)->with('success', 'Asset checked out.');
+        return to_route('app.assets.show', $asset)->with('success', __('assets.flash.checked_out'));
     }
 
     /**
@@ -73,7 +73,7 @@ class AssetCheckoutController extends Controller
             return back()->withErrors(['asset_ids' => $e->getMessage()]);
         }
 
-        return to_route('app.assets.index')->with('success', $count === 1 ? '1 asset checked out.' : "{$count} assets checked out.");
+        return to_route('app.assets.index')->with('success', trans_choice('assets.flash.bulk_checked_out', $count, ['count' => $count]));
     }
 
     /** The bulk check-in page: the selected checked-out assets come back together. */
@@ -85,7 +85,7 @@ class AssetCheckoutController extends Controller
             ...BulkSelection::props(
                 $request,
                 Asset::query()->whereNotNull('assignee_id'),
-                fn (Asset $a) => $a->assignee_id === null ? 'The asset is not checked out.' : null,
+                fn (Asset $a) => $a->assignee_id === null ? __('assets.errors.not_checked_out') : null,
             ),
             'statusOptions' => $options['statusOptions'],
             'locationOptions' => $options['locationOptions'],
@@ -108,13 +108,13 @@ class AssetCheckoutController extends Controller
             return back()->withErrors(['asset_ids' => $e->getMessage()]);
         }
 
-        return to_route('app.assets.index')->with('success', $count === 1 ? '1 asset checked in.' : "{$count} assets checked in.");
+        return to_route('app.assets.index')->with('success', trans_choice('assets.flash.bulk_checked_in', $count, ['count' => $count]));
     }
 
     public function checkin(AssetCheckinRequest $request, Asset $asset): RedirectResponse
     {
         if ($asset->assignee_id === null) {
-            return back()->with('error', 'The asset is not checked out.');
+            return back()->with('error', __('assets.errors.not_checked_out'));
         }
 
         $this->checkouts->checkIn(
@@ -125,7 +125,7 @@ class AssetCheckoutController extends Controller
             note: $request->validated('note'),
         );
 
-        return to_route('app.assets.show', $asset)->with('success', 'Asset checked in.');
+        return to_route('app.assets.show', $asset)->with('success', __('assets.flash.checked_in'));
     }
 
     /**

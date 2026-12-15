@@ -4,6 +4,7 @@ namespace App\Support\Import;
 
 use App\Models\Location;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Location cells of an import: a plain name ("Lager") or a path whose segments are separated
@@ -44,10 +45,10 @@ final class LocationPath
         }
         foreach ($segments as $segment) {
             if ($segment === '') {
-                throw new RowImportException("Invalid location path in {$column}: empty segment.");
+                throw new RowImportException(__('imports.errors.empty_segment', ['column' => $column]));
             }
             if (mb_strlen($segment) > 191) {
-                throw new RowImportException("{$column} is longer than 191 characters.");
+                throw new RowImportException(__('imports.errors.too_long', ['column' => $column, 'max' => 191]));
             }
         }
 
@@ -113,8 +114,8 @@ final class LocationPath
         $created = implode(self::SEPARATOR, array_slice($segments, $existing));
 
         return [$location, $parent === null
-            ? "location {$created} created at top level"
-            : "location {$created} created under ".implode(self::SEPARATOR, array_slice($segments, 0, $existing))];
+            ? __('imports.warnings.location_created_top', ['location' => $created])
+            : __('imports.warnings.location_created_under', ['location' => $created, 'parent' => implode(self::SEPARATOR, array_slice($segments, 0, $existing))])];
     }
 
     /**
@@ -128,7 +129,15 @@ final class LocationPath
         $count ??= $matches->count();
         $written = implode(self::SEPARATOR, $segments);
 
-        return "{$label} {$written} is ambiguous ({$count} matches); write it as a path like '".self::example($segments, $matches)."'.";
+        // $label is 'Location', 'Parent' or 'parent': the capital marks the start of a sentence.
+        $word = __('imports.path.'.strtolower($label));
+
+        return __('imports.errors.ambiguous', [
+            'label' => ctype_upper($label[0]) ? Str::ucfirst($word) : $word,
+            'path' => $written,
+            'count' => $count,
+            'example' => self::example($segments, $matches),
+        ]);
     }
 
     /**
@@ -146,7 +155,7 @@ final class LocationPath
             }
         }
 
-        return implode(self::SEPARATOR, ['Building A', ...$segments]);
+        return implode(self::SEPARATOR, [__('imports.path.example_root'), ...$segments]);
     }
 
     /** @param list<string> $segments */

@@ -30,7 +30,7 @@ class MaintenanceRequest extends FormRequest
             // A soft-deleted supplier stays valid on the row that already has it.
             'supplier_id' => ['nullable', 'uuid', function (string $attribute, mixed $value, Closure $fail) use ($current): void {
                 if ($value !== $current && ! Supplier::query()->whereKey($value)->exists()) {
-                    $fail('The selected supplier is invalid.');
+                    $fail(__('maintenances.validation.supplier'));
                 }
             }],
             'start_date' => ['required', 'date'],

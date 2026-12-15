@@ -14,4 +14,9 @@ return [
     'no_fields' => 'No fields yet.',
     'add_field' => 'Add field',
     'choose_field' => 'Choose a field…',
+    'flash' => [
+        'created' => 'Fieldset created.',
+        'updated' => 'Fieldset updated.',
+        'deleted' => 'Fieldset deleted.',
+    ],
 ];

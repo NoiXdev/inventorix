@@ -62,4 +62,13 @@ return [
         'copy_failed' => 'Could not copy the link.',
         'send_again' => 'Send again to :who',
     ],
+    'flash' => [
+        'saved' => 'Thank you, your answer was saved.',
+        'resent' => 'The link was sent again.',
+    ],
+    'errors' => [
+        'cannot_resend' => 'Only pending acceptances of users with an email address can be sent again.',
+        'answered' => 'This has already been answered.',
+        'signature' => 'The signature could not be read.',
+    ],
 ];

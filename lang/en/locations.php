@@ -14,4 +14,12 @@ return [
     'directory' => 'Directory',
     'directory_description' => 'Users in this LDAP organisational unit belong to this location.',
     'ldap_ou' => 'LDAP OU',
+    'flash' => [
+        'created' => 'Location created.',
+        'updated' => 'Location updated.',
+        'deleted' => 'Location deleted.',
+    ],
+    'validation' => [
+        'inside_itself' => 'A location cannot be placed inside itself or one of its sub-locations.',
+    ],
 ];

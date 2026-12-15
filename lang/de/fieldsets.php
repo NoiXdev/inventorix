@@ -14,4 +14,9 @@ return [
     'no_fields' => 'Noch keine Felder.',
     'add_field' => 'Feld hinzufügen',
     'choose_field' => 'Feld auswählen…',
+    'flash' => [
+        'created' => 'Feldsatz erstellt.',
+        'updated' => 'Feldsatz aktualisiert.',
+        'deleted' => 'Feldsatz gelöscht.',
+    ],
 ];

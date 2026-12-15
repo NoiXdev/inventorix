@@ -6,7 +6,7 @@ use App\Support\Import\RowImportException;
 use App\Support\Import\ValueParser;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class ValueParserTest extends TestCase
 {

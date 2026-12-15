@@ -61,7 +61,7 @@ class CategoryController extends Controller
             $category->forceFill(['image' => $file->store('categories')])->save();
         }
 
-        return to_route('app.categories.index')->with('success', 'Category created.');
+        return to_route('app.categories.index')->with('success', __('categories.flash.created'));
     }
 
     public function edit(Category $category): Response
@@ -98,7 +98,7 @@ class CategoryController extends Controller
             ])->save();
         }
 
-        return to_route('app.categories.index')->with('success', 'Category updated.');
+        return to_route('app.categories.index')->with('success', __('categories.flash.updated'));
     }
 
     public function destroy(Category $category): RedirectResponse
@@ -107,7 +107,7 @@ class CategoryController extends Controller
         // and can be restored, so the file must outlive the row.
         $category->delete();
 
-        return to_route('app.categories.index')->with('success', 'Category deleted.');
+        return to_route('app.categories.index')->with('success', __('categories.flash.deleted'));
     }
 
     /**

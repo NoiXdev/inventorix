@@ -1,14 +1,9 @@
 <?php
 
 return [
-    'nav' => [
-        'cluster' => 'Einstellungen',
-    ],
     'mail' => [
-        'nav' => 'E-Mail',
         'title' => 'E-Mail-Einstellungen',
         'section' => [
-            'from' => 'Absender',
             'smtp' => 'SMTP',
             'ses' => 'Amazon SES',
             'postmark' => 'Postmark',
@@ -22,8 +17,6 @@ return [
             'smtp_host' => 'Host',
             'smtp_port' => 'Port',
             'smtp_scheme' => 'Verschlüsselung',
-            'smtp_scheme_placeholder' => 'Automatisch (anhand des Ports)',
-            'smtp_scheme_help' => 'Lassen Sie die Auswahl auf „Automatisch“, sofern Ihr Server kein bestimmtes Schema verlangt. Port 465 nutzt SSL/TLS, andere Ports nutzen STARTTLS.',
             'smtp_username' => 'Benutzername',
             'smtp_password' => 'Passwort',
             'ses_key' => 'Access Key ID',
@@ -33,7 +26,6 @@ return [
             'postmark_message_stream_id' => 'Message-Stream-ID',
             'resend_key' => 'API-Schlüssel',
             'postal_domain' => 'Server-URL',
-            'postal_domain_help' => 'Die HTTPS-URL Ihres Postal-Servers.',
             'postal_key' => 'API-Schlüssel',
         ],
         'driver' => [
@@ -52,7 +44,6 @@ return [
         'test' => [
             'action' => 'Test-E-Mail senden',
             'recipient' => 'Senden an',
-            'success_title' => 'Test-E-Mail gesendet',
             'success_body' => 'Gesendet an :email.',
             'failure_title' => 'Test-E-Mail fehlgeschlagen',
         ],
@@ -64,7 +55,6 @@ return [
         ],
     ],
     'general' => [
-        'nav' => 'Allgemein',
         'title' => 'Allgemeine Einstellungen',
         'field' => [
             'app_name' => 'Anwendungsname',
@@ -75,20 +65,15 @@ return [
         ],
     ],
     'warranty' => [
-        'nav' => 'Garantie-Benachrichtigungen',
         'title' => 'Garantie-Benachrichtigungen',
-        'section' => 'Benachrichtigungen',
         'field' => [
             'enabled' => 'Benachrichtigungen aktiviert',
             'recipients' => 'Empfänger-E-Mail-Adressen',
             'lead_days' => 'Vorlaufzeiten (Tage vor Ablauf)',
-            'lead_days_help' => 'Anzahl Tage vor dem Garantieende, an denen benachrichtigt wird.',
         ],
         'test' => [
             'action' => 'Test-Digest jetzt senden',
-            'success_title' => 'Test-Digest gesendet',
             'success_body' => 'Es wurde an :count Empfänger gesendet.',
-            'empty_title' => 'Nichts zu senden',
             'empty_body' => 'Aktuell hat kein Asset eine fällige Garantie-Meldung.',
             'failure_title' => 'Senden fehlgeschlagen',
         ],
@@ -115,33 +100,24 @@ return [
         ],
     ],
     'storage' => [
-        'nav' => 'Speicher',
         'title' => 'Speicher-Einstellungen',
-        'section' => [
-            's3' => 'S3-Speicher',
-        ],
         'field' => [
             'key' => 'Access Key ID',
             'secret' => 'Secret Access Key',
             'region' => 'Region',
             'bucket' => 'Bucket',
             'endpoint' => 'Endpoint',
-            'endpoint_help' => 'Nur für S3-kompatible Anbieter (MinIO, Cloudflare R2, DigitalOcean Spaces, …). Für echtes AWS S3 leer lassen.',
             'use_path_style_endpoint' => 'Path-Style-Endpoint verwenden',
-            'use_path_style_endpoint_help' => 'Bei den meisten S3-kompatiblen Anbietern (z. B. MinIO) erforderlich.',
             'url' => 'Öffentliche/CDN-URL',
-            'url_help' => 'Optionale Basis-URL für öffentliche Datei-Links (z. B. CDN). Leer lassen, um die Standard-URL des Anbieters zu nutzen.',
         ],
         'test' => [
             'action' => 'Verbindung testen',
-            'success_title' => 'Verbindung erfolgreich',
             'success_body' => 'Eine Testdatei wurde im Bucket geschrieben, gelesen und wieder gelöscht.',
             'failure_title' => 'Verbindung fehlgeschlagen',
             'probe_failed' => 'Die Testdatei konnte nicht korrekt geschrieben oder gelesen werden. Bitte prüfen Sie Zugangsdaten, Bucket und Endpoint.',
         ],
     ],
     'auth' => [
-        'nav' => 'Authentifizierung',
         'title' => 'Authentifizierung',
         'multi_factor' => [
             'section' => 'Zwei-Faktor-Authentifizierung',

@@ -35,6 +35,6 @@ class AttachmentModelTest extends TestCase
         $this->assertInstanceOf(AttachmentCategory::class, $attachment->category);
         $this->assertSame(AttachmentCategory::RECHNUNG, $attachment->category);
         $this->assertTrue($attachment->attachable->is($asset));
-        $this->assertSame('Rechnung', AttachmentCategory::RECHNUNG->getLabel());
+        $this->assertSame('Invoice', AttachmentCategory::RECHNUNG->getLabel());
     }
 }

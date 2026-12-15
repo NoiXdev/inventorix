@@ -43,7 +43,7 @@ class ComponentRequest extends FormRequest
     public function messages(): array
     {
         return $this->checkedOut() > 0
-            ? ['qty.min' => 'The quantity cannot be lower than the :min units installed.']
+            ? ['qty.min' => __('components.errors.qty_below_installed', ['count' => ':min'])]
             : [];
     }
 

@@ -17,8 +17,6 @@ use Inertia\Response;
 
 class GroupController extends Controller
 {
-    private const LAST_SUPERUSER = 'At least one active superuser must remain.';
-
     public function index(Request $request): Response
     {
         $groups = TableQuery::for(Group::query()->withCount('users'), $request)
@@ -57,7 +55,7 @@ class GroupController extends Controller
             'permissions' => $request->granted(),
         ]);
 
-        return to_route('app.groups.index')->with('success', 'Group created.');
+        return to_route('app.groups.index')->with('success', __('groups.flash.created'));
     }
 
     public function edit(Group $group): Response
@@ -90,7 +88,7 @@ class GroupController extends Controller
             }
         });
 
-        return to_route('app.groups.index')->with('success', 'Group updated.');
+        return to_route('app.groups.index')->with('success', __('groups.flash.updated'));
     }
 
     public function destroy(Group $group): RedirectResponse
@@ -106,7 +104,7 @@ class GroupController extends Controller
             }
         });
 
-        return to_route('app.groups.index')->with('success', 'Group deleted.');
+        return to_route('app.groups.index')->with('success', __('groups.flash.deleted'));
     }
 
     private function grantsSuperuser(Group $group): bool
@@ -118,7 +116,7 @@ class GroupController extends Controller
     private function ensureSuperuserRemains(string $field): void
     {
         if (! User::activeSuperuserExists()) {
-            throw ValidationException::withMessages([$field => self::LAST_SUPERUSER]);
+            throw ValidationException::withMessages([$field => __('users.errors.last_superuser')]);
         }
     }
 
@@ -127,9 +125,9 @@ class GroupController extends Controller
         $permissions = $group->permissions ?? [];
 
         return match (true) {
-            $this->grantsSuperuser($group) => 'Superuser',
-            (int) ($permissions[Permission::ADMIN->value] ?? 0) === 1 => 'Admin',
-            default => count($permissions).' permissions',
+            $this->grantsSuperuser($group) => __('enums.permission.superuser'),
+            (int) ($permissions[Permission::ADMIN->value] ?? 0) === 1 => __('enums.permission.admin'),
+            default => trans_choice('groups.permission_count', count($permissions), ['count' => count($permissions)]),
         };
     }
 }

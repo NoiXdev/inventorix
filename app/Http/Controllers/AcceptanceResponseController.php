@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CheckoutAcceptance;
 use App\Services\AcceptanceService;
+use App\Support\Locale\Formats;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -28,7 +29,7 @@ class AcceptanceResponseController
                 'user_name' => $acceptance->user?->name,
                 'eula_text' => $acceptance->eula_text,
                 'status' => $acceptance->status(),
-                'answered_at' => ($acceptance->accepted_at ?? $acceptance->declined_at)?->format('d.m.Y H:i'),
+                'answered_at' => Formats::dateTime($acceptance->accepted_at ?? $acceptance->declined_at) ?: null,
             ],
             // Answering posts back under a signature that expires with the link.
             'submitUrl' => URL::temporarySignedRoute('acceptances.respond', $expires, ['acceptance' => $acceptance->id]),

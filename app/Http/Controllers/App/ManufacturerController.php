@@ -59,7 +59,7 @@ class ManufacturerController extends Controller
             $manufacturer->forceFill(['image_path' => $file->store('manufacturers')])->save();
         }
 
-        return to_route('app.manufacturers.index')->with('success', 'Manufacturer created.');
+        return to_route('app.manufacturers.index')->with('success', __('manufacturers.flash.created'));
     }
 
     public function edit(Manufacturer $manufacturer): Response
@@ -94,7 +94,7 @@ class ManufacturerController extends Controller
             ])->save();
         }
 
-        return to_route('app.manufacturers.index')->with('success', 'Manufacturer updated.');
+        return to_route('app.manufacturers.index')->with('success', __('manufacturers.flash.updated'));
     }
 
     public function destroy(Manufacturer $manufacturer): RedirectResponse
@@ -103,7 +103,7 @@ class ManufacturerController extends Controller
         // soft-deleted and can be restored, so the file must outlive the row.
         $manufacturer->delete();
 
-        return to_route('app.manufacturers.index')->with('success', 'Manufacturer deleted.');
+        return to_route('app.manufacturers.index')->with('success', __('manufacturers.flash.deleted'));
     }
 
     /**

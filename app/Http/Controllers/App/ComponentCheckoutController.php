@@ -25,7 +25,7 @@ class ComponentCheckoutController extends Controller
             return back()->withErrors(['qty' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Component checked out.');
+        return back()->with('success', __('components.flash.checked_out'));
     }
 
     public function checkin(Request $request, ComponentAsset $componentAsset): RedirectResponse
@@ -40,6 +40,6 @@ class ComponentCheckoutController extends Controller
             return back()->withErrors(['qty' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Component checked in.');
+        return back()->with('success', __('components.flash.checked_in'));
     }
 }

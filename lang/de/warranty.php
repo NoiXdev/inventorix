@@ -18,19 +18,4 @@ return [
         ],
         'outro' => 'Diese Nachricht wurde automatisch von Inventorix versendet.',
     ],
-    'widget' => [
-        'stats' => [
-            'expired' => 'Garantie abgelaufen',
-            'soon_30' => 'Läuft in ≤ 30 Tagen ab',
-            'soon_90' => 'Läuft in ≤ 90 Tagen ab',
-        ],
-        'table' => [
-            'heading' => 'Demnächst ablaufende Garantien',
-            'owner' => 'Zugewiesen an',
-            'model' => 'Modell',
-            'serial' => 'Seriennummer',
-            'guarantee_end' => 'Garantieende',
-            'days_left' => 'Tage',
-        ],
-    ],
 ];

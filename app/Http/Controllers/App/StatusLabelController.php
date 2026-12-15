@@ -55,7 +55,7 @@ class StatusLabelController extends Controller
     {
         DB::transaction(fn () => $this->keepSingleDefault(StatusLabel::create($request->labelAttributes())));
 
-        return to_route('app.status-labels.index')->with('success', 'Status label created.');
+        return to_route('app.status-labels.index')->with('success', __('status_labels.flash.created'));
     }
 
     public function edit(StatusLabel $statusLabel): Response
@@ -81,20 +81,20 @@ class StatusLabelController extends Controller
             $this->keepSingleDefault($statusLabel);
         });
 
-        return to_route('app.status-labels.index')->with('success', 'Status label updated.');
+        return to_route('app.status-labels.index')->with('success', __('status_labels.flash.updated'));
     }
 
     public function destroy(StatusLabel $statusLabel): RedirectResponse
     {
         // Handovers move assets into and out of the system labels by their key.
         if ($statusLabel->isSystem()) {
-            return back()->with('error', 'This status is used by handovers and cannot be deleted. Rename it instead.');
+            return back()->with('error', __('status_labels.errors.system'));
         }
 
         // Soft delete: assets keep pointing here, and a restore puts it back.
         $statusLabel->delete();
 
-        return to_route('app.status-labels.index')->with('success', 'Status label deleted.');
+        return to_route('app.status-labels.index')->with('success', __('status_labels.flash.deleted'));
     }
 
     /** Only one label can be the default for new assets. */

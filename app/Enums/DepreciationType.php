@@ -10,9 +10,6 @@ enum DepreciationType: string
 
     public function getLabel(): ?string
     {
-        return match ($this) {
-            self::PERCENTAGE => 'Prozent',
-            self::AMOUNT => 'Betrag',
-        };
+        return __('enums.depreciation_type.'.$this->value);
     }
 }

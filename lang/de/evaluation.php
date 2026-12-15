@@ -1,18 +1,9 @@
 <?php
 
 return [
-    'label' => 'Auswertung',
-    'label-plural' => 'Auswertungen',
-
-    'actions' => [
-        'pdf' => 'PDF herunterladen',
-        'export' => 'Exportieren',
-    ],
-
     'pdf' => [
         'no_data' => 'Keine Daten für die gewählten Filter.',
     ],
-
     'reports' => [
         'assets_per_employee' => [
             'label' => 'Assets pro Mitarbeiter',

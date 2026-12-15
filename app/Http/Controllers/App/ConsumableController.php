@@ -83,7 +83,7 @@ class ConsumableController extends Controller
             $consumable->forceFill(['image' => $file->store('consumables')])->save();
         }
 
-        return to_route('app.consumables.index')->with('success', 'Consumable created.');
+        return to_route('app.consumables.index')->with('success', __('consumables.flash.created'));
     }
 
     public function edit(Consumable $consumable): Response
@@ -109,7 +109,7 @@ class ConsumableController extends Controller
             Consumable::query()->whereKey($consumable->id)->lockForUpdate()->first();
             $out = (int) $consumable->assignments()->sum('qty');
             if ((int) $request->validated('qty') < $out) {
-                throw ValidationException::withMessages(['qty' => "The quantity cannot be lower than the {$out} units already handed out."]);
+                throw ValidationException::withMessages(['qty' => __('consumables.errors.qty_below_out', ['count' => $out])]);
             }
             $consumable->update($this->attributes($request));
         });
@@ -125,7 +125,7 @@ class ConsumableController extends Controller
             ])->save();
         }
 
-        return to_route('app.consumables.index')->with('success', 'Consumable updated.');
+        return to_route('app.consumables.index')->with('success', __('consumables.flash.updated'));
     }
 
     public function show(Request $request, Consumable $consumable): Response
@@ -165,7 +165,7 @@ class ConsumableController extends Controller
         // image is kept so a restore puts everything back.
         $consumable->delete();
 
-        return to_route('app.consumables.index')->with('success', 'Consumable deleted.');
+        return to_route('app.consumables.index')->with('success', __('consumables.flash.deleted'));
     }
 
     /**

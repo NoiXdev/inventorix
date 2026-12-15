@@ -85,7 +85,7 @@ final class ValueParser
         }
         if (is_float($value)) {
             if (floor($value) !== $value || abs($value) > PHP_INT_MAX) {
-                throw self::invalid('whole number', $column, self::numberText($value));
+                throw self::invalid('integer', $column, self::numberText($value));
             }
 
             return (int) $value;
@@ -95,7 +95,7 @@ final class ValueParser
             return null;
         }
         if (! preg_match('/^-?\d+$/', $text)) {
-            throw self::invalid('whole number', $column, $text);
+            throw self::invalid('integer', $column, $text);
         }
 
         return (int) $text;
@@ -115,7 +115,7 @@ final class ValueParser
             return false;
         }
 
-        throw self::invalid('yes/no value', $column, self::text($value) ?? '');
+        throw self::invalid('boolean', $column, self::text($value) ?? '');
     }
 
     /** Trimmed text; empty is null. A number cell reads as written (42, not 42.0). */
@@ -152,10 +152,15 @@ final class ValueParser
         return str_contains($text, 'E') ? rtrim(rtrim(sprintf('%.10F', $value), '0'), '.') : $text;
     }
 
-    /** "Invalid date in purchase_date: 31.02.2026." (without a column: "Invalid date: 31.02.2026.") */
+    /**
+     * "Invalid date in purchase_date: 31.02.2026." (without a column: "Invalid date: 31.02.2026."),
+     * in the current language; the column name stays as written. $what: date, number, integer, boolean.
+     */
     private static function invalid(string $what, ?string $column, string $text): RowImportException
     {
-        return new RowImportException('Invalid '.$what.($column !== null ? " in {$column}" : '').": {$text}.");
+        return new RowImportException($column !== null
+            ? __('imports.errors.invalid.'.$what, ['column' => $column, 'value' => $text])
+            : __('imports.errors.invalid_bare.'.$what, ['value' => $text]));
     }
 
     /** trim() that also removes non-breaking spaces (U+00A0). */

@@ -4,6 +4,7 @@ namespace App\Reports;
 
 use App\Enums\HandoverType;
 use App\Models\Handover;
+use App\Support\Locale\Formats;
 use Illuminate\Database\Eloquent\Builder;
 
 class HandoverHistoryReport extends AbstractReport
@@ -69,7 +70,7 @@ class HandoverHistoryReport extends AbstractReport
         $t = 'evaluation.reports.handover_history.columns';
 
         return [
-            ReportColumn::make('signed_at', __("{$t}.signed_at"), fn (Handover $h): ?string => $h->signed_at?->format('d.m.Y H:i')),
+            ReportColumn::make('signed_at', __("{$t}.signed_at"), fn (Handover $h): ?string => $h->signed_at ? Formats::dateTime($h->signed_at) : null),
             ReportColumn::make('type', __("{$t}.type"), fn (Handover $h): ?string => $h->type?->getLabel()),
             ReportColumn::make('recipient', __("{$t}.recipient"), fn (Handover $h): ?string => $h->recipientUser?->name ?? $h->recipient_name),
             ReportColumn::make('assets_count', __("{$t}.assets_count"), fn (Handover $h): int => (int) $h->assets_count),

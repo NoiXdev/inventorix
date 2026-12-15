@@ -100,7 +100,7 @@ class UserController extends Controller
             Password::sendResetLink(['email' => $user->email]);
         }
 
-        return to_route('app.users.index')->with('success', 'User created.');
+        return to_route('app.users.index')->with('success', __('users.flash.created'));
     }
 
     public function show(Request $request, User $user): Response
@@ -174,7 +174,7 @@ class UserController extends Controller
 
         // Self-guard: cannot disable your own login.
         if ($user->is($request->user()) && ! $loginEnabled) {
-            throw ValidationException::withMessages(['login_enabled' => 'You cannot disable your own login.']);
+            throw ValidationException::withMessages(['login_enabled' => __('users.errors.own_login')]);
         }
 
         DB::transaction(function () use ($request, $user, $data, $loginEnabled) {
@@ -191,23 +191,23 @@ class UserController extends Controller
             $this->applyAssignment($request, $user);
         });
 
-        return to_route('app.users.index')->with('success', 'User updated.');
+        return to_route('app.users.index')->with('success', __('users.flash.updated'));
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
         if ($user->is($request->user())) {
-            throw ValidationException::withMessages(['user' => 'You cannot delete your own account.']);
+            throw ValidationException::withMessages(['user' => __('users.errors.own_account')]);
         }
 
         if ($user->assets()->exists()) {
             throw ValidationException::withMessages([
-                'user' => 'Reassign this user\'s assets before deleting them.',
+                'user' => __('users.errors.has_assets'),
             ]);
         }
 
         if ($user->isLastActiveSuperuser()) {
-            throw ValidationException::withMessages(['user' => User::LAST_SUPERUSER]);
+            throw ValidationException::withMessages(['user' => __('users.errors.last_superuser')]);
         }
 
         DB::transaction(function () use ($user): void {
@@ -217,7 +217,7 @@ class UserController extends Controller
             $user->delete();
         });
 
-        return to_route('app.users.index')->with('success', 'User deleted.');
+        return to_route('app.users.index')->with('success', __('users.flash.deleted'));
     }
 
     public function quickStore(UserRequest $request): JsonResponse
@@ -233,7 +233,7 @@ class UserController extends Controller
 
         Password::sendResetLink(['email' => $user->email]);
 
-        return back()->with('success', 'Password reset email sent.');
+        return back()->with('success', __('users.flash.reset_sent'));
     }
 
     /**
@@ -324,11 +324,11 @@ class UserController extends Controller
         };
 
         if ($user->isLastActiveSuperuser()) {
-            throw ValidationException::withMessages([$field => User::LAST_SUPERUSER]);
+            throw ValidationException::withMessages([$field => __('users.errors.last_superuser')]);
         }
 
         if ($user->is($actor) && ! $after->isSuperuser()) {
-            throw ValidationException::withMessages([$field => 'You cannot remove your own superuser access.']);
+            throw ValidationException::withMessages([$field => __('users.errors.own_superuser')]);
         }
     }
 

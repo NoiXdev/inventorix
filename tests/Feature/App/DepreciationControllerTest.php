@@ -38,7 +38,7 @@ class DepreciationControllerTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $p) => $p->component('depreciations/index')
                 ->has('depreciations.data', 3)
-                ->where('depreciations.data.0.depreciation_type_label', 'Betrag'));
+                ->where('depreciations.data.0.depreciation_type_label', 'Amount'));
     }
 
     public function test_index_requires_auth(): void

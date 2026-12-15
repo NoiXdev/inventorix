@@ -103,14 +103,14 @@ class HandoverController extends Controller
         try {
             $handover = $service->commit($data);
         } catch (HandoverStateConflictException) {
-            return back()->withErrors(['asset_ids' => 'One or more selected assets are no longer in an allowed state.']);
+            return back()->withErrors(['asset_ids' => __('handover.errors.state_changed')]);
         } catch (\InvalidArgumentException) {
             // HandoverService::commit -> decodeSignature() throws when the signature payload
             // isn't valid base64, exceeds the max byte size, or isn't a PNG; map it to signature_png.
-            return back()->withErrors(['signature_png' => 'The signature could not be read. Please sign again.']);
+            return back()->withErrors(['signature_png' => __('handover.errors.signature')]);
         }
 
-        return to_route('app.handovers.show', $handover->id)->with('success', 'Handover created.');
+        return to_route('app.handovers.show', $handover->id)->with('success', __('handover.flash.created'));
     }
 
     public function show(Handover $handover): Response

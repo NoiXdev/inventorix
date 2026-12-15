@@ -95,7 +95,7 @@ class AssetRequest extends FormRequest
         $deployableStatus = function (string $attribute, mixed $value, \Closure $fail): void {
             $status = StatusLabel::query()->find($this->input('status_id'));
             if ($status !== null && $status->type !== StatusLabelType::DEPLOYABLE) {
-                $fail('Only an asset with a deployable status can be checked out.');
+                $fail(__('assets.validation.deployable_only'));
             }
         };
 

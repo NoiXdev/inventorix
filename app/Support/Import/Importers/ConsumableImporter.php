@@ -29,19 +29,19 @@ class ConsumableImporter extends StockItemImporter
     public function columns(): array
     {
         return [
-            new ImportColumn('name', required: true, help: 'The same name, manufacturer and model number fails the row.'),
-            new ImportColumn('qty', required: true, help: 'Quantity, at least 1.', aliases: ['quantity']),
-            new ImportColumn('category', help: 'Created as a consumable category when none matches.'),
-            new ImportColumn('manufacturer', help: 'Created when none matches.'),
+            new ImportColumn('name', required: true, help: __('imports.column_help.stock_name')),
+            new ImportColumn('qty', required: true, help: __('imports.column_help.qty'), aliases: ['quantity']),
+            new ImportColumn('category', help: __('imports.column_help.consumable_category')),
+            new ImportColumn('manufacturer', help: __('imports.column_help.created')),
             new ImportColumn('model_number'),
             new ImportColumn('item_no'),
             new ImportColumn('min_amt'),
-            new ImportColumn('location', help: 'A name or a path like "Building A / Lager"; created at the top level when none matches.'),
-            new ImportColumn('supplier', help: 'Created when none matches.'),
-            new ImportColumn('purchase_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
-            new ImportColumn('purchase_cost', help: 'A comma or a dot as decimal separator.'),
+            new ImportColumn('location', help: __('imports.column_help.location')),
+            new ImportColumn('supplier', help: __('imports.column_help.created')),
+            new ImportColumn('purchase_date', help: __('imports.column_help.date')),
+            new ImportColumn('purchase_cost', help: __('imports.column_help.decimal')),
             new ImportColumn('order_number'),
-            new ImportColumn('requestable', help: 'yes/no; blank keeps the default (no).'),
+            new ImportColumn('requestable', help: __('imports.column_help.yes_no_default_no')),
             new ImportColumn('notes'),
         ];
     }

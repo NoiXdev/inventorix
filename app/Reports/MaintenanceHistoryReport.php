@@ -5,6 +5,7 @@ namespace App\Reports;
 use App\Enums\MaintenanceType;
 use App\Models\Maintenance;
 use App\Models\Supplier;
+use App\Support\Locale\Formats;
 use Illuminate\Database\Eloquent\Builder;
 
 class MaintenanceHistoryReport extends AbstractReport
@@ -101,9 +102,9 @@ class MaintenanceHistoryReport extends AbstractReport
             ReportColumn::make('title', __("{$t}.title"), fn (Maintenance $m): ?string => $m->title),
             ReportColumn::make('type', __("{$t}.type"), fn (Maintenance $m): string => $m->type->label()),
             ReportColumn::make('supplier', __("{$t}.supplier"), fn (Maintenance $m): ?string => $m->supplier?->name),
-            ReportColumn::make('start_date', __("{$t}.start_date"), fn (Maintenance $m): ?string => $m->start_date?->format('d.m.Y')),
-            ReportColumn::make('completion_date', __("{$t}.completion_date"), fn (Maintenance $m): ?string => $m->completion_date?->format('d.m.Y')),
-            ReportColumn::make('warranty', __("{$t}.warranty"), fn (Maintenance $m): string => $m->is_warranty ? 'Ja' : 'Nein'),
+            ReportColumn::make('start_date', __("{$t}.start_date"), fn (Maintenance $m): ?string => $m->start_date ? Formats::date($m->start_date) : null),
+            ReportColumn::make('completion_date', __("{$t}.completion_date"), fn (Maintenance $m): ?string => $m->completion_date ? Formats::date($m->completion_date) : null),
+            ReportColumn::make('warranty', __("{$t}.warranty"), fn (Maintenance $m): string => $m->is_warranty ? __('common.yes') : __('common.no')),
             ReportColumn::make('cost', __("{$t}.cost"), fn (Maintenance $m): ?string => $m->cost),
             ReportColumn::make('state', __("{$t}.state"), fn (Maintenance $m): string => $m->isOpen() ? __("{$s}.open") : __("{$s}.completed")),
         ];

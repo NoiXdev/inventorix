@@ -53,14 +53,14 @@ class KitRequest extends FormRequest
                 }
 
                 if (isset($seen["$class|$id"])) {
-                    $validator->errors()->add("items.$i.id", 'This item is already in the kit.');
+                    $validator->errors()->add("items.$i.id", __('kits.validation.duplicate'));
 
                     continue;
                 }
                 $seen["$class|$id"] = true;
 
                 if (! isset($current["$class|$id"]) && ! $class::query()->whereKey($id)->exists()) {
-                    $validator->errors()->add("items.$i.id", 'The selected item does not exist.');
+                    $validator->errors()->add("items.$i.id", __('kits.validation.missing'));
                 }
             }
         }];

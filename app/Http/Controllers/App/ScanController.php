@@ -15,7 +15,7 @@ class ScanController extends Controller
         $code = (string) $request->query('code', '');
 
         if (! Str::isUuid($code)) {
-            return back()->with('error', 'Ungültiger QR-Code.');
+            return back()->with('error', __('scanner.invalid'));
         }
 
         if (Asset::query()->whereKey($code)->exists()) {

@@ -45,11 +45,11 @@ abstract class StockItemImporter implements Importer
         $this->eachRow($rows, $firstLine, $result, function (array $row) use ($model): void {
             $name = RelatedRecords::text($row['name'] ?? null, 'name', 191);
             if ($name === null) {
-                throw new RowImportException('Missing required value: name.');
+                throw new RowImportException(__('imports.errors.missing_in', ['column' => 'name']));
             }
             $qty = RelatedRecords::integer($row['qty'] ?? null, 'qty', 1, 4294967295);
             if ($qty === null) {
-                throw new RowImportException('Missing required value: qty.');
+                throw new RowImportException(__('imports.errors.missing_in', ['column' => 'qty']));
             }
 
             $modelNumber = RelatedRecords::text($row['model_number'] ?? null, 'model_number', 191);
@@ -73,8 +73,10 @@ abstract class StockItemImporter implements Importer
 
             // After the lookups, so a manufacturer created by an earlier row of this file counts.
             if (($existing = $this->existing($model, $name, $attributes['manufacturer_id'], $modelNumber)) !== null) {
-                throw new RowImportException("{$name}".($modelNumber !== null ? " ({$modelNumber})" : '')
-                    .' already exists with this manufacturer and model number'.RelatedRecords::deletedNote($existing).'.');
+                throw new RowImportException(__('imports.errors.stock_exists', [
+                    'item' => $name.($modelNumber !== null ? " ({$modelNumber})" : ''),
+                    'note' => RelatedRecords::deletedNote($existing),
+                ]));
             }
 
             $model::query()->create($attributes);

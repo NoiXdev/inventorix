@@ -28,7 +28,7 @@ class LocationRequest extends FormRequest
                         return;
                     }
                     if ($value === $location->id || in_array($value, $location->descendantIds(), true)) {
-                        $fail('A location cannot be placed inside itself or one of its sub-locations.');
+                        $fail(__('locations.validation.inside_itself'));
                     }
                 },
             ],

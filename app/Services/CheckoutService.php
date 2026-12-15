@@ -37,14 +37,14 @@ class CheckoutService
     public function checkoutBlocker(Asset $asset): ?string
     {
         if ($asset->trashed()) {
-            return 'The asset is deleted.';
+            return __('assets.errors.deleted');
         }
         if ($asset->assignee_id !== null) {
-            return 'The asset is already checked out. Check it in first.';
+            return __('assets.errors.already_out');
         }
         $status = $asset->status_id ? StatusLabel::withTrashed()->find($asset->status_id) : null;
         if ($status?->type !== StatusLabelType::DEPLOYABLE) {
-            return 'Only assets with a deployable status can be checked out.';
+            return __('assets.errors.not_deployable');
         }
 
         return null;
@@ -80,7 +80,7 @@ class CheckoutService
             if ($statusId !== null) {
                 $status = StatusLabel::query()->find($statusId);
                 if ($status?->type !== StatusLabelType::DEPLOYABLE) {
-                    throw new CheckoutNotAllowedException('An asset can only be checked out with a deployable status.');
+                    throw new CheckoutNotAllowedException(__('assets.errors.deployable_status'));
                 }
                 $locked->status_id = $statusId;
             }
@@ -133,7 +133,7 @@ class CheckoutService
             // checkouts wait for each other instead of deadlocking.
             $assets = Asset::withTrashed()->whereKey($assetIds)->orderBy('id')->lockForUpdate()->get();
             if ($assets->count() !== count(array_unique($assetIds))) {
-                throw new CheckoutNotAllowedException('Some of the selected assets no longer exist.');
+                throw new CheckoutNotAllowedException(__('assets.errors.some_gone'));
             }
 
             $problems = [];
@@ -148,7 +148,7 @@ class CheckoutService
                 }
             }
             if ($problems !== []) {
-                throw new CheckoutNotAllowedException('Nothing was checked out. '.implode(' ', $problems));
+                throw new CheckoutNotAllowedException(__('assets.errors.nothing_checked_out', ['problems' => implode(' ', $problems)]));
             }
 
             foreach ($assets as $asset) {
@@ -179,13 +179,13 @@ class CheckoutService
         return DB::transaction(function () use ($assetIds, $statusId, $locationId, $checkinAt, $note): int {
             $assets = Asset::query()->whereKey($assetIds)->orderBy('id')->lockForUpdate()->get();
             if ($assets->count() !== count(array_unique($assetIds))) {
-                throw new CheckoutNotAllowedException('Some of the selected assets no longer exist.');
+                throw new CheckoutNotAllowedException(__('assets.errors.some_gone'));
             }
 
             $notOut = $assets->filter(fn (Asset $a) => $a->assignee_id === null);
             if ($notOut->isNotEmpty()) {
-                throw new CheckoutNotAllowedException('Nothing was checked in. '.$notOut
-                    ->map(fn (Asset $a) => $a->displayName().': The asset is not checked out.')->implode(' '));
+                throw new CheckoutNotAllowedException(__('assets.errors.nothing_checked_in', ['problems' => $notOut
+                    ->map(fn (Asset $a) => $a->displayName().': '.__('assets.errors.not_checked_out'))->implode(' ')]));
             }
 
             foreach ($assets as $asset) {
@@ -243,26 +243,26 @@ class CheckoutService
         }
         if ($target instanceof Location) {
             if ($target->trashed()) {
-                throw new CheckoutNotAllowedException('The location is deleted.');
+                throw new CheckoutNotAllowedException(__('assets.errors.location_deleted'));
             }
 
             return;
         }
         if ($target instanceof Asset) {
             if ($target->is($asset)) {
-                throw new CheckoutNotAllowedException('An asset cannot be checked out to itself.');
+                throw new CheckoutNotAllowedException(__('assets.errors.to_itself'));
             }
             if ($target->trashed()) {
-                throw new CheckoutNotAllowedException('The target asset is deleted.');
+                throw new CheckoutNotAllowedException(__('assets.errors.target_deleted'));
             }
             if ($target->assignee_type === Asset::class && $target->assignee_id === $asset->id) {
-                throw new CheckoutNotAllowedException('An asset cannot be checked out to an asset assigned to it.');
+                throw new CheckoutNotAllowedException(__('assets.errors.to_child'));
             }
 
             return;
         }
 
-        throw new CheckoutNotAllowedException('Assets can only be checked out to a user, location or asset.');
+        throw new CheckoutNotAllowedException(__('assets.errors.target_type'));
     }
 
     /**

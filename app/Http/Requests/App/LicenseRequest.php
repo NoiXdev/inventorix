@@ -49,7 +49,7 @@ class LicenseRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['category_id.exists' => 'Choose a license category.'];
+        return ['category_id.exists' => __('licenses.validation.category')];
     }
 
     /**

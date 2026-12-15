@@ -23,7 +23,7 @@ final class RelatedRecords
     {
         $name = ValueParser::trim($name);
         if ($name === '') {
-            throw new RowImportException('Missing required value.');
+            throw new RowImportException(__('imports.errors.missing'));
         }
 
         return self::findByName($modelClass, $name, $scope)
@@ -49,7 +49,7 @@ final class RelatedRecords
     /** " (possibly a deleted record)" when $match is soft-deleted, else empty: for duplicate messages. */
     public static function deletedNote(?Model $match): string
     {
-        return $match !== null && method_exists($match, 'trashed') && $match->trashed() ? ' (possibly a deleted record)' : '';
+        return $match !== null && method_exists($match, 'trashed') && $match->trashed() ? ' '.__('imports.errors.deleted_note') : '';
     }
 
     /** Trimmed text of a cell that must fit $max characters; empty is null. */
@@ -57,7 +57,7 @@ final class RelatedRecords
     {
         $text = ValueParser::text($value);
         if ($text !== null && mb_strlen($text) > $max) {
-            throw new RowImportException("{$label} is longer than {$max} characters.");
+            throw new RowImportException(__('imports.errors.too_long', ['column' => $label, 'max' => $max]));
         }
 
         return $text;
@@ -68,7 +68,7 @@ final class RelatedRecords
     {
         $number = ValueParser::integer($value, $label);
         if ($number !== null && ($number < $min || $number > $max)) {
-            throw new RowImportException("{$label} must be between {$min} and {$max}.");
+            throw new RowImportException(__('imports.errors.between', ['column' => $label, 'min' => $min, 'max' => $max]));
         }
 
         return $number;
@@ -79,7 +79,7 @@ final class RelatedRecords
     {
         $cost = ValueParser::decimal($value, $label);
         if ($cost !== null && (str_starts_with($cost, '-') || strlen(explode('.', $cost)[0]) > 18)) {
-            throw new RowImportException("{$label} must be between 0 and 999999999999999999.99.");
+            throw new RowImportException(__('imports.errors.between', ['column' => $label, 'min' => 0, 'max' => '999999999999999999.99']));
         }
 
         return $cost;

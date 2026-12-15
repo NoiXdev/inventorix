@@ -55,7 +55,7 @@ class CustomFieldController extends Controller
     {
         CustomField::create($request->storedAttributes());
 
-        return to_route('app.custom-fields.index')->with('success', 'Custom field created.');
+        return to_route('app.custom-fields.index')->with('success', __('custom_fields.flash.created'));
     }
 
     public function edit(CustomField $customField): Response
@@ -89,7 +89,7 @@ class CustomFieldController extends Controller
     {
         $customField->update($request->storedAttributes());
 
-        return to_route('app.custom-fields.index')->with('success', 'Custom field updated.');
+        return to_route('app.custom-fields.index')->with('success', __('custom_fields.flash.updated'));
     }
 
     public function destroy(CustomField $customField): RedirectResponse
@@ -99,7 +99,7 @@ class CustomFieldController extends Controller
         // assets column and values stay; only a force delete drops them.
         $customField->delete();
 
-        return to_route('app.custom-fields.index')->with('success', 'Custom field deleted.');
+        return to_route('app.custom-fields.index')->with('success', __('custom_fields.flash.deleted'));
     }
 
     /** @return array<string, mixed> */

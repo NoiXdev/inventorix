@@ -20,8 +20,8 @@ class ImportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'file.extensions' => 'Upload an .xlsx or .csv file.',
-            'file.mimes' => 'Upload an .xlsx or .csv file.',
+            'file.extensions' => __('imports.errors.file_type'),
+            'file.mimes' => __('imports.errors.file_type'),
         ];
     }
 }

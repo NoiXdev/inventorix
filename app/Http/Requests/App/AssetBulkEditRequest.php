@@ -75,11 +75,11 @@ class AssetBulkEditRequest extends FormRequest
             $clear = (array) $this->input('clear', []);
             foreach ($clear as $field) {
                 if ($this->filled($field)) {
-                    $validator->errors()->add($field, 'Either set a value or clear the field, not both.');
+                    $validator->errors()->add($field, __('assets.validation.set_or_clear'));
                 }
             }
             if ($this->changes() === []) {
-                $validator->errors()->add('changes', 'Choose at least one field to change.');
+                $validator->errors()->add('changes', __('assets.validation.choose_field'));
             }
         }];
     }

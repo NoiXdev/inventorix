@@ -32,4 +32,20 @@ return [
     'show_on_checkin_description' => 'Das Feld im Rücknahmeformular anzeigen.',
     'show_on_audit' => 'Beim Audit anzeigen',
     'show_on_audit_description' => 'Das Feld im Auditformular anzeigen.',
+    'flash' => [
+        'created' => 'Benutzerdefiniertes Feld erstellt.',
+        'updated' => 'Benutzerdefiniertes Feld aktualisiert.',
+        'deleted' => 'Benutzerdefiniertes Feld gelöscht.',
+    ],
+    'validation' => [
+        'text_only' => 'Dieses Format kann nur mit einem Textelement verwendet werden.',
+        'date_needs_picker' => 'Das Format DATE benötigt das Element Datumsauswahl.',
+        'datetime_needs_picker' => 'Das Format DATETIME benötigt das Element Datums- und Zeitauswahl.',
+        'date_format_locked' => 'Das Format kann nicht zu oder von DATE / DATETIME geändert werden. Legen Sie stattdessen ein neues Feld an.',
+        'regex' => 'Dies ist kein gültiger regulärer Ausdruck.',
+        'encrypt_date' => 'Datumsfelder können nicht verschlüsselt werden: Ihre Spalte enthält nur Datumswerte.',
+        'encrypt_choice' => 'Checkbox- und Optionsfelder können nicht verschlüsselt werden.',
+        'encrypt_unique' => 'Verschlüsselte Felder können nicht eindeutig sein: Verschlüsselte Werte lassen sich nicht vergleichen.',
+        'encrypt_switch' => 'Die Verschlüsselung kann nicht umgestellt werden, solange Assets einen Wert für dieses Feld haben.',
+    ],
 ];

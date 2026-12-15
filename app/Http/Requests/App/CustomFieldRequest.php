@@ -33,11 +33,11 @@ class CustomFieldRequest extends FormRequest
                     $textOnly = [...CustomField::TEXT_ONLY_FORMATS, 'CUSTOM REGEX'];
 
                     if ($element !== CustomFieldElement::TEXT->value && in_array($value, $textOnly, true)) {
-                        $fail('This format can only be used with a text element.');
+                        $fail(__('custom_fields.validation.text_only'));
                     } elseif ($value === 'DATE' && $element !== CustomFieldElement::DATE_PICKER->value) {
-                        $fail('The DATE format needs the date picker element.');
+                        $fail(__('custom_fields.validation.date_needs_picker'));
                     } elseif ($value === 'DATETIME' && $element !== CustomFieldElement::DATETIME_PICKER->value) {
-                        $fail('The DATETIME format needs the datetime picker element.');
+                        $fail(__('custom_fields.validation.datetime_needs_picker'));
                     }
 
                     // DATE / DATETIME fields are backed by a native date column,
@@ -45,7 +45,7 @@ class CustomFieldRequest extends FormRequest
                     // column and every value in it.
                     $existing = $this->field();
                     if ($existing && CustomFieldColumns::isDateFormat($existing->formatName()) !== CustomFieldColumns::isDateFormat($value)) {
-                        $fail('The format cannot be changed to or from DATE / DATETIME. Create a new field instead.');
+                        $fail(__('custom_fields.validation.date_format_locked'));
                     }
                 },
             ],
@@ -54,7 +54,7 @@ class CustomFieldRequest extends FormRequest
                 'nullable', 'required_if:format,CUSTOM REGEX', 'string', 'max:255',
                 function (string $attribute, mixed $value, Closure $fail): void {
                     if ($this->input('format') === 'CUSTOM REGEX' && @preg_match($value, '') === false) {
-                        $fail('This is not a valid regular expression.');
+                        $fail(__('custom_fields.validation.regex'));
                     }
                 },
             ],
@@ -69,11 +69,11 @@ class CustomFieldRequest extends FormRequest
                     $encrypted = filter_var($value, FILTER_VALIDATE_BOOLEAN);
 
                     if ($encrypted && CustomFieldColumns::isDateFormat($this->input('format'))) {
-                        $fail('Date fields cannot be encrypted: their column only holds dates.');
+                        $fail(__('custom_fields.validation.encrypt_date'));
                     } elseif ($encrypted && in_array($this->input('element'), ['checkbox', 'radio'], true)) {
-                        $fail('Checkbox and radio fields cannot be encrypted.');
+                        $fail(__('custom_fields.validation.encrypt_choice'));
                     } elseif ($encrypted && filter_var($this->input('is_unique'), FILTER_VALIDATE_BOOLEAN)) {
-                        $fail('Encrypted fields cannot be unique: encrypted values cannot be compared.');
+                        $fail(__('custom_fields.validation.encrypt_unique'));
                     }
 
                     // Existing values would stay as they are — plain text read as
@@ -81,7 +81,7 @@ class CustomFieldRequest extends FormRequest
                     $existing = $this->field();
                     if ($existing && $existing->field_encrypted !== $encrypted
                         && DB::table(CustomFieldColumns::TABLE)->whereNotNull($existing->db_column)->exists()) {
-                        $fail('Encryption cannot be switched while assets have a value for this field.');
+                        $fail(__('custom_fields.validation.encrypt_switch'));
                     }
                 },
             ],

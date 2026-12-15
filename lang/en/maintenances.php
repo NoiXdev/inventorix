@@ -40,4 +40,17 @@ return [
         'start_date' => 'Start date',
         'completion_date' => 'Completion date',
     ],
+    'flash' => [
+        'created' => 'Maintenance created.',
+        'updated' => 'Maintenance updated.',
+        'deleted' => 'Maintenance deleted.',
+        'completed' => 'Maintenance completed.',
+        'reopened' => 'Maintenance reopened.',
+    ],
+    'errors' => [
+        'complete_before_start' => 'A maintenance cannot be completed before its start date.',
+    ],
+    'validation' => [
+        'supplier' => 'The selected supplier is invalid.',
+    ],
 ];

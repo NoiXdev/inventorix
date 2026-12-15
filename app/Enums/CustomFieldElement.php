@@ -15,15 +15,6 @@ enum CustomFieldElement: string
 
     public function getLabel(): ?string
     {
-        return match ($this) {
-            self::TEXT => 'Text',
-            self::SELECT => 'Select',
-            self::TEXTAREA => 'Textarea',
-            self::MARKDOWN_TEXT => 'Markdown Text',
-            self::CHECKBOX => 'Checkbox',
-            self::RADIO => 'Radio',
-            self::DATE_PICKER => 'Date Picker',
-            self::DATETIME_PICKER => 'Datetime Picker',
-        };
+        return __('enums.custom_field_element.'.$this->value);
     }
 }

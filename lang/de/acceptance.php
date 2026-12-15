@@ -62,4 +62,13 @@ return [
         'copy_failed' => 'Der Link konnte nicht kopiert werden.',
         'send_again' => 'Erneut an :who senden',
     ],
+    'flash' => [
+        'saved' => 'Vielen Dank, Ihre Antwort wurde gespeichert.',
+        'resent' => 'Der Link wurde erneut gesendet.',
+    ],
+    'errors' => [
+        'cannot_resend' => 'Nur offene Bestätigungen von Benutzern mit E-Mail-Adresse können erneut gesendet werden.',
+        'answered' => 'Dies wurde bereits beantwortet.',
+        'signature' => 'Die Unterschrift konnte nicht gelesen werden.',
+    ],
 ];

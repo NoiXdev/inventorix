@@ -154,7 +154,7 @@ class AcceptanceService
         DB::transaction(function () use ($acceptance, $accept, $signaturePng, $note, $ip, $userAgent, &$stored): void {
             $locked = CheckoutAcceptance::query()->whereKey($acceptance->id)->lockForUpdate()->firstOrFail();
             if (! $locked->isPending()) {
-                throw new InvalidArgumentException('This has already been answered.');
+                throw new InvalidArgumentException(__('acceptance.errors.answered'));
             }
 
             $path = null;
@@ -242,7 +242,7 @@ class AcceptanceService
         $decoded = base64_decode(preg_replace('#^data:image/png;base64,#', '', $base64), true);
         if ($decoded === false || strlen($decoded) > (int) config('handover.signature.max_bytes', 512000)
             || substr($decoded, 0, 8) !== "\x89PNG\r\n\x1a\n") {
-            throw new InvalidArgumentException('The signature could not be read.');
+            throw new InvalidArgumentException(__('acceptance.errors.signature'));
         }
 
         return $decoded;

@@ -81,7 +81,7 @@ class LicenseController extends Controller
             return $license;
         });
 
-        return to_route('app.licenses.show', $license)->with('success', 'License created.');
+        return to_route('app.licenses.show', $license)->with('success', __('licenses.flash.created'));
     }
 
     public function show(Request $request, License $license): Response
@@ -144,7 +144,7 @@ class LicenseController extends Controller
             throw ValidationException::withMessages(['seats' => $e->getMessage()]);
         }
 
-        return to_route('app.licenses.show', $license)->with('success', 'License updated.');
+        return to_route('app.licenses.show', $license)->with('success', __('licenses.flash.updated'));
     }
 
     public function destroy(License $license): RedirectResponse
@@ -159,10 +159,10 @@ class LicenseController extends Controller
             return (bool) $license->delete();
         });
         if (! $deleted) {
-            return back()->with('error', 'Check all seats in before deleting the license.');
+            return back()->with('error', __('licenses.errors.seats_out'));
         }
 
-        return to_route('app.licenses.index')->with('success', 'License deleted.');
+        return to_route('app.licenses.index')->with('success', __('licenses.flash.deleted'));
     }
 
     /** @return array<string, mixed> */

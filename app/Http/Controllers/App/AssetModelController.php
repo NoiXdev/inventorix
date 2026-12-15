@@ -92,7 +92,7 @@ class AssetModelController extends Controller
             $model->forceFill(['image' => $file->store('asset-models')])->save();
         }
 
-        return to_route('app.asset-models.index')->with('success', 'Asset model created.');
+        return to_route('app.asset-models.index')->with('success', __('asset_models.flash.created'));
     }
 
     public function edit(AssetModel $assetModel): Response
@@ -132,7 +132,7 @@ class AssetModelController extends Controller
             ])->save();
         }
 
-        return to_route('app.asset-models.index')->with('success', 'Asset model updated.');
+        return to_route('app.asset-models.index')->with('success', __('asset_models.flash.updated'));
     }
 
     public function destroy(AssetModel $assetModel): RedirectResponse
@@ -141,7 +141,7 @@ class AssetModelController extends Controller
         // in place so a restored model gets it back.
         $assetModel->delete();
 
-        return to_route('app.asset-models.index')->with('success', 'Asset model deleted.');
+        return to_route('app.asset-models.index')->with('success', __('asset_models.flash.deleted'));
     }
 
     /**

@@ -24,29 +24,29 @@ class ComponentService
     public function checkOut(Component $component, Asset $asset, int $qty, ?string $note = null, ?CarbonInterface $at = null): ComponentAsset
     {
         if ($qty < 1) {
-            throw new ComponentCheckoutException('Check out at least one.');
+            throw new ComponentCheckoutException(__('common.errors.at_least_one_out'));
         }
         if ($asset->trashed()) {
-            throw new ComponentCheckoutException('The asset is deleted.');
+            throw new ComponentCheckoutException(__('assets.errors.deleted'));
         }
 
         return DB::transaction(function () use ($component, $asset, $qty, $note, $at): ComponentAsset {
             // The row ComponentController::update locks too: two check-outs must not both take the last units.
             $locked = Component::query()->whereKey($component->id)->lockForUpdate()->first();
             if ($locked === null) {
-                throw new ComponentCheckoutException('The component is deleted.');
+                throw new ComponentCheckoutException(__('components.errors.deleted'));
             }
             // Lock order is component, then asset, then component_assets row; AssetController::destroy
             // (checkInAllFor) takes asset before component_assets, so the two never wait on each other in a cycle.
             $liveAsset = Asset::withTrashed()->whereKey($asset->id)->lockForUpdate()->first();
             if ($liveAsset === null || $liveAsset->trashed()) {
-                throw new ComponentCheckoutException('The asset is deleted.');
+                throw new ComponentCheckoutException(__('assets.errors.deleted'));
             }
             $remaining = $locked->remaining();
             if ($remaining < $qty) {
                 throw new ComponentCheckoutException($remaining === 0
-                    ? 'None of this component is left.'
-                    : "Only {$remaining} of this component are left.");
+                    ? __('components.errors.none_left')
+                    : __('components.errors.only_left', ['count' => $remaining]));
             }
 
             $row = ComponentAsset::query()->where('component_id', $locked->id)->where('asset_id', $asset->id)
@@ -75,16 +75,16 @@ class ComponentService
     public function checkIn(ComponentAsset $row, int $qty, ?string $note = null): void
     {
         if ($qty < 1) {
-            throw new ComponentCheckoutException('Check in at least one.');
+            throw new ComponentCheckoutException(__('common.errors.at_least_one_in'));
         }
 
         DB::transaction(function () use ($row, $qty, $note): void {
             $locked = ComponentAsset::query()->whereKey($row->id)->lockForUpdate()->first();
             if ($locked === null) {
-                throw new ComponentCheckoutException('This component was already checked in.');
+                throw new ComponentCheckoutException(__('components.errors.already_in'));
             }
             if ($qty > $locked->assigned_qty) {
-                throw new ComponentCheckoutException("Only {$locked->assigned_qty} of this component are installed here.");
+                throw new ComponentCheckoutException(__('components.errors.only_installed', ['count' => $locked->assigned_qty]));
             }
 
             if ($qty === $locked->assigned_qty) {

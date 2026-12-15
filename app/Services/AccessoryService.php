@@ -26,26 +26,26 @@ class AccessoryService
     public function checkOut(Accessory $accessory, User|Location|Asset $target, int $qty = 1, ?string $note = null, ?CarbonInterface $at = null): int
     {
         if ($qty < 1) {
-            throw new AccessoryCheckoutException('Check out at least one.');
+            throw new AccessoryCheckoutException(__('common.errors.at_least_one_out'));
         }
         if (method_exists($target, 'trashed') && $target->trashed()) {
-            throw new AccessoryCheckoutException('The target is deleted.');
+            throw new AccessoryCheckoutException(__('accessories.errors.target_deleted'));
         }
 
         return DB::transaction(function () use ($accessory, $target, $qty, $note, $at): int {
             // Lock the accessory: two check-outs must not both take the last units.
             $locked = Accessory::query()->whereKey($accessory->id)->lockForUpdate()->first();
             if ($locked === null) {
-                throw new AccessoryCheckoutException('The accessory is deleted.');
+                throw new AccessoryCheckoutException(__('accessories.errors.deleted'));
             }
             if ($locked->archived) {
-                throw new AccessoryCheckoutException('An archived accessory cannot be checked out.');
+                throw new AccessoryCheckoutException(__('accessories.errors.archived'));
             }
             $remaining = $locked->remaining();
             if ($remaining < $qty) {
                 throw new AccessoryCheckoutException($remaining === 0
-                    ? 'None of this accessory is left.'
-                    : "Only {$remaining} of this accessory are left.");
+                    ? __('accessories.errors.none_left')
+                    : __('accessories.errors.only_left', ['count' => $remaining]));
             }
 
             $when = $at ?? now();
@@ -75,7 +75,7 @@ class AccessoryService
         DB::transaction(function () use ($checkout, $note): void {
             $locked = AccessoryCheckout::query()->whereKey($checkout->id)->lockForUpdate()->first();
             if ($locked === null) {
-                throw new AccessoryCheckoutException('This accessory was already checked in.');
+                throw new AccessoryCheckoutException(__('accessories.errors.already_in'));
             }
             $holder = $locked->assigned;
             $locked->delete();

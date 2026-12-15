@@ -81,7 +81,7 @@ class ComponentController extends Controller
             $component->forceFill(['image' => $file->store('components')])->save();
         }
 
-        return to_route('app.components.index')->with('success', 'Component created.');
+        return to_route('app.components.index')->with('success', __('components.flash.created'));
     }
 
     public function edit(Component $component): Response
@@ -107,7 +107,7 @@ class ComponentController extends Controller
             Component::query()->whereKey($component->id)->lockForUpdate()->first();
             $out = (int) $component->checkouts()->sum('assigned_qty');
             if ((int) $request->validated('qty') < $out) {
-                throw ValidationException::withMessages(['qty' => "The quantity cannot be lower than the {$out} units installed."]);
+                throw ValidationException::withMessages(['qty' => __('components.errors.qty_below_installed', ['count' => $out])]);
             }
             $component->update($this->attributes($request));
         });
@@ -123,7 +123,7 @@ class ComponentController extends Controller
             ])->save();
         }
 
-        return to_route('app.components.index')->with('success', 'Component updated.');
+        return to_route('app.components.index')->with('success', __('components.flash.updated'));
     }
 
     public function show(Request $request, Component $component): Response
@@ -173,10 +173,10 @@ class ComponentController extends Controller
             return (bool) $component->delete();
         });
         if (! $deleted) {
-            return back()->with('error', 'Check every unit in before deleting the component.');
+            return back()->with('error', __('components.errors.units_out'));
         }
 
-        return to_route('app.components.index')->with('success', 'Component deleted.');
+        return to_route('app.components.index')->with('success', __('components.flash.deleted'));
     }
 
     /**

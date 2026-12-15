@@ -42,7 +42,7 @@ class OffboardingService
         ?string $note,
         bool $disableLogin,
     ): array {
-        $note = 'Offboarding of '.($user->name ?? $user->email ?? '—')
+        $note = __('users.offboard.note', ['name' => $user->name ?? $user->email ?? '—'])
             .($note !== null && trim($note) !== '' ? ': '.trim($note) : '');
 
         return DB::transaction(function () use ($user, $items, $transferTo, $statusId, $locationId, $note, $disableLogin): array {
@@ -51,7 +51,7 @@ class OffboardingService
             foreach ($items as $item) {
                 $transfer = $item['action'] === 'transfer';
                 if ($transfer && $transferTo === null) {
-                    throw new OffboardingException('Choose who gets the transferred items.');
+                    throw new OffboardingException(__('users.offboard.validation.transfer_to'));
                 }
 
                 match ($item['type']) {
@@ -78,7 +78,7 @@ class OffboardingService
     {
         $asset = Asset::query()->whereKey($id)->lockForUpdate()->first();
         if ($asset === null || $asset->assignee_type !== User::class || $asset->assignee_id !== $user->id) {
-            throw $this->notHeld($asset?->displayName() ?? 'An asset', $user);
+            throw $this->notHeld($asset?->displayName() ?? __('users.offboard.errors.an_asset'), $user);
         }
 
         try {
@@ -98,7 +98,7 @@ class OffboardingService
     private function seat(User $user, string $id, ?User $transferTo, string $note): void
     {
         $seat = LicenseSeat::query()->whereKey($id)->lockForUpdate()->first();
-        $name = $seat?->license?->name ?? 'A license seat';
+        $name = $seat?->license?->name ?? __('users.offboard.errors.a_seat');
         if ($seat === null || $seat->assigned_user_id !== $user->id) {
             throw $this->notHeld($name, $user);
         }
@@ -116,7 +116,7 @@ class OffboardingService
     private function accessory(User $user, string $id, ?User $transferTo, string $note): void
     {
         $checkout = AccessoryCheckout::query()->whereKey($id)->lockForUpdate()->first();
-        $name = $checkout?->accessory?->name ?? 'An accessory';
+        $name = $checkout?->accessory?->name ?? __('users.offboard.errors.an_accessory');
         if ($checkout === null || $checkout->assigned_type !== User::class || $checkout->assigned_id !== $user->id) {
             throw $this->notHeld($name, $user);
         }
@@ -133,11 +133,14 @@ class OffboardingService
 
     private function notHeld(string $item, User $user): OffboardingException
     {
-        return new OffboardingException("{$item} is no longer checked out to ".($user->name ?? $user->email ?? 'this user').'.');
+        return new OffboardingException(__('users.offboard.errors.not_held', [
+            'item' => $item,
+            'user' => $user->name ?? $user->email ?? __('users.offboard.errors.this_user'),
+        ]));
     }
 
     private function failed(string $item, \Throwable $e): OffboardingException
     {
-        return new OffboardingException("{$item}: {$e->getMessage()} Nothing was changed.", previous: $e);
+        return new OffboardingException(__('users.offboard.errors.failed', ['item' => $item, 'reason' => $e->getMessage()]), previous: $e);
     }
 }

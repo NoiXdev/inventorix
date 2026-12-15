@@ -4,6 +4,7 @@ namespace App\Reports;
 
 use App\Models\Asset;
 use App\Models\User;
+use App\Support\Locale\Formats;
 use Illuminate\Database\Eloquent\Builder;
 
 class GuaranteeStatusReport extends AbstractReport
@@ -98,7 +99,7 @@ class GuaranteeStatusReport extends AbstractReport
             ReportColumn::make('owner', __("{$t}.owner"), fn (Asset $a): ?string => $a->assigneeName()),
             ReportColumn::make('model', __("{$t}.model"), fn (Asset $a): ?string => $a->model?->name),
             ReportColumn::make('serial', __("{$t}.serial"), fn (Asset $a): ?string => $a->serial),
-            ReportColumn::make('warranty_end', __("{$t}.warranty_end"), fn (Asset $a): ?string => $a->warrantyEnd()?->format('d.m.Y')),
+            ReportColumn::make('warranty_end', __("{$t}.warranty_end"), fn (Asset $a): ?string => $a->warrantyEnd() ? Formats::date($a->warrantyEnd()) : null),
             ReportColumn::make('state', __("{$t}.state"), fn (Asset $a): string => $this->statusLabel($a)),
             ReportColumn::make('days_left', __("{$t}.days_left"), fn (Asset $a): ?int => $a->warrantyEnd()
                 ? (int) round(now()->startOfDay()->diffInDays($a->warrantyEnd()->copy()->startOfDay(), false))

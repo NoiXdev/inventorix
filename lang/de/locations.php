@@ -14,4 +14,12 @@ return [
     'directory' => 'Verzeichnis',
     'directory_description' => 'Benutzer in dieser LDAP-Organisationseinheit gehören zu diesem Standort.',
     'ldap_ou' => 'LDAP-OU',
+    'flash' => [
+        'created' => 'Standort erstellt.',
+        'updated' => 'Standort aktualisiert.',
+        'deleted' => 'Standort gelöscht.',
+    ],
+    'validation' => [
+        'inside_itself' => 'Ein Standort kann nicht in sich selbst oder einem seiner Unterstandorte liegen.',
+    ],
 ];

@@ -211,7 +211,7 @@ class MailLocaleTest extends TestCase
 
         $mail = $this->sent(HandoverSigned::class);
         $this->assertSame('en', $mail->locale);
-        $mail->assertHasSubject(trans('handover.mail.subject', ['type' => trans('handover.type.issue', [], 'en')], 'en'));
+        $mail->assertHasSubject(trans('handover.mail.subject', ['type' => trans('enums.handover_type.issue', [], 'en')], 'en'));
     }
 
     public function test_password_reset_mail_uses_recipient_locale(): void

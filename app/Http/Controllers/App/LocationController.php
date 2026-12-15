@@ -74,7 +74,7 @@ class LocationController extends Controller
             $location->forceFill(['image' => $file->store('locations')])->save();
         }
 
-        return to_route('app.locations.index')->with('success', 'Location created.');
+        return to_route('app.locations.index')->with('success', __('locations.flash.created'));
     }
 
     public function edit(Location $location): Response
@@ -106,7 +106,7 @@ class LocationController extends Controller
             ])->save();
         }
 
-        return to_route('app.locations.index')->with('success', 'Location updated.');
+        return to_route('app.locations.index')->with('success', __('locations.flash.updated'));
     }
 
     public function destroy(Location $location, AccessoryService $accessories): RedirectResponse
@@ -120,7 +120,7 @@ class LocationController extends Controller
             $location->delete();
         });
 
-        return to_route('app.locations.index')->with('success', 'Location deleted.');
+        return to_route('app.locations.index')->with('success', __('locations.flash.deleted'));
     }
 
     /**

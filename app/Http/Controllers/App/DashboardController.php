@@ -8,6 +8,7 @@ use App\Models\Asset;
 use App\Models\Attachment;
 use App\Models\Maintenance;
 use App\Settings\AlertSettings;
+use App\Support\Locale\Formats;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +67,7 @@ class DashboardController extends Controller
                     'category_label' => $a->category?->getLabel(),
                     'attached_to' => class_basename($a->attachable_type),
                     'uploaded_by' => optional($a->uploadedBy)->name,
-                    'created_at' => optional($a->created_at)->format('d.m.Y H:i'),
+                    'created_at' => Formats::dateTime($a->created_at) ?: null,
                     'url' => route('attachments.open', $a->id),
                 ])->all(),
             'warrantyExpiring' => Asset::query()->withWarranty()->with('assignee', 'model')
@@ -76,7 +77,7 @@ class DashboardController extends Controller
                     'assignee' => $a->assigneeName(),
                     'model' => optional($a->model)->name,
                     'serial' => $a->serial,
-                    'warranty_end' => $a->warrantyEnd()->format('d.m.Y'),
+                    'warranty_end' => Formats::date($a->warrantyEnd()),
                     'days_left' => (int) Carbon::now()->startOfDay()->diffInDays($a->warrantyEnd(), false),
                     'asset_url' => "/app/assets/{$a->id}",
                 ])->all(),
@@ -93,7 +94,7 @@ class DashboardController extends Controller
                 'type_label' => $m->type->label(),
                 'model' => $m->asset?->model?->name,
                 'serial' => $m->asset?->serial,
-                'start_date' => $m->start_date->format('d.m.Y'),
+                'start_date' => Formats::date($m->start_date),
                 'days_open' => $m->durationDays(),
                 'asset_url' => $withAssetLink && ! $m->asset?->trashed() ? "/app/assets/{$m->asset_id}" : null,
             ])->all();

@@ -22,7 +22,7 @@ class EnsureLoginEnabled
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('app.login')->with('error', __('This account is disabled.'));
+            return redirect()->route('app.login')->with('error', __('auth.disabled'));
         }
 
         return $next($request);

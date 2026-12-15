@@ -17,4 +17,12 @@ return [
     'default_for_new_description' => 'Beim Anlegen eines Assets vorausgewählt. Nur ein Status kann der Standard sein.',
     'show_in_nav' => 'In der Navigation anzeigen',
     'show_in_nav_description' => 'Diesen Status in der Seitenleiste unter Assets auflisten.',
+    'flash' => [
+        'created' => 'Status-Label erstellt.',
+        'updated' => 'Status-Label aktualisiert.',
+        'deleted' => 'Status-Label gelöscht.',
+    ],
+    'errors' => [
+        'system' => 'Dieser Status wird von Übergaben verwendet und kann nicht gelöscht werden. Benennen Sie ihn stattdessen um.',
+    ],
 ];

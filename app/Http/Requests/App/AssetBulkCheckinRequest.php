@@ -18,8 +18,8 @@ class AssetBulkCheckinRequest extends AssetCheckinRequest
     public function messages(): array
     {
         return [
-            'asset_ids.required' => 'Select at least one asset that is checked out.',
-            'asset_ids.*.exists' => 'One of the selected assets no longer exists.',
+            'asset_ids.required' => __('assets.validation.select_checked_out'),
+            'asset_ids.*.exists' => __('assets.validation.asset_gone'),
         ];
     }
 }

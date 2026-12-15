@@ -7,20 +7,20 @@ use App\Models\Consumable;
 use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
+use App\Support\History\HistoryText;
 use Spatie\Activitylog\Models\Activity;
 
 /** The history of a consumable: changes and what was handed out, newest first. */
 class ConsumableHistory
 {
+    /** field => key under history.field */
     private const LABELS = [
-        'name' => 'Name', 'category_id' => 'Category', 'manufacturer_id' => 'Manufacturer', 'model_number' => 'Model number',
-        'item_no' => 'Item number', 'location_id' => 'Location', 'supplier_id' => 'Supplier', 'qty' => 'Quantity',
-        'min_amt' => 'Minimum quantity', 'purchase_date' => 'Purchase date', 'purchase_cost' => 'Purchase cost',
-        'order_number' => 'Order number',
-        'requestable' => 'Requestable', 'archived' => 'Archived', 'notes' => 'Notes',
+        'name' => 'name', 'category_id' => 'category', 'manufacturer_id' => 'manufacturer', 'model_number' => 'model_number',
+        'item_no' => 'item_number', 'location_id' => 'location', 'supplier_id' => 'supplier', 'qty' => 'quantity',
+        'min_amt' => 'min_quantity', 'purchase_date' => 'purchase_date', 'purchase_cost' => 'purchase_cost',
+        'order_number' => 'order_number',
+        'requestable' => 'requestable', 'archived' => 'archived', 'notes' => 'notes',
     ];
-
-    private const EVENT_LABELS = ['checked_out' => 'Checked out', 'accepted' => 'Accepted', 'declined' => 'Declined'];
 
     /** @var array<string, array<string, ?string>> field => id => name, per for() call */
     private static array $names = [];
@@ -43,7 +43,7 @@ class ConsumableHistory
                 foreach ($new as $field => $value) {
                     if (isset(self::LABELS[$field])) {
                         $changes[] = [
-                            'field' => $field, 'label' => self::LABELS[$field],
+                            'field' => $field, 'label' => HistoryText::field(self::LABELS[$field]),
                             'old' => self::resolve($field, $old[$field] ?? null), 'new' => self::resolve($field, $value),
                         ];
                     }
@@ -53,9 +53,9 @@ class ConsumableHistory
                 return [
                     'id' => $a->id,
                     'event' => $a->event,
-                    'event_label' => self::EVENT_LABELS[$a->event] ?? ucfirst((string) $a->event),
+                    'event_label' => HistoryText::event($a),
                     'note' => trim(implode("\n", array_filter([$target, $a->getProperty('note')]))) ?: null,
-                    'causer_name' => $a->causer_id === null ? 'System' : ($a->causer?->name ?? $a->causer?->email ?? 'Former user'),
+                    'causer_name' => HistoryText::causer($a),
                     'created_at' => optional($a->created_at)->toDateTimeString(),
                     'changes' => $changes,
                 ];
@@ -68,7 +68,7 @@ class ConsumableHistory
             return null;
         }
         if (is_bool($value)) {
-            return $value ? 'Yes' : 'No';
+            return HistoryText::yesNo($value);
         }
 
         if (in_array($field, ['category_id', 'manufacturer_id', 'supplier_id', 'location_id'], true)) {

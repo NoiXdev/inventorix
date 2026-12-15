@@ -63,7 +63,7 @@ class CustomFieldsetController extends Controller
             $fieldset->fields()->sync($request->pivot());
         });
 
-        return to_route('app.custom-fieldsets.index')->with('success', 'Fieldset created.');
+        return to_route('app.custom-fieldsets.index')->with('success', __('fieldsets.flash.created'));
     }
 
     public function edit(CustomFieldset $customFieldset): Response
@@ -88,14 +88,14 @@ class CustomFieldsetController extends Controller
             $customFieldset->fields()->sync($request->pivot());
         });
 
-        return to_route('app.custom-fieldsets.index')->with('success', 'Fieldset updated.');
+        return to_route('app.custom-fieldsets.index')->with('success', __('fieldsets.flash.updated'));
     }
 
     public function destroy(CustomFieldset $customFieldset): RedirectResponse
     {
         $customFieldset->delete();
 
-        return to_route('app.custom-fieldsets.index')->with('success', 'Fieldset deleted.');
+        return to_route('app.custom-fieldsets.index')->with('success', __('fieldsets.flash.deleted'));
     }
 
     /** @return list<array{id: string, name: string, element_label: ?string, auto_add_to_fieldsets: bool}> */

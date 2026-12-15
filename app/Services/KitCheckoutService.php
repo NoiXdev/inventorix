@@ -39,7 +39,7 @@ class KitCheckoutService
         $note = "Kit: {$kit->name}".($note !== null && trim($note) !== '' ? ' — '.trim($note) : '');
         $lines = $kit->lines();
         if ($lines->isEmpty()) {
-            throw new KitCheckoutException('The kit is empty.');
+            throw new KitCheckoutException(__('kits.errors.empty'));
         }
 
         return DB::transaction(function () use ($lines, $user, $assetIds, $note): array {
@@ -47,7 +47,9 @@ class KitCheckoutService
 
             foreach ($lines as $line) {
                 if (! $line->isAvailable()) {
-                    throw new KitCheckoutException(($line->item?->name ?? 'An item').' is no longer available.');
+                    throw new KitCheckoutException($line->item?->name !== null
+                        ? __('kits.errors.unavailable', ['name' => $line->item->name])
+                        : __('kits.errors.item_unavailable'));
                 }
 
                 match ($line->typeKey()) {
@@ -55,7 +57,7 @@ class KitCheckoutService
                     'license' => $counts['licenses'] += $this->licenses($line, $user, $note),
                     'accessory' => $counts['accessories'] += $this->accessories($line, $user, $note),
                     'consumable' => $counts['consumables'] += $this->consumables($line, $user, $note),
-                    default => throw new KitCheckoutException('The kit has a line of an unknown type.'),
+                    default => throw new KitCheckoutException(__('kits.errors.unknown_line')),
                 };
             }
 
@@ -68,13 +70,13 @@ class KitCheckoutService
     {
         $ids = array_values(array_unique($ids));
         if (count($ids) !== $line->qty) {
-            throw new KitCheckoutException("{$line->item->name}: choose {$line->qty} assets.");
+            throw new KitCheckoutException(__('kits.errors.choose_assets', ['name' => $line->item->name, 'count' => $line->qty]));
         }
 
         foreach ($ids as $id) {
             $asset = Asset::query()->find($id);
             if ($asset === null || $asset->model_id !== $line->item_id) {
-                throw new KitCheckoutException("{$line->item->name}: a chosen asset is not of this model.");
+                throw new KitCheckoutException(__('kits.errors.wrong_model', ['name' => $line->item->name]));
             }
             try {
                 // Locks the asset and checks again that it is still available.

@@ -21,6 +21,6 @@ class ConsumableCheckoutController extends Controller
             return back()->withErrors(['qty' => $e->getMessage()]);
         }
 
-        return back()->with('success', $assignment->qty === 1 ? 'Consumable checked out.' : "{$assignment->qty} checked out.");
+        return back()->with('success', $assignment->qty === 1 ? __('consumables.flash.checked_out') : __('consumables.flash.n_checked_out', ['count' => $assignment->qty]));
     }
 }

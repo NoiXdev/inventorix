@@ -131,47 +131,47 @@ class MaintenanceController extends Controller
     {
         Maintenance::create([...$request->validated(), 'created_by' => $request->user()->id]);
 
-        return back()->with('success', 'Maintenance created.');
+        return back()->with('success', __('maintenances.flash.created'));
     }
 
     public function update(MaintenanceRequest $request, Maintenance $maintenance): RedirectResponse
     {
         $maintenance->update($request->validated());
 
-        return back()->with('success', 'Maintenance updated.');
+        return back()->with('success', __('maintenances.flash.updated'));
     }
 
     public function destroy(Maintenance $maintenance): RedirectResponse
     {
         $maintenance->delete();
 
-        return back()->with('success', 'Maintenance deleted.');
+        return back()->with('success', __('maintenances.flash.deleted'));
     }
 
     public function complete(Maintenance $maintenance): RedirectResponse
     {
         // Already completed: keep the recorded date.
         if (! $maintenance->isOpen()) {
-            return back()->with('success', 'Maintenance completed.');
+            return back()->with('success', __('maintenances.flash.completed'));
         }
 
         $today = now()->startOfDay();
 
         if ($maintenance->start_date->gt($today)) {
             throw ValidationException::withMessages([
-                'completion_date' => 'A maintenance cannot be completed before its start date.',
+                'completion_date' => __('maintenances.errors.complete_before_start'),
             ]);
         }
 
         $maintenance->update(['completion_date' => $today]);
 
-        return back()->with('success', 'Maintenance completed.');
+        return back()->with('success', __('maintenances.flash.completed'));
     }
 
     public function reopen(Maintenance $maintenance): RedirectResponse
     {
         $maintenance->update(['completion_date' => null]);
 
-        return back()->with('success', 'Maintenance reopened.');
+        return back()->with('success', __('maintenances.flash.reopened'));
     }
 }

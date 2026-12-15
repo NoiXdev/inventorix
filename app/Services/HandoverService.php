@@ -128,15 +128,15 @@ class HandoverService
     {
         $decoded = base64_decode($base64, true);
         if ($decoded === false) {
-            throw new \InvalidArgumentException('Signature payload is not valid base64.');
+            throw new \InvalidArgumentException(__('handover.errors.signature_base64'));
         }
 
         if (strlen($decoded) > (int) config('handover.signature.max_bytes')) {
-            throw new \InvalidArgumentException('Signature exceeds max bytes.');
+            throw new \InvalidArgumentException(__('handover.errors.signature_size'));
         }
 
         if (substr($decoded, 0, 8) !== "\x89PNG\r\n\x1a\n") {
-            throw new \InvalidArgumentException('Signature is not a PNG.');
+            throw new \InvalidArgumentException(__('handover.errors.signature_png'));
         }
 
         return $decoded;

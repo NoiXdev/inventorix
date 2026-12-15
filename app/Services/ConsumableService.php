@@ -20,23 +20,23 @@ class ConsumableService
     public function checkOut(Consumable $consumable, User $user, int $qty = 1, ?string $note = null, ?CarbonInterface $at = null): ConsumableAssignment
     {
         if ($qty < 1) {
-            throw new ConsumableCheckoutException('Check out at least one.');
+            throw new ConsumableCheckoutException(__('common.errors.at_least_one_out'));
         }
 
         return DB::transaction(function () use ($consumable, $user, $qty, $note, $at): ConsumableAssignment {
             // Lock the consumable: two check-outs must not both take the last units.
             $locked = Consumable::query()->whereKey($consumable->id)->lockForUpdate()->first();
             if ($locked === null) {
-                throw new ConsumableCheckoutException('The consumable is deleted.');
+                throw new ConsumableCheckoutException(__('consumables.errors.deleted'));
             }
             if ($locked->archived) {
-                throw new ConsumableCheckoutException('An archived consumable cannot be checked out.');
+                throw new ConsumableCheckoutException(__('consumables.errors.archived'));
             }
             $remaining = $locked->remaining();
             if ($remaining < $qty) {
                 throw new ConsumableCheckoutException($remaining === 0
-                    ? 'None of this consumable is left.'
-                    : "Only {$remaining} of this consumable are left.");
+                    ? __('consumables.errors.none_left')
+                    : __('consumables.errors.only_left', ['count' => $remaining]));
             }
 
             $assignment = ConsumableAssignment::create([

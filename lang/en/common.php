@@ -11,7 +11,6 @@ return [
     'yes' => 'Yes',
     'no' => 'No',
     'search' => 'Search',
-    'actions' => 'Actions',
     'loading' => 'Loading…',
     'language' => [
         'label' => 'Language',
@@ -21,10 +20,6 @@ return [
     ],
     'search_placeholder' => 'Search…',
     'select' => 'Select :label…',
-    'all' => 'All',
-    'optional' => 'Optional',
-    'required' => 'required',
-    'none' => 'None',
     'name' => 'Name',
     'note' => 'Note',
     'notes' => 'Notes',
@@ -72,4 +67,8 @@ return [
     'users' => 'Users',
     'permissions' => 'Permissions',
     'countries' => 'Countries',
+    'errors' => [
+        'at_least_one_out' => 'Check out at least one.',
+        'at_least_one_in' => 'Check in at least one.',
+    ],
 ];

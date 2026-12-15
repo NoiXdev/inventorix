@@ -56,7 +56,7 @@ class DepartmentController extends Controller
     {
         Department::create($request->validated());
 
-        return to_route('app.departments.index')->with('success', 'Department created.');
+        return to_route('app.departments.index')->with('success', __('departments.flash.created'));
     }
 
     public function edit(Department $department): Response
@@ -71,18 +71,18 @@ class DepartmentController extends Controller
     {
         $department->update($request->validated());
 
-        return to_route('app.departments.index')->with('success', 'Department updated.');
+        return to_route('app.departments.index')->with('success', __('departments.flash.updated'));
     }
 
     public function destroy(Department $department): RedirectResponse
     {
         if ($department->users()->exists()) {
-            return back()->with('error', "Move this department's users first.");
+            return back()->with('error', __('departments.errors.has_users'));
         }
 
         $department->delete();
 
-        return to_route('app.departments.index')->with('success', 'Department deleted.');
+        return to_route('app.departments.index')->with('success', __('departments.flash.deleted'));
     }
 
     /**

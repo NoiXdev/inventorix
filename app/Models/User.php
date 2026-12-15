@@ -25,9 +25,6 @@ class User extends Authenticatable implements HasLocalePreference
 {
     use CausesActivity, HasFactory, HasUuids, LogsActivity, Notifiable;
 
-    /** Why the last active superuser cannot lose superuser access or login. */
-    public const LAST_SUPERUSER = 'At least one active superuser must remain.';
-
     protected $hidden = [
         'password',
         'remember_token',

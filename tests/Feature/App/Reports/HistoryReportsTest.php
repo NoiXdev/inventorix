@@ -59,7 +59,7 @@ class HistoryReportsTest extends TestCase
         $actor = $this->actor();
         $this->actingAs($actor)->get('/app/reports/maintenance_history?filters[type]=repair')
             ->assertInertia(fn (Assert $p) => $p->has('rows', 1)
-                ->where('rows.0.3', 'Repair')->where('rows.0.7', 'Ja')->where('rows.0.8', '149.90')->etc());
+                ->where('rows.0.3', 'Repair')->where('rows.0.7', 'Yes')->where('rows.0.8', '149.90')->etc());
         $this->actingAs($actor)->get('/app/reports/maintenance_history?filters[supplier]='.$supplier->id)
             ->assertInertia(fn (Assert $p) => $p->has('rows', 1)->etc());
         $this->actingAs($actor)->get('/app/reports/maintenance_history?filters[status]=completed')

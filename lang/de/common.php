@@ -11,7 +11,6 @@ return [
     'yes' => 'Ja',
     'no' => 'Nein',
     'search' => 'Suchen',
-    'actions' => 'Aktionen',
     'language' => [
         'label' => 'Sprache',
         'default' => 'Standard (:language)',
@@ -21,10 +20,6 @@ return [
     'loading' => 'Wird geladen …',
     'search_placeholder' => 'Suchen …',
     'select' => ':label auswählen …',
-    'all' => 'Alle',
-    'optional' => 'Optional',
-    'required' => 'erforderlich',
-    'none' => 'Keine',
     'name' => 'Name',
     'note' => 'Notiz',
     'notes' => 'Notizen',
@@ -72,4 +67,8 @@ return [
     'users' => 'Benutzer',
     'permissions' => 'Berechtigungen',
     'countries' => 'Länder',
+    'errors' => [
+        'at_least_one_out' => 'Geben Sie mindestens eine Einheit aus.',
+        'at_least_one_in' => 'Nehmen Sie mindestens eine Einheit zurück.',
+    ],
 ];

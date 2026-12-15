@@ -19,8 +19,8 @@ class AssetBulkCheckoutRequest extends AssetCheckoutRequest
     {
         return [
             ...parent::messages(),
-            'asset_ids.required' => 'Select at least one asset that can be checked out.',
-            'asset_ids.*.exists' => 'One of the selected assets no longer exists.',
+            'asset_ids.required' => __('assets.validation.select_checkout'),
+            'asset_ids.*.exists' => __('assets.validation.asset_gone'),
         ];
     }
 }

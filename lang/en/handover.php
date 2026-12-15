@@ -1,66 +1,18 @@
 <?php
 
 return [
-    'nav' => [
-        'label' => 'Handovers',
-        'group' => 'Inventory',
-    ],
     'resource' => [
         'label' => 'Handover',
-        'plural' => 'Handovers',
-    ],
-    'type' => [
-        'issue' => 'Issue',
-        'lend' => 'Loan',
-        'return' => 'Return',
-        'return_defect' => 'Return (defective)',
-    ],
-    'recipient_kind' => [
-        'internal' => 'Internal employee',
-        'external' => 'External person',
-    ],
-    'recipient' => [
-        'name' => 'Name',
-        'email' => 'Email',
-        'select_user' => 'Select employee',
     ],
     'form' => [
         'accessories' => 'Accessories',
-        'accessories_placeholder' => 'e.g. charger, USB-C cable, bag',
         'condition_notes' => 'Condition notes',
-        'condition_notes_placeholder' => 'e.g. scratches on the lid',
-        'terms_header' => 'Agreement',
     ],
     'sign' => [
-        'pad_label' => 'Signature',
         'clear' => 'Clear',
-        'required' => 'Please sign to complete the handover.',
-        'submit_with_email' => 'Hand over and send by email',
-        'submit_without_email' => 'Hand over',
-    ],
-    'wizard' => [
-        'step' => [
-            'type' => 'Type & items',
-            'recipient' => 'Recipient',
-            'details' => 'Details',
-            'sign' => 'Signature',
-        ],
     ],
     'action' => [
-        'handover' => 'Handover',
-        'return' => 'Return',
-        'bulk' => 'Handover (multiple)',
         'new' => 'New handover',
-        'retry_pdf' => 'Regenerate PDF',
-    ],
-    'notification' => [
-        'success' => 'Handover signed. The PDF is being generated.',
-        'pdf_failed' => 'PDF generation failed — please try again.',
-        'email_sent' => 'Email sent to :email.',
-        'state_conflict' => 'The status of one or more items has changed. Please restart the handover.',
-        'invalid_signature' => 'Invalid signature — please try again.',
-        'view_handover' => 'Open handover',
-        'pdf_retry_dispatched' => 'PDF generation started — please reload the page.',
     ],
     'pdf' => [
         'title' => 'Handover record',
@@ -89,31 +41,9 @@ return [
         'outro' => 'If you have any questions, please contact us.',
     ],
     'history' => [
-        'event' => [
-            'handover_completed' => 'Handover completed',
-        ],
         'summary' => [
             'handover_completed' => ':type — :recipient',
         ],
-    ],
-    'list' => [
-        'column' => [
-            'signed_at' => 'Date',
-            'type' => 'Type',
-            'recipient' => 'Recipient',
-            'asset_count' => 'Items',
-            'created_by' => 'Handled by',
-            'pdf' => 'PDF',
-        ],
-        'pdf_pending' => 'Generating …',
-        'pdf_download' => 'Download',
-    ],
-    'view' => [
-        'recipient_section' => 'Recipient',
-        'details_section' => 'Details',
-        'assets_section' => 'Items',
-        'signature_section' => 'Signature',
-        'meta_section' => 'Metadata',
     ],
     'page' => [
         'signed_at' => 'Signed at',
@@ -143,5 +73,17 @@ return [
         'filter_assets' => 'Filter assets',
         'filter_placeholder' => 'Filter assets…',
         'no_eligible' => 'No eligible assets.',
+    ],
+    'flash' => [
+        'created' => 'Handover created.',
+    ],
+    'errors' => [
+        'state_changed' => 'One or more selected assets are no longer in an allowed state.',
+        'signature' => 'The signature could not be read. Please sign again.',
+        'state_not_allowed' => 'One or more selected assets are not in an allowed state for this handover type.',
+        'signature_base64' => 'Signature payload is not valid base64.',
+        'signature_size' => 'Signature exceeds max bytes.',
+        'signature_png' => 'Signature is not a PNG.',
+        'state_conflict' => 'Asset state changed since the handover was started.',
     ],
 ];

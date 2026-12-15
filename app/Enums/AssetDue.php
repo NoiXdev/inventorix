@@ -19,12 +19,7 @@ enum AssetDue: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::AUDIT_DUE => 'Audit due soon',
-            self::AUDIT_OVERDUE => 'Audit overdue',
-            self::CHECKIN_DUE => 'Check-in due soon',
-            self::CHECKIN_OVERDUE => 'Check-in overdue',
-        };
+        return __('enums.asset_due.'.$this->value);
     }
 
     /**

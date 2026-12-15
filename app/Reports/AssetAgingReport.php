@@ -3,6 +3,7 @@
 namespace App\Reports;
 
 use App\Models\Asset;
+use App\Support\Locale\Formats;
 use Illuminate\Database\Eloquent\Builder;
 
 class AssetAgingReport extends AbstractReport
@@ -68,7 +69,7 @@ class AssetAgingReport extends AbstractReport
             ReportColumn::make('model', __("{$t}.model"), fn (Asset $a): ?string => $a->model?->name),
             ReportColumn::make('serial', __("{$t}.serial"), fn (Asset $a): ?string => $a->serial),
             ReportColumn::make('owner', __("{$t}.owner"), fn (Asset $a): ?string => $a->assigneeName()),
-            ReportColumn::make('purchase_date', __("{$t}.purchase_date"), fn (Asset $a): ?string => $a->purchase_date?->format('d.m.Y')),
+            ReportColumn::make('purchase_date', __("{$t}.purchase_date"), fn (Asset $a): ?string => $a->purchase_date ? Formats::date($a->purchase_date) : null),
             ReportColumn::make('age_years', __("{$t}.age_years"), fn (Asset $a): ?int => $a->purchase_date
                 ? (int) floor($a->purchase_date->copy()->startOfDay()->diffInYears(now()->startOfDay()))
                 : null),

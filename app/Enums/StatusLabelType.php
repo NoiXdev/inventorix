@@ -16,12 +16,7 @@ enum StatusLabelType: string
 
     public function getLabel(): string
     {
-        return match ($this) {
-            self::DEPLOYABLE => 'Einsatzbereit',
-            self::PENDING => 'Ausstehend',
-            self::UNDEPLOYABLE => 'Nicht einsatzbereit',
-            self::ARCHIVED => 'Archiviert',
-        };
+        return __('enums.status_label_type.'.$this->value);
     }
 
     public static function fromFlags(bool $deployable, bool $pending, bool $archived): self

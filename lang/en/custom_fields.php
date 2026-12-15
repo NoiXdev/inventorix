@@ -32,4 +32,20 @@ return [
     'show_on_checkin_description' => 'Show the field on the check-in form.',
     'show_on_audit' => 'Show on audit',
     'show_on_audit_description' => 'Show the field on the audit form.',
+    'flash' => [
+        'created' => 'Custom field created.',
+        'updated' => 'Custom field updated.',
+        'deleted' => 'Custom field deleted.',
+    ],
+    'validation' => [
+        'text_only' => 'This format can only be used with a text element.',
+        'date_needs_picker' => 'The DATE format needs the date picker element.',
+        'datetime_needs_picker' => 'The DATETIME format needs the datetime picker element.',
+        'date_format_locked' => 'The format cannot be changed to or from DATE / DATETIME. Create a new field instead.',
+        'regex' => 'This is not a valid regular expression.',
+        'encrypt_date' => 'Date fields cannot be encrypted: their column only holds dates.',
+        'encrypt_choice' => 'Checkbox and radio fields cannot be encrypted.',
+        'encrypt_unique' => 'Encrypted fields cannot be unique: encrypted values cannot be compared.',
+        'encrypt_switch' => 'Encryption cannot be switched while assets have a value for this field.',
+    ],
 ];

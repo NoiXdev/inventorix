@@ -46,7 +46,7 @@ class DepreciationController extends Controller
     {
         Depreciation::create($request->validated());
 
-        return to_route('app.depreciations.index')->with('success', 'Depreciation created.');
+        return to_route('app.depreciations.index')->with('success', __('depreciations.flash.created'));
     }
 
     public function edit(Depreciation $depreciation): Response
@@ -61,14 +61,14 @@ class DepreciationController extends Controller
     {
         $depreciation->update($request->validated());
 
-        return to_route('app.depreciations.index')->with('success', 'Depreciation updated.');
+        return to_route('app.depreciations.index')->with('success', __('depreciations.flash.updated'));
     }
 
     public function destroy(Depreciation $depreciation): RedirectResponse
     {
         $depreciation->delete();
 
-        return to_route('app.depreciations.index')->with('success', 'Depreciation deleted.');
+        return to_route('app.depreciations.index')->with('success', __('depreciations.flash.deleted'));
     }
 
     private function present(Depreciation $d): array

@@ -12,56 +12,49 @@ use App\Models\Location;
 use App\Models\StatusLabel;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\History\HistoryText;
 use Illuminate\Support\Collection;
 use Spatie\Activitylog\Models\Activity;
 
 class AssetHistory
 {
-    /** @var array<string, string> */
+    /** @var array<string, string> field => key under history.field */
     private const LABELS = [
-        'name' => 'Name',
-        'asset_tag' => 'Asset tag',
-        'status_id' => 'Status',
-        'state' => 'Status', // entries from before status labels replaced the fixed states
-        'asset_type_id' => 'Category', // entries from before assets took their category from the model
-        'model_id' => 'Model',
-        'assignee_id' => 'Assigned to',
-        'owner_id' => 'Assigned to', // entries from before the owner became the assignee
-        'location_id' => 'Location',
-        'place_id' => 'Location', // entries from before places became locations
-        'rtd_location_id' => 'Default location',
-        'supplier_id' => 'Supplier',
-        'serial' => 'Serial',
-        'serial_number' => 'Serial', // entries from before the renames
-        'purchase_date' => 'Purchase date',
-        'buy_date' => 'Purchase date',
-        'purchase_cost' => 'Purchase cost',
-        'buy_price' => 'Purchase cost',
-        'order_number' => 'Order number',
-        'warranty_months' => 'Warranty (months)',
-        'asset_eol_date' => 'EOL date',
-        'eol_explicit' => 'EOL date set by hand',
-        'depreciate' => 'Depreciate',
-        'physical' => 'Physical',
-        'requestable' => 'Requestable',
-        'byod' => 'BYOD',
-        'archived' => 'Archived',
-        'notes' => 'Notes',
-        'expected_checkin' => 'Expected check-in',
-        'last_audit_date' => 'Last audit',
-        'next_audit_date' => 'Next audit',
+        'name' => 'name',
+        'asset_tag' => 'asset_tag',
+        'status_id' => 'status',
+        'state' => 'status', // entries from before status labels replaced the fixed states
+        'asset_type_id' => 'category', // entries from before assets took their category from the model
+        'model_id' => 'model',
+        'assignee_id' => 'assigned_to',
+        'owner_id' => 'assigned_to', // entries from before the owner became the assignee
+        'location_id' => 'location',
+        'place_id' => 'location', // entries from before places became locations
+        'rtd_location_id' => 'default_location',
+        'supplier_id' => 'supplier',
+        'serial' => 'serial',
+        'serial_number' => 'serial', // entries from before the renames
+        'purchase_date' => 'purchase_date',
+        'buy_date' => 'purchase_date',
+        'purchase_cost' => 'purchase_cost',
+        'buy_price' => 'purchase_cost',
+        'order_number' => 'order_number',
+        'warranty_months' => 'warranty_months',
+        'asset_eol_date' => 'eol_date',
+        'eol_explicit' => 'eol_explicit',
+        'depreciate' => 'depreciate',
+        'physical' => 'physical',
+        'requestable' => 'requestable',
+        'byod' => 'byod',
+        'archived' => 'archived',
+        'notes' => 'notes',
+        'expected_checkin' => 'expected_checkin',
+        'last_audit_date' => 'last_audit',
+        'next_audit_date' => 'next_audit',
         // Fields that were dropped; older entries still show them.
-        'buy_type' => 'Buy type',
-        'guarantee_end' => 'Guarantee end',
-        'invoice' => 'Invoice',
-    ];
-
-    private const EVENT_LABELS = [
-        'checked_out' => 'Checked out',
-        'checked_in' => 'Checked in',
-        'audited' => 'Audited',
-        'accepted' => 'Accepted',
-        'declined' => 'Declined',
+        'buy_type' => 'buy_type',
+        'guarantee_end' => 'guarantee_end',
+        'invoice' => 'invoice',
     ];
 
     /** @return array<int, array<string, mixed>> */
@@ -97,7 +90,7 @@ class AssetHistory
             if (array_key_exists($field, self::LABELS)) {
                 $changes[] = [
                     'field' => $field,
-                    'label' => self::LABELS[$field],
+                    'label' => HistoryText::field(self::LABELS[$field]),
                     'old' => self::resolve($field, $old[$field] ?? null),
                     'new' => self::resolve($field, $value),
                 ];
@@ -114,23 +107,12 @@ class AssetHistory
         return [
             'id' => $a->id,
             'event' => $a->event,
-            'event_label' => self::EVENT_LABELS[$a->event] ?? ($a->event ? ucfirst($a->event) : ($a->description ?: '—')),
+            'event_label' => HistoryText::event($a),
             'note' => $a->getProperty('note'),
-            'causer_name' => self::causer($a),
+            'causer_name' => HistoryText::causer($a),
             'created_at' => optional($a->created_at)->toDateTimeString(),
             'changes' => $changes,
         ];
-    }
-
-    private static function causer(Activity $a): string
-    {
-        if ($a->causer_id === null) {
-            return 'System';
-        }
-
-        $causer = $a->causer;
-
-        return $causer === null ? 'Former user' : ($causer->name ?? $causer->email ?? 'Former user');
     }
 
     /** Encrypted values are only marked as changed, never shown. */
@@ -140,7 +122,7 @@ class AssetHistory
             return null;
         }
 
-        return $field->field_encrypted ? '(encrypted)' : (string) $value;
+        return $field->field_encrypted ? __('history.value.encrypted') : (string) $value;
     }
 
     private static function resolve(string $field, mixed $value): ?string
@@ -150,21 +132,21 @@ class AssetHistory
         }
 
         return match ($field) {
-            'status_id' => StatusLabel::withTrashed()->find($value)?->name ?? '(removed)',
+            'status_id' => StatusLabel::withTrashed()->find($value)?->name ?? HistoryText::removed(),
             'state' => StatusLabel::withTrashed()->where('system_key', $value)->value('name') ?? (string) $value,
             'buy_type' => match ((string) $value) {
-                'once' => 'Einmalig (gekauft)',
-                'abo' => 'Abo',
+                'once' => __('history.value.buy_type_once'),
+                'abo' => __('history.value.buy_type_abo'),
                 default => (string) $value,
             },
-            'assignee_id' => Asset::assigneeNameFor(null, (string) $value) ?? '(removed)',
-            'supplier_id' => Supplier::withTrashed()->find($value)?->name ?? '(removed)',
-            'rtd_location_id' => Location::withTrashed()->find($value)?->name ?? '(removed)',
-            'eol_explicit', 'depreciate', 'physical', 'requestable', 'byod', 'archived' => $value ? 'Yes' : 'No',
-            'asset_type_id' => Category::withTrashed()->find($value)?->name ?? '(removed)',
-            'model_id' => AssetModel::withTrashed()->find($value)?->name ?? '(removed)',
-            'owner_id' => User::find($value)?->name ?? '(removed)',
-            'location_id', 'place_id' => Location::withTrashed()->find($value)?->name ?? '(removed)',
+            'assignee_id' => Asset::assigneeNameFor(null, (string) $value) ?? HistoryText::removed(),
+            'supplier_id' => Supplier::withTrashed()->find($value)?->name ?? HistoryText::removed(),
+            'rtd_location_id' => Location::withTrashed()->find($value)?->name ?? HistoryText::removed(),
+            'eol_explicit', 'depreciate', 'physical', 'requestable', 'byod', 'archived' => HistoryText::yesNo($value),
+            'asset_type_id' => Category::withTrashed()->find($value)?->name ?? HistoryText::removed(),
+            'model_id' => AssetModel::withTrashed()->find($value)?->name ?? HistoryText::removed(),
+            'owner_id' => User::find($value)?->name ?? HistoryText::removed(),
+            'location_id', 'place_id' => Location::withTrashed()->find($value)?->name ?? HistoryText::removed(),
             default => (string) $value,
         };
     }

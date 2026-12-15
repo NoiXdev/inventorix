@@ -23,7 +23,7 @@ class AccessoryCheckoutController extends Controller
             return back()->withErrors(['qty' => $e->getMessage()]);
         }
 
-        return back()->with('success', $qty === 1 ? 'Accessory checked out.' : "{$qty} checked out.");
+        return back()->with('success', $qty === 1 ? __('accessories.flash.checked_out') : __('accessories.flash.n_checked_out', ['count' => $qty]));
     }
 
     public function checkin(Request $request, AccessoryCheckout $checkout): RedirectResponse
@@ -35,6 +35,6 @@ class AccessoryCheckoutController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Accessory checked in.');
+        return back()->with('success', __('accessories.flash.checked_in'));
     }
 }

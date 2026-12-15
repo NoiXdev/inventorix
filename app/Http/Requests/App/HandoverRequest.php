@@ -53,7 +53,7 @@ class HandoverRequest extends FormRequest
             $bad = Asset::query()->whereIn('id', $ids)->get()
                 ->filter(fn (Asset $a) => ! in_array($a->status_id, $allowed, true));
             if ($bad->isNotEmpty()) {
-                $validator->errors()->add('asset_ids', 'One or more selected assets are not in an allowed state for this handover type.');
+                $validator->errors()->add('asset_ids', __('handover.errors.state_not_allowed'));
             }
         }];
     }

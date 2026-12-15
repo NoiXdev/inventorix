@@ -4,6 +4,7 @@ namespace App\Reports;
 
 use App\Models\Asset;
 use App\Models\User;
+use App\Support\Locale\Formats;
 use Illuminate\Database\Eloquent\Builder;
 
 class AssetsPerEmployeeReport extends AbstractReport
@@ -58,7 +59,7 @@ class AssetsPerEmployeeReport extends AbstractReport
             ReportColumn::make('model', __("{$t}.model"), fn (Asset $a): ?string => $a->model?->name),
             ReportColumn::make('serial', __("{$t}.serial"), fn (Asset $a): ?string => $a->serial),
             ReportColumn::make('state', __("{$t}.state"), fn (Asset $a): ?string => $a->status?->name),
-            ReportColumn::make('warranty_end', __("{$t}.warranty_end"), fn (Asset $a): ?string => $a->warrantyEnd()?->format('d.m.Y')),
+            ReportColumn::make('warranty_end', __("{$t}.warranty_end"), fn (Asset $a): ?string => $a->warrantyEnd() ? Formats::date($a->warrantyEnd()) : null),
             ReportColumn::make('purchase_cost', __("{$t}.purchase_cost"), fn (Asset $a) => $a->purchase_cost),
         ];
     }
@@ -111,7 +112,7 @@ class AssetsPerEmployeeReport extends AbstractReport
             'groups' => $groups,
             'filterSummary' => $this->filterSummary(),
             'companyName' => config('handover.company.name'),
-            'generatedAt' => now()->format('d.m.Y H:i'),
+            'generatedAt' => Formats::dateTime(now()),
         ];
     }
 }

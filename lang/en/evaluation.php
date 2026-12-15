@@ -1,18 +1,9 @@
 <?php
 
 return [
-    'label' => 'Report',
-    'label-plural' => 'Reports',
-
-    'actions' => [
-        'pdf' => 'Download PDF',
-        'export' => 'Export',
-    ],
-
     'pdf' => [
         'no_data' => 'No data for the selected filters.',
     ],
-
     'reports' => [
         'assets_per_employee' => [
             'label' => 'Assets per employee',

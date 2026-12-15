@@ -18,19 +18,4 @@ return [
         ],
         'outro' => 'This message was sent automatically by Inventorix.',
     ],
-    'widget' => [
-        'stats' => [
-            'expired' => 'Warranty expired',
-            'soon_30' => 'Expires in ≤ 30 days',
-            'soon_90' => 'Expires in ≤ 90 days',
-        ],
-        'table' => [
-            'heading' => 'Warranties expiring soon',
-            'owner' => 'Assigned to',
-            'model' => 'Model',
-            'serial' => 'Serial number',
-            'guarantee_end' => 'Warranty end',
-            'days_left' => 'Days',
-        ],
-    ],
 ];

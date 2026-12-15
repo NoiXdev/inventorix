@@ -47,7 +47,7 @@ class AssetCheckoutRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['status_id.exists' => 'Choose a deployable status.'];
+        return ['status_id.exists' => __('assets.validation.deployable_status')];
     }
 
     /** The user, location or asset to check out to. */

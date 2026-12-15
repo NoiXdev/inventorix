@@ -16,4 +16,9 @@ return [
     'use_default_eula' => 'Standard-EULA verwenden',
     'use_default_eula_description' => 'Die Standard-EULA statt einer kategoriespezifischen verwenden.',
     'eula' => 'EULA',
+    'flash' => [
+        'created' => 'Kategorie erstellt.',
+        'updated' => 'Kategorie aktualisiert.',
+        'deleted' => 'Kategorie gelöscht.',
+    ],
 ];

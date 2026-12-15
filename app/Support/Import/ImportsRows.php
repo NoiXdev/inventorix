@@ -37,7 +37,7 @@ trait ImportsRows
                 $result->fail($line, $e->getMessage());
             } catch (Throwable $e) {
                 report($e);
-                $result->fail($line, 'Unexpected error in this row.');
+                $result->fail($line, __('imports.errors.unexpected'));
             } finally {
                 $this->rowWarnings = [];
             }
@@ -63,7 +63,7 @@ trait ImportsRows
             DB::transaction($link);
         } catch (Throwable $e) {
             report($e);
-            $result->warn($line, 'references could not be linked (unexpected error), left empty');
+            $result->warn($line, __('imports.warnings.link_failed'));
         }
     }
 

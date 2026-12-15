@@ -7,19 +7,19 @@ use App\Models\Category;
 use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
+use App\Support\History\HistoryText;
 use Spatie\Activitylog\Models\Activity;
 
 /** The history of an accessory: changes and check-outs / check-ins, newest first. */
 class AccessoryHistory
 {
+    /** field => key under history.field */
     private const LABELS = [
-        'name' => 'Name', 'category_id' => 'Category', 'manufacturer_id' => 'Manufacturer', 'model_number' => 'Model number',
-        'location_id' => 'Location', 'default_supplier_id' => 'Default supplier', 'qty' => 'Quantity',
-        'min_amt' => 'Minimum quantity', 'default_purchase_cost' => 'Default purchase cost',
-        'requestable' => 'Requestable', 'archived' => 'Archived', 'notes' => 'Notes',
+        'name' => 'name', 'category_id' => 'category', 'manufacturer_id' => 'manufacturer', 'model_number' => 'model_number',
+        'location_id' => 'location', 'default_supplier_id' => 'default_supplier', 'qty' => 'quantity',
+        'min_amt' => 'min_quantity', 'default_purchase_cost' => 'default_purchase_cost',
+        'requestable' => 'requestable', 'archived' => 'archived', 'notes' => 'notes',
     ];
-
-    private const EVENT_LABELS = ['checked_out' => 'Checked out', 'checked_in' => 'Checked in', 'accepted' => 'Accepted', 'declined' => 'Declined'];
 
     /** @var array<string, array<string, ?string>> field => id => name, per for() call */
     private static array $names = [];
@@ -42,7 +42,7 @@ class AccessoryHistory
                 foreach ($new as $field => $value) {
                     if (isset(self::LABELS[$field])) {
                         $changes[] = [
-                            'field' => $field, 'label' => self::LABELS[$field],
+                            'field' => $field, 'label' => HistoryText::field(self::LABELS[$field]),
                             'old' => self::resolve($field, $old[$field] ?? null), 'new' => self::resolve($field, $value),
                         ];
                     }
@@ -52,9 +52,9 @@ class AccessoryHistory
                 return [
                     'id' => $a->id,
                     'event' => $a->event,
-                    'event_label' => self::EVENT_LABELS[$a->event] ?? ucfirst((string) $a->event),
+                    'event_label' => HistoryText::event($a),
                     'note' => trim(implode("\n", array_filter([$target, $a->getProperty('note')]))) ?: null,
-                    'causer_name' => $a->causer_id === null ? 'System' : ($a->causer?->name ?? $a->causer?->email ?? 'Former user'),
+                    'causer_name' => HistoryText::causer($a),
                     'created_at' => optional($a->created_at)->toDateTimeString(),
                     'changes' => $changes,
                 ];
@@ -67,7 +67,7 @@ class AccessoryHistory
             return null;
         }
         if (is_bool($value)) {
-            return $value ? 'Yes' : 'No';
+            return HistoryText::yesNo($value);
         }
 
         if (in_array($field, ['category_id', 'manufacturer_id', 'default_supplier_id', 'location_id'], true)) {

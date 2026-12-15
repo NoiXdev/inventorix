@@ -52,9 +52,9 @@ class OffboardingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'items.required' => 'Choose at least one item to check in or transfer.',
-            'transfer_to.required' => 'Choose who gets the transferred items.',
-            'transfer_to.not_in' => 'Items cannot be transferred to the user who is leaving.',
+            'items.required' => __('users.offboard.validation.items'),
+            'transfer_to.required' => __('users.offboard.validation.transfer_to'),
+            'transfer_to.not_in' => __('users.offboard.validation.transfer_to_self'),
         ];
     }
 
@@ -71,8 +71,8 @@ class OffboardingRequest extends FormRequest
                 $allowed = $actor->can("{$module}.checkin")
                     && ($item['action'] !== 'transfer' || $actor->can("{$module}.checkout"));
                 if (! $allowed) {
-                    $verb = $item['action'] === 'transfer' ? 'transfer' : 'check in';
-                    $validator->errors()->add('items', "You may not {$verb} {$module}.");
+                    $key = $item['action'] === 'transfer' ? 'may_not_transfer' : 'may_not_checkin';
+                    $validator->errors()->add('items', __('users.offboard.validation.'.$key, ['module' => __('enums.module.'.$module)]));
 
                     return;
                 }
@@ -88,9 +88,9 @@ class OffboardingRequest extends FormRequest
     public static function disableLoginBlocker(User $actor, User $user): ?string
     {
         return match (true) {
-            ! $actor->can('users.edit') || ! $actor->can('manage', $user) => 'You may not disable this user\'s login.',
-            $user->is($actor) => 'You cannot disable your own login.',
-            $user->isLastActiveSuperuser() => User::LAST_SUPERUSER,
+            ! $actor->can('users.edit') || ! $actor->can('manage', $user) => __('users.offboard.validation.may_not_disable'),
+            $user->is($actor) => __('users.errors.own_login'),
+            $user->isLastActiveSuperuser() => __('users.errors.last_superuser'),
             default => null,
         };
     }

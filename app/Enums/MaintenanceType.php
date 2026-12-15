@@ -15,16 +15,7 @@ enum MaintenanceType: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::MAINTENANCE => 'Maintenance',
-            self::REPAIR => 'Repair',
-            self::UPGRADE => 'Upgrade',
-            self::CALIBRATION => 'Calibration',
-            self::SOFTWARE_SUPPORT => 'Software support',
-            self::HARDWARE_SUPPORT => 'Hardware support',
-            self::CONFIGURATION_CHANGE => 'Configuration change',
-            self::INSPECTION => 'Inspection',
-        };
+        return __('enums.maintenance_type.'.$this->value);
     }
 
     /** @return list<array{value: string, label: string}> */

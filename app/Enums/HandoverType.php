@@ -11,7 +11,7 @@ enum HandoverType: string
 
     public function getLabel(): ?string
     {
-        return trans('handover.type.'.$this->value);
+        return __('enums.handover_type.'.$this->value);
     }
 
     /** @return array<int, SystemStatus> the statuses an asset may be in for this handover */

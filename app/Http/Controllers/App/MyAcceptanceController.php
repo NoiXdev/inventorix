@@ -4,6 +4,7 @@ namespace App\Http\Controllers\App;
 
 use App\Models\CheckoutAcceptance;
 use App\Services\AcceptanceService;
+use App\Support\Locale\Formats;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,7 +27,7 @@ class MyAcceptanceController
                 'user_name' => $acceptance->user?->name,
                 'eula_text' => $acceptance->eula_text,
                 'status' => $acceptance->status(),
-                'answered_at' => ($acceptance->accepted_at ?? $acceptance->declined_at)?->format('d.m.Y H:i'),
+                'answered_at' => Formats::dateTime($acceptance->accepted_at ?? $acceptance->declined_at) ?: null,
             ],
             'submitUrl' => route('app.my-items.acceptances.respond', $acceptance),
         ]);
@@ -48,7 +49,7 @@ class MyAcceptanceController
             return back()->withErrors(['decision' => $e->getMessage()]);
         }
 
-        return to_route('app.my-items')->with('success', 'Thank you, your answer was saved.');
+        return to_route('app.my-items')->with('success', __('acceptance.flash.saved'));
     }
 
     private function own(Request $request, CheckoutAcceptance $acceptance): void

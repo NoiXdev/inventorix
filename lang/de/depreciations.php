@@ -26,4 +26,9 @@ return [
         'november' => 'November',
         'december' => 'Dezember',
     ],
+    'flash' => [
+        'created' => 'Abschreibung erstellt.',
+        'updated' => 'Abschreibung aktualisiert.',
+        'deleted' => 'Abschreibung gelöscht.',
+    ],
 ];

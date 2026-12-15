@@ -17,4 +17,12 @@ return [
     'default_for_new_description' => 'Preselected when creating an asset. Only one status can be the default.',
     'show_in_nav' => 'Show in navigation',
     'show_in_nav_description' => 'List this status under Assets in the sidebar.',
+    'flash' => [
+        'created' => 'Status label created.',
+        'updated' => 'Status label updated.',
+        'deleted' => 'Status label deleted.',
+    ],
+    'errors' => [
+        'system' => 'This status is used by handovers and cannot be deleted. Rename it instead.',
+    ],
 ];

@@ -48,7 +48,7 @@ final class SpreadsheetReader
                 continue;
             }
             if (count($rows) >= $maxRows) {
-                self::reject("Too many rows (max {$maxRows}). Split the file into smaller ones.");
+                self::reject(__('imports.errors.too_many_rows', ['max' => $maxRows]));
             }
             $row = array_fill_keys(array_map(fn (ImportColumn $c) => $c->name, $columns), null);
             foreach ($map as $index => $name) {
@@ -109,7 +109,7 @@ final class SpreadsheetReader
             array_filter($columns, fn (ImportColumn $c) => $c->required && ! in_array($c->name, $map, true)),
         ));
         if ($missing !== []) {
-            self::reject((count($missing) === 1 ? 'Missing required column: ' : 'Missing required columns: ').implode(', ', $missing).'.');
+            self::reject(trans_choice('imports.errors.missing_columns', count($missing), ['columns' => implode(', ', $missing)]));
         }
 
         return $map;
@@ -148,7 +148,7 @@ final class SpreadsheetReader
         } catch (ValidationException $e) {
             throw $e;
         } catch (Throwable) {
-            self::reject('The file could not be read. Upload an .xlsx or .csv file.');
+            self::reject(__('imports.errors.unreadable'));
         } finally {
             if ($opened) {
                 $reader->close();
@@ -161,7 +161,7 @@ final class SpreadsheetReader
     {
         $content = @file_get_contents($path);
         if ($content === false) {
-            self::reject('The file could not be read. Upload an .xlsx or .csv file.');
+            self::reject(__('imports.errors.unreadable'));
         }
         if (str_starts_with($content, "\u{FEFF}")) {
             $content = substr($content, 3);

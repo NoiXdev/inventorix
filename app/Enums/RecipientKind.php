@@ -9,6 +9,6 @@ enum RecipientKind: string
 
     public function getLabel(): ?string
     {
-        return trans('handover.recipient_kind.'.$this->value);
+        return __('enums.recipient_kind.'.$this->value);
     }
 }

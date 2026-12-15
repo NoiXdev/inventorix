@@ -53,7 +53,7 @@ class KitController extends Controller
             $this->syncItems($kit, $request->validated('items') ?? []);
         });
 
-        return to_route('app.kits.index')->with('success', 'Kit created.');
+        return to_route('app.kits.index')->with('success', __('kits.flash.created'));
     }
 
     public function show(Request $request, Kit $kit): Response
@@ -94,14 +94,14 @@ class KitController extends Controller
             $this->syncItems($kit, $request->validated('items') ?? []);
         });
 
-        return to_route('app.kits.index')->with('success', 'Kit updated.');
+        return to_route('app.kits.index')->with('success', __('kits.flash.updated'));
     }
 
     public function destroy(Kit $kit): RedirectResponse
     {
         $kit->delete();
 
-        return to_route('app.kits.index')->with('success', 'Kit deleted.');
+        return to_route('app.kits.index')->with('success', __('kits.flash.deleted'));
     }
 
     /**

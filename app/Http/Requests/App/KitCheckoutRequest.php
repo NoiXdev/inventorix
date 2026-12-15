@@ -44,7 +44,7 @@ class KitCheckoutRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['user_id.required' => 'Choose who gets the kit.'];
+        return ['user_id.required' => __('kits.validation.user')];
     }
 
     public function after(): array
@@ -77,7 +77,7 @@ class KitCheckoutRequest extends FormRequest
     {
         return $lines->map(fn (KitItem $l) => self::MODULES[$l->typeKey()] ?? null)->filter()->unique()
             ->reject(fn (string $module) => $actor->can("{$module}.checkout"))
-            ->map(fn (string $module) => "You may not check out {$module}.")
+            ->map(fn (string $module) => __('kits.validation.may_not_checkout', ['module' => __('enums.module.'.$module)]))
             ->values()->all();
     }
 
@@ -88,26 +88,30 @@ class KitCheckoutRequest extends FormRequest
         $modelLines = $lines->filter(fn (KitItem $l) => $l->typeKey() === 'model')->keyBy('id');
 
         if (array_diff(array_keys($chosen), $modelLines->keys()->all()) !== []) {
-            return 'Assets were chosen for a line that is not an asset model of this kit.';
+            return __('kits.validation.not_a_model_line');
         }
 
         $all = [];
         foreach ($modelLines as $line) {
             $ids = $chosen[$line->id] ?? [];
             if (count($ids) !== $line->qty) {
-                return "Choose {$line->qty} ".($line->qty === 1 ? 'asset' : 'assets').' of '.($line->item?->name ?? 'each model').'.';
+                return $line->item?->name !== null
+                    ? trans_choice('kits.validation.choose_assets', $line->qty, ['count' => $line->qty, 'name' => $line->item->name])
+                    : trans_choice('kits.validation.choose_assets_each', $line->qty, ['count' => $line->qty]);
             }
             array_push($all, ...$ids);
         }
         if (count($all) !== count(array_unique($all))) {
-            return 'An asset can only be chosen once.';
+            return __('kits.validation.chosen_twice');
         }
 
         $models = Asset::query()->where('archived', false)->whereIn('id', $all)->pluck('model_id', 'id');
         foreach ($modelLines as $line) {
             foreach ($chosen[$line->id] as $id) {
                 if (($models[$id] ?? null) !== $line->item_id) {
-                    return 'A chosen asset does not exist, is archived or is not a '.($line->item?->name ?? 'asset of this model').'.';
+                    return $line->item?->name !== null
+                        ? __('kits.validation.wrong_asset', ['name' => $line->item->name])
+                        : __('kits.validation.wrong_asset_model');
                 }
             }
         }

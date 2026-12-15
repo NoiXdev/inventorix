@@ -26,4 +26,9 @@ return [
         'november' => 'November',
         'december' => 'December',
     ],
+    'flash' => [
+        'created' => 'Depreciation created.',
+        'updated' => 'Depreciation updated.',
+        'deleted' => 'Depreciation deleted.',
+    ],
 ];

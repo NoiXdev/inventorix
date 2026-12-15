@@ -82,7 +82,7 @@ class AccessoryController extends Controller
             $accessory->forceFill(['image' => $file->store('accessories')])->save();
         }
 
-        return to_route('app.accessories.index')->with('success', 'Accessory created.');
+        return to_route('app.accessories.index')->with('success', __('accessories.flash.created'));
     }
 
     public function edit(Accessory $accessory): Response
@@ -107,7 +107,7 @@ class AccessoryController extends Controller
             Accessory::query()->whereKey($accessory->id)->lockForUpdate()->first();
             $out = $accessory->checkouts()->count();
             if ((int) $request->validated('qty') < $out) {
-                throw ValidationException::withMessages(['qty' => "The quantity cannot be lower than the {$out} units that are checked out."]);
+                throw ValidationException::withMessages(['qty' => __('accessories.errors.qty_below_out', ['count' => $out])]);
             }
             $accessory->update($this->attributes($request));
         });
@@ -123,7 +123,7 @@ class AccessoryController extends Controller
             ])->save();
         }
 
-        return to_route('app.accessories.index')->with('success', 'Accessory updated.');
+        return to_route('app.accessories.index')->with('success', __('accessories.flash.updated'));
     }
 
     public function show(Request $request, Accessory $accessory): Response
@@ -174,10 +174,10 @@ class AccessoryController extends Controller
             return (bool) $accessory->delete();
         });
         if (! $deleted) {
-            return back()->with('error', 'Check every unit in before deleting the accessory.');
+            return back()->with('error', __('accessories.errors.units_out'));
         }
 
-        return to_route('app.accessories.index')->with('success', 'Accessory deleted.');
+        return to_route('app.accessories.index')->with('success', __('accessories.flash.deleted'));
     }
 
     /**

@@ -27,7 +27,7 @@ class LicenseService
     public function syncSeats(License $license, int $seats): void
     {
         if ($seats < 1) {
-            throw new LicenseSeatException('A license has at least one seat.');
+            throw new LicenseSeatException(__('licenses.errors.min_one_seat'));
         }
 
         DB::transaction(function () use ($license, $seats): void {
@@ -41,7 +41,7 @@ class LicenseService
                 $free = $license->freeSeats()->limit($remove)->lockForUpdate()->pluck('id');
                 if ($free->count() < $remove) {
                     $used = $total - $license->freeSeats()->count();
-                    throw new LicenseSeatException("{$used} seats are checked out or used up; the license cannot have fewer. Check seats in first.");
+                    throw new LicenseSeatException(__('licenses.errors.seats_in_use', ['count' => $used]));
                 }
                 LicenseSeat::query()->whereKey($free)->delete();
             }
@@ -61,10 +61,10 @@ class LicenseService
     public function checkOut(License $license, User|Asset $target, ?string $note = null, ?CarbonInterface $at = null): LicenseSeat
     {
         if ($license->trashed()) {
-            throw new LicenseSeatException('The license is deleted.');
+            throw new LicenseSeatException(__('licenses.errors.deleted'));
         }
         if ($target instanceof Asset && $target->trashed()) {
-            throw new LicenseSeatException('The asset is deleted.');
+            throw new LicenseSeatException(__('assets.errors.deleted'));
         }
 
         return DB::transaction(function () use ($license, $target, $note, $at): LicenseSeat {
@@ -75,7 +75,7 @@ class LicenseService
             // Lock a free seat, so two check-outs never take the same one.
             $seat = $license->freeSeats()->orderBy('created_at')->orderBy('id')->lockForUpdate()->first();
             if ($seat === null) {
-                throw new LicenseSeatException('All seats of this license are checked out.');
+                throw new LicenseSeatException(__('licenses.errors.no_free_seat'));
             }
 
             $seat->assigned_user_id = $target instanceof User ? $target->id : null;
@@ -104,7 +104,7 @@ class LicenseService
         return DB::transaction(function () use ($seat, $note): LicenseSeat {
             $locked = LicenseSeat::query()->whereKey($seat->id)->lockForUpdate()->firstOrFail();
             if (! $locked->isCheckedOut()) {
-                throw new LicenseSeatException('The seat is not checked out.');
+                throw new LicenseSeatException(__('licenses.errors.seat_not_out'));
             }
 
             $holder = $locked->load('user', 'asset')->holderName();
@@ -141,15 +141,15 @@ class LicenseService
         return DB::transaction(function () use ($seat, $to, $note): LicenseSeat {
             $locked = LicenseSeat::query()->whereKey($seat->id)->lockForUpdate()->firstOrFail();
             if ($locked->assigned_user_id === null) {
-                throw new LicenseSeatException('The seat is not checked out to a user.');
+                throw new LicenseSeatException(__('licenses.errors.seat_not_user'));
             }
             if ($locked->assigned_user_id === $to->id) {
-                throw new LicenseSeatException('The seat is already checked out to this user.');
+                throw new LicenseSeatException(__('licenses.errors.seat_same_user'));
             }
 
             $license = $locked->license;
             if ($license->trashed()) {
-                throw new LicenseSeatException('The license is deleted.');
+                throw new LicenseSeatException(__('licenses.errors.deleted'));
             }
             $from = $locked->load('user')->user;
             $fromName = $locked->holderName();

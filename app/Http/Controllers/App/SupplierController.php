@@ -67,7 +67,7 @@ class SupplierController extends Controller
             $supplier->forceFill(['image' => $file->store('suppliers')])->save();
         }
 
-        return to_route('app.suppliers.index')->with('success', 'Supplier created.');
+        return to_route('app.suppliers.index')->with('success', __('suppliers.flash.created'));
     }
 
     public function edit(Supplier $supplier): Response
@@ -99,7 +99,7 @@ class SupplierController extends Controller
             ])->save();
         }
 
-        return to_route('app.suppliers.index')->with('success', 'Supplier updated.');
+        return to_route('app.suppliers.index')->with('success', __('suppliers.flash.updated'));
     }
 
     public function destroy(Supplier $supplier): RedirectResponse
@@ -108,7 +108,7 @@ class SupplierController extends Controller
         // and can be restored, so the file must outlive the row.
         $supplier->delete();
 
-        return to_route('app.suppliers.index')->with('success', 'Supplier deleted.');
+        return to_route('app.suppliers.index')->with('success', __('suppliers.flash.deleted'));
     }
 
     /**

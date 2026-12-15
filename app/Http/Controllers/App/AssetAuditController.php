@@ -27,7 +27,7 @@ class AssetAuditController extends Controller
             note: $request->validated('note'),
         );
 
-        return back()->with('success', 'Asset audited.');
+        return back()->with('success', __('assets.flash.audited'));
     }
 
     /** The audit scan page (Snipe-IT's quick scan audit). */
@@ -50,8 +50,8 @@ class AssetAuditController extends Controller
         if ($matches->count() !== 1) {
             return response()->json([
                 'message' => $matches->isEmpty()
-                    ? "No asset with the tag or serial “{$code}”."
-                    : "Several assets have the tag or serial “{$code}”. Audit it from its page.",
+                    ? __('assets.errors.audit_none', ['code' => $code])
+                    : __('assets.errors.audit_several', ['code' => $code]),
             ], 422);
         }
 

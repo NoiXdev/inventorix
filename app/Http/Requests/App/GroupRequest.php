@@ -31,7 +31,7 @@ class GroupRequest extends FormRequest
             $known = array_column(Permission::cases(), 'value');
             foreach (array_keys((array) $this->input('permissions', [])) as $key) {
                 if (! in_array($key, $known, true)) {
-                    $validator->errors()->add("permissions.$key", 'Unknown permission.');
+                    $validator->errors()->add("permissions.$key", __('groups.validation.unknown_permission'));
                 }
             }
         }];

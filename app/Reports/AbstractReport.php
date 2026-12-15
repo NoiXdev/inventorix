@@ -3,10 +3,12 @@
 namespace App\Reports;
 
 use App\Services\ReportExportService;
+use App\Support\Locale\Formats;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 abstract class AbstractReport
@@ -151,8 +153,14 @@ abstract class AbstractReport
             'rows' => $this->reportRows(),
             'filterSummary' => $this->filterSummary(),
             'companyName' => config('handover.company.name'),
-            'generatedAt' => now()->format('d.m.Y H:i'),
+            'generatedAt' => Formats::dateTime(now()),
         ];
+    }
+
+    /** The download name without extension: the report title in the current language plus the date. */
+    public function fileName(): string
+    {
+        return Str::slug(static::reportLabel(), '-', app()->getLocale()).'-'.now()->format('Y-m-d');
     }
 
     public function toPdf(): StreamedResponse
@@ -161,7 +169,7 @@ abstract class AbstractReport
 
         return response()->streamDownload(
             fn () => print ($pdf->output()),
-            static::reportKey().'-'.now()->format('Y-m-d').'.pdf',
+            $this->fileName().'.pdf',
             ['Content-Type' => 'application/pdf'],
         );
     }
@@ -170,7 +178,7 @@ abstract class AbstractReport
     {
         return app(ReportExportService::class)->download(
             $format,
-            static::reportKey().'-'.now()->format('Y-m-d'),
+            $this->fileName(),
             $this->reportHeadings(),
             $this->reportRows(),
         );

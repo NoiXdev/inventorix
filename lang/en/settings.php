@@ -1,14 +1,9 @@
 <?php
 
 return [
-    'nav' => [
-        'cluster' => 'Settings',
-    ],
     'mail' => [
-        'nav' => 'Email',
         'title' => 'Email settings',
         'section' => [
-            'from' => 'Sender',
             'smtp' => 'SMTP',
             'ses' => 'Amazon SES',
             'postmark' => 'Postmark',
@@ -22,8 +17,6 @@ return [
             'smtp_host' => 'Host',
             'smtp_port' => 'Port',
             'smtp_scheme' => 'Encryption',
-            'smtp_scheme_placeholder' => 'Automatic (based on the port)',
-            'smtp_scheme_help' => 'Leave this on "Automatic" unless your server requires a specific scheme. Port 465 uses SSL/TLS, other ports use STARTTLS.',
             'smtp_username' => 'Username',
             'smtp_password' => 'Password',
             'ses_key' => 'Access Key ID',
@@ -33,7 +26,6 @@ return [
             'postmark_message_stream_id' => 'Message stream ID',
             'resend_key' => 'API key',
             'postal_domain' => 'Server URL',
-            'postal_domain_help' => 'The HTTPS URL of your Postal server.',
             'postal_key' => 'API key',
         ],
         'driver' => [
@@ -52,7 +44,6 @@ return [
         'test' => [
             'action' => 'Send test email',
             'recipient' => 'Send to',
-            'success_title' => 'Test email sent',
             'success_body' => 'Sent to :email.',
             'failure_title' => 'Test email failed',
         ],
@@ -64,7 +55,6 @@ return [
         ],
     ],
     'general' => [
-        'nav' => 'General',
         'title' => 'General settings',
         'field' => [
             'app_name' => 'Application name',
@@ -75,20 +65,15 @@ return [
         ],
     ],
     'warranty' => [
-        'nav' => 'Warranty notifications',
         'title' => 'Warranty notifications',
-        'section' => 'Notifications',
         'field' => [
             'enabled' => 'Notifications enabled',
             'recipients' => 'Recipient email addresses',
             'lead_days' => 'Lead times (days before expiry)',
-            'lead_days_help' => 'Number of days before the warranty ends on which a notification is sent.',
         ],
         'test' => [
             'action' => 'Send test digest now',
-            'success_title' => 'Test digest sent',
             'success_body' => 'It was sent to :count recipient(s).',
-            'empty_title' => 'Nothing to send',
             'empty_body' => 'No asset currently has a warranty notice due.',
             'failure_title' => 'Sending failed',
         ],
@@ -115,33 +100,24 @@ return [
         ],
     ],
     'storage' => [
-        'nav' => 'Storage',
         'title' => 'Storage settings',
-        'section' => [
-            's3' => 'S3 storage',
-        ],
         'field' => [
             'key' => 'Access Key ID',
             'secret' => 'Secret Access Key',
             'region' => 'Region',
             'bucket' => 'Bucket',
             'endpoint' => 'Endpoint',
-            'endpoint_help' => 'Only for S3-compatible providers (MinIO, Cloudflare R2, DigitalOcean Spaces, …). Leave empty for real AWS S3.',
             'use_path_style_endpoint' => 'Use path-style endpoint',
-            'use_path_style_endpoint_help' => 'Required by most S3-compatible providers (e.g. MinIO).',
             'url' => 'Public/CDN URL',
-            'url_help' => 'Optional base URL for public file links (e.g. a CDN). Leave empty to use the provider\'s default URL.',
         ],
         'test' => [
             'action' => 'Test connection',
-            'success_title' => 'Connection successful',
             'success_body' => 'A test file was written to the bucket, read back and deleted again.',
             'failure_title' => 'Connection failed',
             'probe_failed' => 'The test file could not be written or read correctly. Please check the credentials, bucket and endpoint.',
         ],
     ],
     'auth' => [
-        'nav' => 'Authentication',
         'title' => 'Authentication',
         'multi_factor' => [
             'section' => 'Two-factor authentication',

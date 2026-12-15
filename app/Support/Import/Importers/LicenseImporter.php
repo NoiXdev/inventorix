@@ -36,23 +36,23 @@ class LicenseImporter implements Importer
     public function columns(): array
     {
         return [
-            new ImportColumn('name', required: true, help: 'The same name and product key fails the row.'),
-            new ImportColumn('seats', required: true, help: 'Number of seats, 1 to 10000.'),
-            new ImportColumn('product_key', help: 'Only imported with the permission to see product keys.'),
-            new ImportColumn('category', help: 'Created as license category when none matches.'),
-            new ImportColumn('manufacturer', help: 'Created when none matches.'),
-            new ImportColumn('supplier', help: 'Created when none matches.'),
+            new ImportColumn('name', required: true, help: __('imports.column_help.license_name')),
+            new ImportColumn('seats', required: true, help: __('imports.column_help.seats')),
+            new ImportColumn('product_key', help: __('imports.column_help.product_key')),
+            new ImportColumn('category', help: __('imports.column_help.license_category')),
+            new ImportColumn('manufacturer', help: __('imports.column_help.created')),
+            new ImportColumn('supplier', help: __('imports.column_help.created')),
             new ImportColumn('licensed_to_name'),
             new ImportColumn('licensed_to_email'),
-            new ImportColumn('reassignable', help: 'yes/no; blank keeps the default (yes).'),
-            new ImportColumn('maintained', help: 'yes/no.'),
-            new ImportColumn('purchase_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
-            new ImportColumn('purchase_cost', help: 'A comma or a dot as decimal separator.'),
+            new ImportColumn('reassignable', help: __('imports.column_help.yes_no_default_yes')),
+            new ImportColumn('maintained', help: __('imports.column_help.yes_no')),
+            new ImportColumn('purchase_date', help: __('imports.column_help.date')),
+            new ImportColumn('purchase_cost', help: __('imports.column_help.decimal')),
             new ImportColumn('order_number'),
             new ImportColumn('purchase_order'),
-            new ImportColumn('expiration_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
-            new ImportColumn('termination_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
-            new ImportColumn('min_amt', help: 'Warn when fewer seats than this are free.'),
+            new ImportColumn('expiration_date', help: __('imports.column_help.date')),
+            new ImportColumn('termination_date', help: __('imports.column_help.date')),
+            new ImportColumn('min_amt', help: __('imports.column_help.min_seats')),
             new ImportColumn('notes'),
         ];
     }
@@ -74,19 +74,19 @@ class LicenseImporter implements Importer
 
             $name = RelatedRecords::text($row['name'] ?? null, 'name', 191);
             if ($name === null) {
-                throw new RowImportException('Missing required value: name.');
+                throw new RowImportException(__('imports.errors.missing_in', ['column' => 'name']));
             }
             $seats = RelatedRecords::integer($row['seats'] ?? null, 'seats', 1, 10000);
             if ($seats === null) {
-                throw new RowImportException('Missing required value: seats.');
+                throw new RowImportException(__('imports.errors.missing_in', ['column' => 'seats']));
             }
             if (($existing = $this->existing($name, $key)) !== null) {
-                throw new RowImportException("A license named {$name} with this product key already exists".RelatedRecords::deletedNote($existing).'.');
+                throw new RowImportException(__('imports.errors.license_exists', ['name' => $name, 'note' => RelatedRecords::deletedNote($existing)]));
             }
 
             $email = RelatedRecords::text($row['licensed_to_email'] ?? null, 'licensed_to_email', 191);
             if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-                throw new RowImportException("Invalid email in licensed_to_email: {$email}.");
+                throw new RowImportException(__('imports.errors.invalid.email', ['column' => 'licensed_to_email', 'value' => $email]));
             }
             $attributes = [
                 'name' => $name,
@@ -123,7 +123,7 @@ class LicenseImporter implements Importer
         });
 
         if ($ignoredKeyLine !== null) {
-            $result->warn($ignoredKeyLine, 'product keys are only imported with the permission to see them; they were ignored');
+            $result->warn($ignoredKeyLine, __('imports.warnings.product_keys_ignored'));
         }
 
         return $result;

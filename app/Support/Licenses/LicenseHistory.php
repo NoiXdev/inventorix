@@ -7,21 +7,21 @@ use App\Models\Depreciation;
 use App\Models\License;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
+use App\Support\History\HistoryText;
 use Spatie\Activitylog\Models\Activity;
 
 /** The history of a license: changes and seat check-outs / check-ins, newest first. */
 class LicenseHistory
 {
+    /** field => key under history.field */
     private const LABELS = [
-        'name' => 'Name', 'category_id' => 'Category', 'manufacturer_id' => 'Manufacturer', 'supplier_id' => 'Supplier',
-        'depreciation_id' => 'Depreciation', 'seats' => 'Seats', 'licensed_to_name' => 'Licensed to',
-        'licensed_to_email' => 'Licensed to email', 'reassignable' => 'Reassignable', 'maintained' => 'Maintained',
-        'requestable' => 'Requestable', 'purchase_date' => 'Purchase date', 'purchase_cost' => 'Purchase cost',
-        'order_number' => 'Order number', 'purchase_order' => 'Purchase order', 'expiration_date' => 'Expiration date',
-        'termination_date' => 'Termination date', 'min_amt' => 'Minimum free seats', 'notes' => 'Notes',
+        'name' => 'name', 'category_id' => 'category', 'manufacturer_id' => 'manufacturer', 'supplier_id' => 'supplier',
+        'depreciation_id' => 'depreciation', 'seats' => 'seats', 'licensed_to_name' => 'licensed_to',
+        'licensed_to_email' => 'licensed_to_email', 'reassignable' => 'reassignable', 'maintained' => 'maintained',
+        'requestable' => 'requestable', 'purchase_date' => 'purchase_date', 'purchase_cost' => 'purchase_cost',
+        'order_number' => 'order_number', 'purchase_order' => 'purchase_order', 'expiration_date' => 'expiration_date',
+        'termination_date' => 'termination_date', 'min_amt' => 'min_free_seats', 'notes' => 'notes',
     ];
-
-    private const EVENT_LABELS = ['checked_out' => 'Checked out', 'checked_in' => 'Checked in', 'accepted' => 'Accepted', 'declined' => 'Declined'];
 
     /** @return list<array<string, mixed>> */
     public static function for(License $license): array
@@ -39,7 +39,7 @@ class LicenseHistory
                 foreach ($new as $field => $value) {
                     if (isset(self::LABELS[$field])) {
                         $changes[] = [
-                            'field' => $field, 'label' => self::LABELS[$field],
+                            'field' => $field, 'label' => HistoryText::field(self::LABELS[$field]),
                             'old' => self::resolve($field, $old[$field] ?? null), 'new' => self::resolve($field, $value),
                         ];
                     }
@@ -49,9 +49,9 @@ class LicenseHistory
                 return [
                     'id' => $a->id,
                     'event' => $a->event,
-                    'event_label' => self::EVENT_LABELS[$a->event] ?? ucfirst((string) $a->event),
+                    'event_label' => HistoryText::event($a),
                     'note' => trim(implode("\n", array_filter([$target, $a->getProperty('note')]))) ?: null,
-                    'causer_name' => $a->causer_id === null ? 'System' : ($a->causer?->name ?? $a->causer?->email ?? 'Former user'),
+                    'causer_name' => HistoryText::causer($a),
                     'created_at' => optional($a->created_at)->toDateTimeString(),
                     'changes' => $changes,
                 ];
@@ -64,7 +64,7 @@ class LicenseHistory
             return null;
         }
         if (is_bool($value)) {
-            return $value ? 'Yes' : 'No';
+            return HistoryText::yesNo($value);
         }
 
         return match ($field) {

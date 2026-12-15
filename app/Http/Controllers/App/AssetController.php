@@ -31,6 +31,7 @@ use App\Support\Assets\AssetTableQuery;
 use App\Support\Assets\CheckoutOptions;
 use App\Support\CustomFields\AssetCustomFields;
 use App\Support\Import\ImportRegistry;
+use App\Support\Locale\Formats;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,7 +90,7 @@ class AssetController extends Controller
             'serial' => $a->serial,
             'purchase_cost' => $a->purchase_cost,
             'archived' => (bool) $a->archived,
-            'created_at' => optional($a->created_at)->format('d.m.Y'),
+            'created_at' => Formats::date($a->created_at) ?: null,
             // The maintenance count is only exposed with maintenances.view.
             ...($seesMaintenances ? ['maintenances_count' => $a->maintenances_count] : []),
             'custom' => $listed->mapWithKeys(fn (CustomField $f) => [$f->db_column => $a->getAttribute($f->db_column)])->all(),
@@ -155,7 +156,7 @@ class AssetController extends Controller
             }
         });
 
-        return to_route('app.assets.index')->with('success', 'Asset created.');
+        return to_route('app.assets.index')->with('success', __('assets.flash.created'));
     }
 
     public function show(Request $request, Asset $asset, CheckoutService $checkouts, AuditService $audits): Response
@@ -263,7 +264,7 @@ class AssetController extends Controller
             $asset->syncTags($request->validated('tags') ?? []);
         });
 
-        return to_route('app.assets.index')->with('success', 'Asset updated.');
+        return to_route('app.assets.index')->with('success', __('assets.flash.updated'));
     }
 
     public function destroy(Asset $asset, LicenseService $licenses, AccessoryService $accessories, ComponentService $components): RedirectResponse
@@ -277,7 +278,7 @@ class AssetController extends Controller
             $asset->delete();
         });
 
-        return to_route('app.assets.index')->with('success', 'Asset deleted.');
+        return to_route('app.assets.index')->with('success', __('assets.flash.deleted'));
     }
 
     /**

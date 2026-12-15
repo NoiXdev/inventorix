@@ -40,4 +40,25 @@ return [
     'maintained_desc' => 'Durch einen Wartungs- oder Abonnementvertrag abgedeckt.',
     'requestable_desc' => 'Benutzer dürfen einen Platz anfordern.',
     'purchasing_term' => 'Einkauf und Laufzeit',
+    'flash' => [
+        'created' => 'Lizenz erstellt.',
+        'updated' => 'Lizenz aktualisiert.',
+        'deleted' => 'Lizenz gelöscht.',
+        'seat_checked_out' => 'Platz ausgegeben.',
+        'seat_checked_in' => 'Platz zurückgenommen.',
+        'seat_used_up' => 'Platz zurückgenommen; er ist verbraucht (die Lizenz ist nicht neu zuweisbar).',
+    ],
+    'errors' => [
+        'seats_out' => 'Nehmen Sie alle Plätze zurück, bevor Sie die Lizenz löschen.',
+        'min_one_seat' => 'Eine Lizenz hat mindestens einen Platz.',
+        'seats_in_use' => ':count Plätze sind ausgegeben oder verbraucht; die Lizenz kann nicht weniger haben. Nehmen Sie zuerst Plätze zurück.',
+        'deleted' => 'Die Lizenz ist gelöscht.',
+        'no_free_seat' => 'Alle Plätze dieser Lizenz sind ausgegeben.',
+        'seat_not_out' => 'Der Platz ist nicht ausgegeben.',
+        'seat_not_user' => 'Der Platz ist nicht an einen Benutzer ausgegeben.',
+        'seat_same_user' => 'Der Platz ist bereits an diesen Benutzer ausgegeben.',
+    ],
+    'validation' => [
+        'category' => 'Wählen Sie eine Lizenzkategorie aus.',
+    ],
 ];

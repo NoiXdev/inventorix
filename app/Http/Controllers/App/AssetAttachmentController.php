@@ -29,7 +29,7 @@ class AssetAttachmentController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Attachment uploaded.');
+        return back()->with('success', __('assets.flash.attachment_uploaded'));
     }
 
     public function destroy(Asset $asset, Attachment $attachment): RedirectResponse
@@ -41,6 +41,6 @@ class AssetAttachmentController extends Controller
 
         $attachment->delete(); // AttachmentObserver removes the file + logs
 
-        return back()->with('success', 'Attachment deleted.');
+        return back()->with('success', __('assets.flash.attachment_deleted'));
     }
 }

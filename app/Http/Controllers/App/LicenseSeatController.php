@@ -23,7 +23,7 @@ class LicenseSeatController extends Controller
             return back()->withErrors(['assignee_id' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Seat checked out.');
+        return back()->with('success', __('licenses.flash.seat_checked_out'));
     }
 
     public function checkin(Request $request, LicenseSeat $seat): RedirectResponse
@@ -35,6 +35,6 @@ class LicenseSeatController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', $seat->license->reassignable ? 'Seat checked in.' : 'Seat checked in; it is used up (the license is not reassignable).');
+        return back()->with('success', $seat->license->reassignable ? __('licenses.flash.seat_checked_in') : __('licenses.flash.seat_used_up'));
     }
 }

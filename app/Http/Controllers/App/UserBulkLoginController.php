@@ -29,7 +29,7 @@ class UserBulkLoginController extends Controller
             $blocked = $users->reject(fn (User $user) => $actor->can('manage', $user))
                 ->map(fn (User $user) => $user->name ?? $user->email)->values()->all();
             if ($blocked !== []) {
-                throw ValidationException::withMessages(['ids' => 'You may not manage: '.implode(', ', $blocked).'.']);
+                throw ValidationException::withMessages(['ids' => __('users.errors.may_not_manage', ['names' => implode(', ', $blocked)])]);
             }
 
             $count = 0;
@@ -44,6 +44,6 @@ class UserBulkLoginController extends Controller
             return $count;
         });
 
-        return back()->with('success', 'Login enabled for '.$changed.' '.($changed === 1 ? 'user' : 'users').'.');
+        return back()->with('success', trans_choice('users.flash.login_enabled', $changed, ['count' => $changed]));
     }
 }

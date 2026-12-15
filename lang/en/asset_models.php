@@ -11,4 +11,9 @@ return [
     'require_serial' => 'Require serial number',
     'require_serial_description' => 'Assets of this model must have a serial number.',
     'requestable_description' => 'Users may request assets of this model.',
+    'flash' => [
+        'created' => 'Asset model created.',
+        'updated' => 'Asset model updated.',
+        'deleted' => 'Asset model deleted.',
+    ],
 ];

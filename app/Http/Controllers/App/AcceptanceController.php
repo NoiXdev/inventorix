@@ -53,7 +53,7 @@ class AcceptanceController extends Controller
     public function remind(CheckoutAcceptance $acceptance, AcceptanceService $acceptances): RedirectResponse
     {
         return $acceptances->remind($acceptance)
-            ? back()->with('success', 'The link was sent again.')
-            : back()->with('error', 'Only pending acceptances of users with an email address can be sent again.');
+            ? back()->with('success', __('acceptance.flash.resent'))
+            : back()->with('error', __('acceptance.errors.cannot_resend'));
     }
 }

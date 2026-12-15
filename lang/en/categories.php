@@ -16,4 +16,9 @@ return [
     'use_default_eula' => 'Use default EULA',
     'use_default_eula_description' => 'Use the default EULA instead of a category-specific one.',
     'eula' => 'EULA',
+    'flash' => [
+        'created' => 'Category created.',
+        'updated' => 'Category updated.',
+        'deleted' => 'Category deleted.',
+    ],
 ];

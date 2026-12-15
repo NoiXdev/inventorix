@@ -83,7 +83,7 @@ class UserOffboardingController extends Controller
         }
 
         return to_route('app.users.show', $user)
-            ->with('success', "Offboarding done: {$counts['checked_in']} checked in, {$counts['transferred']} transferred.");
+            ->with('success', __('users.offboard.done', ['checked_in' => $counts['checked_in'], 'transferred' => $counts['transferred']]));
     }
 
     /** Whether the actor may check anything in, which the offboarding page is about. */

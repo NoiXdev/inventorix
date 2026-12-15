@@ -45,7 +45,7 @@ class ConsumableRequest extends FormRequest
     public function messages(): array
     {
         return $this->checkedOut() > 0
-            ? ['qty.min' => 'The quantity cannot be lower than the :min units already handed out.']
+            ? ['qty.min' => __('consumables.errors.qty_below_out', ['count' => ':min'])]
             : [];
     }
 

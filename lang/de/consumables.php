@@ -14,4 +14,18 @@ return [
     'tab_handed' => 'Ausgegeben (:count)',
     'sections' => 'Verbrauchsmaterial-Bereiche',
     'requestable_desc' => 'Benutzer dürfen dieses Verbrauchsmaterial anfordern.',
+    'flash' => [
+        'created' => 'Verbrauchsmaterial erstellt.',
+        'updated' => 'Verbrauchsmaterial aktualisiert.',
+        'deleted' => 'Verbrauchsmaterial gelöscht.',
+        'checked_out' => 'Verbrauchsmaterial ausgegeben.',
+        'n_checked_out' => ':count ausgegeben.',
+    ],
+    'errors' => [
+        'qty_below_out' => 'Die Menge darf nicht kleiner sein als die :count bereits ausgegebenen Einheiten.',
+        'deleted' => 'Das Verbrauchsmaterial ist gelöscht.',
+        'archived' => 'Archiviertes Verbrauchsmaterial kann nicht ausgegeben werden.',
+        'none_left' => 'Von diesem Verbrauchsmaterial ist nichts mehr übrig.',
+        'only_left' => 'Von diesem Verbrauchsmaterial sind nur noch :count übrig.',
+    ],
 ];
