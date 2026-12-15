@@ -57,15 +57,16 @@ class LocationImporter implements Importer
         $created = [];
         /** @var list<array{line:int, id:string, parent:?list<string>, manager:?string}> $pending */
         $pending = [];
-        $planned = $this->planned($rows, $firstLine);
+        $names = self::names($rows);
+        $planned = $this->planned($rows, $firstLine, $names);
 
-        $this->eachRow($rows, $firstLine, $result, function (array $row, int $line) use (&$seen, &$created, &$pending, $planned): void {
+        $this->eachRow($rows, $firstLine, $result, function (array $row, int $line) use (&$seen, &$created, &$pending, $planned, $names): void {
             $name = RelatedRecords::text($row['name'] ?? null, 'name', 191);
             if ($name === null) {
                 throw new RowImportException('Missing required value: name.');
             }
             $parentCell = RelatedRecords::text($row['parent'] ?? null, 'parent', 1000);
-            $parent = $parentCell === null ? null : LocationPath::segments($parentCell);
+            $parent = $parentCell === null ? null : LocationPath::segments($parentCell, 'parent', $names);
             $key = self::key($name, $parent);
             $inFile = isset($seen[$key]);
             if ($inFile || ($existing = $this->existingInDatabase($name, $parent, $created)) !== null) {
@@ -119,12 +120,31 @@ class LocationImporter implements Importer
     }
 
     /**
+     * The lowercase names of the rows of the file: a parent cell that is one of them is that
+     * literal name, not a path.
+     *
+     * @return list<string>
+     */
+    private static function names(array $rows): array
+    {
+        $names = [];
+        foreach ($rows as $row) {
+            if (($name = ValueParser::text($row['name'] ?? null)) !== null) {
+                $names[] = mb_strtolower($name);
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * The name and parent cell of every row, by line, for the ambiguity check of parent names
      * that later rows of the file will create.
      *
+     * @param  list<string>  $names
      * @return list<array{line:int, name:string, parent:?list<string>}>
      */
-    private function planned(array $rows, int $firstLine): array
+    private function planned(array $rows, int $firstLine, array $names): array
     {
         $planned = [];
         foreach (array_values($rows) as $index => $row) {
@@ -134,7 +154,7 @@ class LocationImporter implements Importer
             }
             try {
                 $parentCell = ValueParser::text($row['parent'] ?? null);
-                $parent = $parentCell === null ? null : LocationPath::segments($parentCell);
+                $parent = $parentCell === null ? null : LocationPath::segments($parentCell, 'parent', $names);
             } catch (RowImportException) {
                 continue; // that row fails on its own
             }
@@ -221,16 +241,19 @@ class LocationImporter implements Importer
     /**
      * Links parents in rounds: a path may run through locations of this file whose own parent is
      * linked in the same pass, so one that names nothing yet is retried while others progress.
+     * A link made in an early round saw only part of the hierarchy, so every link is checked
+     * again against the final one (see recheckParents()).
      *
      * @param  list<array{line:int, id:string, parent:list<string>, manager:?string}>  $todo
      */
     private function linkParents(array $todo, ImportResult $result): void
     {
+        $linked = [];
         do {
             $retry = [];
             foreach ($todo as $p) {
                 $missing = false;
-                $this->linkRow($p['line'], $result, function () use ($p, $result, &$missing): void {
+                $this->linkRow($p['line'], $result, function () use ($p, $result, &$missing, &$linked): void {
                     $written = implode(LocationPath::SEPARATOR, $p['parent']);
                     $matches = LocationPath::matches($p['parent']);
                     if ($matches->isEmpty()) {
@@ -251,6 +274,7 @@ class LocationImporter implements Importer
                         return;
                     }
                     $location->update(['parent_id' => $parent->getKey()]);
+                    $linked[] = $p;
                 });
                 if ($missing) {
                     $retry[] = $p;
@@ -263,5 +287,39 @@ class LocationImporter implements Importer
         foreach ($todo as $p) {
             $result->warn($p['line'], 'parent '.implode(LocationPath::SEPARATOR, $p['parent']).' not found, left empty');
         }
+
+        $this->recheckParents($linked, $result);
+    }
+
+    /**
+     * Unlinks a row whose parent no longer names exactly the linked location in the final
+     * hierarchy: a path like "Werk 1 / Lager" that was unique while another "Werk 1" was not
+     * linked yet is ambiguous now. An unlinked row can break a path through it, so this repeats
+     * until nothing changes.
+     *
+     * @param  list<array{line:int, id:string, parent:list<string>, manager:?string}>  $linked
+     */
+    private function recheckParents(array $linked, ImportResult $result): void
+    {
+        do {
+            $kept = [];
+            foreach ($linked as $p) {
+                $location = Location::query()->find($p['id']);
+                $matches = LocationPath::matches($p['parent']);
+                if ($location === null || ($matches->count() === 1 && $matches->first()->getKey() === $location->parent_id)) {
+                    $kept[] = $p;
+
+                    continue;
+                }
+                $this->linkRow($p['line'], $result, function () use ($p, $location, $matches, $result): void {
+                    $location->update(['parent_id' => null]);
+                    $result->warn($p['line'], $matches->count() > 1
+                        ? rtrim(LocationPath::ambiguous('parent', $p['parent'], $matches), '.').', left empty'
+                        : 'parent '.implode(LocationPath::SEPARATOR, $p['parent']).' not found, left empty');
+                });
+            }
+            $changed = count($kept) < count($linked);
+            $linked = $kept;
+        } while ($changed && $linked !== []);
     }
 }

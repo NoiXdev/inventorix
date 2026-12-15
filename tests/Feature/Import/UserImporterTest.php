@@ -130,6 +130,16 @@ class UserImporterTest extends TestCase
         $this->assertSame($lager->id, User::where('email', 'ada@example.com')->value('location_id'));
     }
 
+    public function test_a_location_path_with_an_empty_segment_fails_the_row(): void
+    {
+        $this->upload([
+            ['Ada', 'L', 'ada@example.com', '', 'Gebäude A /', '', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 0
+            && $r['failed'] === [['row' => 2, 'message' => 'Invalid location path in location: empty segment.']]);
+
+        $this->assertSame(0, Location::count());
+    }
+
     public function test_reimport_creates_nothing_twice(): void
     {
         $rows = [['Ada', 'Lovelace', 'ada@example.com', '', '', '', '']];

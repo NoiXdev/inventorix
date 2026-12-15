@@ -7,33 +7,47 @@ use Illuminate\Support\Collection;
 
 /**
  * Location cells of an import: a plain name ("Lager") or a path whose segments are separated
- * by " / " ("Building A / Lager"). A path may start at any level; it names the locations whose
- * own name is the last segment and whose parents, upwards, carry the other segments. A cell
- * must name exactly one live location: a plain name that matches several fails the row and
- * asks for a path.
+ * by " / " or " › " ("Building A / Lager"). A cell that is the literal name of a location (live,
+ * or one the file will create) is that name, even when it contains a separator. A path may start
+ * at any level; it names the locations whose own name is the last segment and whose parents,
+ * upwards, carry the other segments. A cell must name exactly one live location: a plain name
+ * that matches several fails the row and asks for a path.
  */
 final class LocationPath
 {
-    /** How segments are written in a cell: a slash with whitespace on both sides ("1/2" stays one name). */
-    private const SPLIT = '/\s+\/(?=\s)/u';
+    /**
+     * How segments are written in a cell: a slash or "›" with whitespace (or the start or end of
+     * the cell, or another separator) on both sides ("1/2" stays one name; "A /" and "A // B"
+     * have an empty segment).
+     */
+    private const SPLIT = '/(?<=^|\s|[\/›])[\/›](?=$|\s|[\/›])/u';
 
     /** How a path is written back in messages. */
     public const SEPARATOR = ' / ';
 
     /**
-     * The trimmed segments of a cell.
+     * The trimmed segments of a cell: the whole cell when it is the literal name of a live
+     * location or of one of $names (lowercase names the file will create).
      *
+     * @param  list<string>  $names
      * @return list<string>
+     *
+     * @throws RowImportException when a segment is empty or too long
      */
-    public static function segments(string $cell): array
+    public static function segments(string $cell, string $column = 'location', array $names = []): array
     {
-        $segments = array_map(ValueParser::trim(...), preg_split(self::SPLIT, ValueParser::trim($cell)) ?: []);
+        $cell = ValueParser::trim($cell);
+        $segments = array_map(ValueParser::trim(...), preg_split(self::SPLIT, $cell) ?: []);
+        if (count($segments) > 1 && (in_array(mb_strtolower($cell), $names, true)
+            || Location::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($cell)])->exists())) {
+            $segments = [$cell];
+        }
         foreach ($segments as $segment) {
             if ($segment === '') {
-                throw new RowImportException("Invalid location path: {$cell}.");
+                throw new RowImportException("Invalid location path in {$column}: empty segment.");
             }
             if (mb_strlen($segment) > 191) {
-                throw new RowImportException('location is longer than 191 characters.');
+                throw new RowImportException("{$column} is longer than 191 characters.");
             }
         }
 

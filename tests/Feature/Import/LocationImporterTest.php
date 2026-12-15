@@ -178,6 +178,51 @@ class LocationImporterTest extends TestCase
         $this->assertSame(Location::where('name', 'Lager')->value('id'), Location::where('name', 'Regal')->value('parent_id'));
     }
 
+    public function test_a_path_parent_that_becomes_ambiguous_once_all_rows_are_linked_is_reset(): void
+    {
+        foreach ([
+            [['Nord', ''], ['Süd', ''], ['Werk 1', 'Nord'], ['Lager', 'Nord / Werk 1'], ['Regal', 'Werk 1 / Lager'], ['Werk 1', 'Süd'], ['Lager', 'Süd / Werk 1']],
+            [['Süd', ''], ['Nord', ''], ['Werk 1', 'Süd'], ['Lager', 'Süd / Werk 1'], ['Regal', 'Werk 1 / Lager'], ['Werk 1', 'Nord'], ['Lager', 'Nord / Werk 1']],
+        ] as $order) {
+            Location::query()->forceDelete();
+
+            $this->upload(array_map(fn (array $r) => [$r[0], $r[1], '', '', ''], $order))
+                ->assertSessionHas('importResult', fn ($r) => $r['imported'] === 7 && $r['failed'] === []
+                    && in_array($r['warnings'], [
+                        [['row' => 6, 'message' => "parent Werk 1 / Lager is ambiguous (2 matches); write it as a path like 'Nord / Werk 1 / Lager', left empty"]],
+                        [['row' => 6, 'message' => "parent Werk 1 / Lager is ambiguous (2 matches); write it as a path like 'Süd / Werk 1 / Lager', left empty"]],
+                    ], true));
+
+            $this->assertNull(Location::where('name', 'Regal')->value('parent_id'));
+            foreach (['Nord', 'Süd'] as $root) {
+                $rootId = Location::where('name', $root)->value('id');
+                $werk = Location::where('name', 'Werk 1')->where('parent_id', $rootId)->sole();
+                $this->assertSame(1, Location::where('name', 'Lager')->where('parent_id', $werk->id)->count());
+            }
+        }
+    }
+
+    public function test_path_parsing_in_the_parent_column(): void
+    {
+        $this->upload([
+            ['HQ', '', '', '', ''],
+            ['Lager', 'HQ', '', '', ''],
+            ['Regal', 'HQ › Lager', '', '', ''],      // UI separator
+            ['Raum', 'Haus / Flur', '', '', ''],      // literal name defined later in the file
+            ['Haus / Flur', '', '', '', ''],
+            ['Kaputt', 'Gebäude A /', '', '', ''],    // empty segment
+            ['Auch kaputt', '/ Lager', '', '', ''],
+        ])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 5 && $r['warnings'] === []
+            && $r['failed'] === [
+                ['row' => 7, 'message' => 'Invalid location path in parent: empty segment.'],
+                ['row' => 8, 'message' => 'Invalid location path in parent: empty segment.'],
+            ]);
+
+        $this->assertSame(Location::where('name', 'Lager')->value('id'), Location::where('name', 'Regal')->value('parent_id'));
+        $this->assertSame(Location::where('name', 'Haus / Flur')->value('id'), Location::where('name', 'Raum')->value('parent_id'));
+        $this->assertSame(0, Location::where('name', 'like', 'Gebäude%')->count());
+    }
+
     public function test_reimport_with_a_unique_parent_still_fails_only_as_duplicates(): void
     {
         $rows = [['HQ', '', '', '', ''], ['Room', 'HQ', '', '', '']];

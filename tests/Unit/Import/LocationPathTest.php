@@ -82,10 +82,61 @@ class LocationPathTest extends TestCase
         $this->assertSame('Building C', $new->parent->name);
     }
 
-    public function test_an_empty_segment_fails(): void
+    public function test_an_empty_segment_fails_naming_the_column(): void
     {
+        foreach (['A /  / B', 'Gebäude A /', '/ Lager', 'A //  B', ' › Lager'] as $cell) {
+            try {
+                LocationPath::findOrCreate($cell);
+                $this->fail("No exception for {$cell}");
+            } catch (RowImportException $e) {
+                $this->assertSame('Invalid location path in location: empty segment.', $e->getMessage(), $cell);
+            }
+            try {
+                LocationPath::segments($cell, 'parent');
+                $this->fail("No exception for {$cell}");
+            } catch (RowImportException $e) {
+                $this->assertSame('Invalid location path in parent: empty segment.', $e->getMessage(), $cell);
+            }
+        }
+        $this->assertSame(0, Location::count());
+    }
+
+    public function test_the_ui_separator_splits_a_path_too(): void
+    {
+        $a = Location::create(['name' => 'Building A']);
+        $lager = Location::create(['name' => 'Lager', 'parent_id' => $a->id]);
+        Location::create(['name' => 'Lager']);
+
+        $this->assertSame(['Building A', 'Lager'], LocationPath::segments('Building A › Lager'));
+        $this->assertTrue(LocationPath::find('Building A › Lager')->is($lager));
+        $this->assertSame(['Raum 1›2'], LocationPath::segments('Raum 1›2'));
+    }
+
+    public function test_a_literal_name_containing_a_separator_wins_over_a_path(): void
+    {
+        $a = Location::create(['name' => 'A']);
+        Location::create(['name' => 'B', 'parent_id' => $a->id]);
+        $literal = Location::create(['name' => 'A / B']);
+
+        $this->assertSame(['a / b'], LocationPath::segments('a / b'));
+        $this->assertTrue(LocationPath::find('A / B')->is($literal));
+        [$found, $warning] = LocationPath::findOrCreate('A / B');
+        $this->assertTrue($found->is($literal));
+        $this->assertNull($warning);
+
+        // An in-file name counts as a literal name too.
+        $this->assertSame(['X / Y'], LocationPath::segments('X / Y', 'parent', ['x / y']));
+        $this->assertSame(['X', 'Y'], LocationPath::segments('X / Y', 'parent'));
+    }
+
+    public function test_an_ambiguous_literal_name_keeps_the_ambiguity_error(): void
+    {
+        $site = Location::create(['name' => 'Site']);
+        Location::create(['name' => 'A / B']);
+        Location::create(['name' => 'A / B', 'parent_id' => $site->id]);
+
         $this->expectException(RowImportException::class);
-        $this->expectExceptionMessage('Invalid location path: A /  / B.');
-        LocationPath::find('A /  / B');
+        $this->expectExceptionMessage("Location A / B is ambiguous (2 matches); write it as a path like 'Site / A / B'.");
+        LocationPath::findOrCreate('A / B');
     }
 }
