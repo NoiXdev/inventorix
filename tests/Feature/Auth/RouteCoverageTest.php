@@ -15,6 +15,7 @@ class RouteCoverageTest extends TestCase
 {
     private const EXEMPT = [
         'app.logout',
+        'app.locale.update',
         'app.dashboard',
         'app.my-items',
         'app.my-items.acceptances.show',

@@ -4,6 +4,8 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Permission;
+use App\Support\Locale\Locales;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,8 +20,8 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 #[Fillable(['firstname', 'lastname', 'name', 'email', 'password', 'login_enabled', 'remember_token', 'entra_id',
-    'employee_num', 'jobtitle', 'department_id', 'manager_id', 'location_id', 'phone', 'mobile', 'start_date', 'end_date', 'notes'])]
-class User extends Authenticatable
+    'employee_num', 'jobtitle', 'department_id', 'manager_id', 'location_id', 'phone', 'mobile', 'start_date', 'end_date', 'notes', 'locale'])]
+class User extends Authenticatable implements HasLocalePreference
 {
     use CausesActivity, HasFactory, HasUuids, LogsActivity, Notifiable;
 
@@ -75,6 +77,12 @@ class User extends Authenticatable
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class);
+    }
+
+    /** The language for this user's mails and notifications: their own choice, else the default. */
+    public function preferredLocale(): string
+    {
+        return Locales::forUser($this);
     }
 
     public function getActivitylogOptions(): LogOptions

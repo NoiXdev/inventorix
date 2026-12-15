@@ -82,6 +82,9 @@ return [
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
+    // Seeds the `general.default_locale` setting and is used when that setting is unusable.
+    'default_locale' => env('APP_DEFAULT_LOCALE', 'de'),
+
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
     /*

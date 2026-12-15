@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\StatusLabel;
+use App\Support\Locale\Locales;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -14,6 +15,9 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // Only the language is shared; the dictionaries ship with the frontend bundle.
+            'locale' => app()->getLocale(),
+            'availableLocales' => Locales::SUPPORTED,
             'auth' => [
                 'user' => ($u = $request->user())
                     ? ['id' => $u->id, 'name' => $u->name ?? $u->email, 'email' => $u->email]

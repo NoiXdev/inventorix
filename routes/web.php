@@ -30,6 +30,7 @@ use App\Http\Controllers\App\KitCheckoutController;
 use App\Http\Controllers\App\KitController;
 use App\Http\Controllers\App\LicenseController;
 use App\Http\Controllers\App\LicenseSeatController;
+use App\Http\Controllers\App\LocaleController;
 use App\Http\Controllers\App\LocationController;
 use App\Http\Controllers\App\MaintenanceController;
 use App\Http\Controllers\App\ManufacturerController;
@@ -78,6 +79,8 @@ Route::prefix('app')->name('app.')->group(function () {
             ->middlewareFor('destroy', "can:{$section}.delete");
 
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+        // Every user may switch their own interface language; no permission involved.
+        Route::put('locale', [LocaleController::class, 'update'])->name('locale.update');
 
         // Spreadsheet imports, one per registered area: `import` plus the area's create
         // permission (the `import-area` gate). Registered before the resource routes.

@@ -145,6 +145,8 @@ class SummaryBuilderTest extends TestCase
 
     public function test_maintenance_subject_gets_title_prefix(): void
     {
+        // Asserts the German wording; tests otherwise run in English.
+        app()->setLocale('de');
         $maintenance = Maintenance::factory()->create(['title' => 'Display replaced']);
         $activity = $this->buildActivity([
             'log_name' => 'maintenance',
