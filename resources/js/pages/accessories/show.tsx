@@ -15,6 +15,7 @@ import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-histo
 import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
+import { t } from '@/lib/i18n';
 
 type Option = { value: string; label: string };
 type TargetType = 'user' | 'location' | 'asset';
@@ -41,7 +42,8 @@ interface Props {
     checkoutOptions?: Record<TargetType, Option[]> | null;
 }
 
-const TYPE_LABEL: Record<TargetType, string> = { user: 'User', location: 'Location', asset: 'Asset' };
+const typeLabel = (type: TargetType): string => ({ user: t('common.user'), location: t('common.location'), asset: t('common.asset') })[type];
+const TARGET_TYPES: TargetType[] = ['user', 'location', 'asset'];
 
 /** A fact whose value is drawn by the page (a multi-line text) rather than as text. */
 type Fact = DescriptionItem & { node?: React.ReactNode };
@@ -49,7 +51,7 @@ type Fact = DescriptionItem & { node?: React.ReactNode };
 function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?: Props['checkoutOptions'] }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ assignee_type: 'user' as TargetType, assignee_id: '', qty: '1', note: '' });
-    const blocker = accessory.archived ? 'Archived accessories cannot be checked out' : accessory.remaining === 0 ? 'None left' : null;
+    const blocker = accessory.archived ? t('accessories.archived_blocked') : accessory.remaining === 0 ? t('stock.none_left') : null;
     const openDialog = () => {
         setOpen(true);
         if (!options) router.reload({ only: ['checkoutOptions'] });
@@ -64,35 +66,35 @@ function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?
             <DisabledReason reason={blocker}>
                 {(describedBy) => (
                     <Button variant="outline" onClick={openDialog} disabled={blocker !== null} aria-describedby={describedBy}>
-                        <LogOut className="h-4 w-4" /> Check out
+                        <LogOut className="h-4 w-4" /> {t('assets.checkout')}
                     </Button>
                 )}
             </DisabledReason>
-            <Dialog open={open} onOpenChange={setOpen} title="Check out" aria-describedby="accessory-checkout-description">
+            <Dialog open={open} onOpenChange={setOpen} title={t('assets.checkout')} aria-describedby="accessory-checkout-description">
                 <div className="space-y-4">
-                    <p id="accessory-checkout-description" className="text-sm text-muted-foreground">{options ? `${accessory.remaining} left.` : 'Loading…'}</p>
+                    <p id="accessory-checkout-description" className="text-sm text-muted-foreground">{options ? t('stock.left', { count: accessory.remaining }) : t('common.loading')}</p>
                     {options && (
                         <form onSubmit={submit} className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
-                                <SelectField id="accessory_assignee_type" label="Check out to" required
-                                    options={(Object.keys(TYPE_LABEL) as TargetType[]).map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
+                                <SelectField id="accessory_assignee_type" label={t('assets.field.check_out_to')} required
+                                    options={TARGET_TYPES.map((type) => ({ value: type, label: typeLabel(type) }))}
                                     value={form.data.assignee_type}
                                     onChange={(v) => form.setData((d) => ({ ...d, assignee_type: v as TargetType, assignee_id: '' }))} />
                                 {form.data.assignee_type === 'user' ? (
-                                    <UserPicker id="accessory_assignee_id" label="User" options={options.user} createUrl="/app/users/quick"
+                                    <UserPicker id="accessory_assignee_id" label={t('common.user')} options={options.user} createUrl="/app/users/quick"
                                         value={form.data.assignee_id} onChange={(v) => form.setData('assignee_id', v)} error={form.errors.assignee_id} />
                                 ) : (
-                                    <ComboboxField id="accessory_assignee_id" label={TYPE_LABEL[form.data.assignee_type]} required
+                                    <ComboboxField id="accessory_assignee_id" label={typeLabel(form.data.assignee_type)} required
                                         options={options[form.data.assignee_type]}
                                         value={form.data.assignee_id} onChange={(v) => form.setData('assignee_id', v)} error={form.errors.assignee_id} />
                                 )}
                             </div>
-                            <NumberField id="accessory_qty" label="Quantity" required step="1" min="1" max={String(accessory.remaining)}
+                            <NumberField id="accessory_qty" label={t('common.quantity')} required step="1" min="1" max={String(accessory.remaining)}
                                 value={form.data.qty} onChange={(v) => form.setData('qty', v)} error={form.errors.qty} />
-                            <TextareaField id="accessory_note" label="Note" rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
+                            <TextareaField id="accessory_note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
                             <div className="flex justify-end gap-2 pt-2">
-                                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                                <Button type="submit" loading={form.processing}>Check out</Button>
+                                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
+                                <Button type="submit" loading={form.processing}>{t('assets.checkout')}</Button>
                             </div>
                         </form>
                     )}
@@ -105,10 +107,10 @@ function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?
 export default function ShowAccessory({ accessory, checkouts, history, checkoutOptions }: Props) {
     const can = useCan();
     const ask = useConfirm();
-    const title = accessory.name ?? 'Accessory';
+    const title = accessory.name ?? t('accessories.singular');
 
     const checkin = async (c: Checkout) => {
-        if (await ask({ title: `Check in the unit of ${c.holder.name ?? 'this holder'}?`, confirmLabel: 'Check in' })) {
+        if (await ask({ title: t('stock.checkin_unit_title', { name: c.holder.name ?? t('stock.this_holder') }), confirmLabel: t('assets.checkin') })) {
             router.post(`/app/accessory-checkouts/${c.id}/checkin`, {}, { preserveScroll: true });
         }
     };
@@ -118,10 +120,10 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
             <CardContent className="space-y-4">
                 {accessory.image_url && <img src={accessory.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
                 <DescriptionList columns={1} items={[
-                    { label: 'Category', value: accessory.category_name },
-                    { label: 'Manufacturer', value: accessory.manufacturer_name },
-                    { label: 'Model number', value: accessory.model_number },
-                    { label: 'Location', value: accessory.location_name },
+                    { label: t('common.category'), value: accessory.category_name },
+                    { label: t('common.manufacturer'), value: accessory.manufacturer_name },
+                    { label: t('stock.model_number'), value: accessory.model_number },
+                    { label: t('common.location'), value: accessory.location_name },
                 ]} />
             </CardContent>
         </Card>
@@ -131,15 +133,17 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
         <Card>
             <CardContent>
                 {checkouts.length === 0 ? (
-                    <EmptyState size="block" title="Nothing is checked out." />
+                    <EmptyState size="block" title={t('stock.nothing_checked_out')} />
                 ) : (
                     <Table>
                         <TableHeader>
-                            <TableRow><TableHead>Checked out to</TableHead><TableHead>Since</TableHead><TableHead>Note</TableHead><TableHead /></TableRow>
+                            <TableRow><TableHead>{t('stock.checked_out_to')}</TableHead><TableHead>{t('stock.since')}</TableHead><TableHead>{t('common.note')}</TableHead><TableHead /></TableRow>
                         </TableHeader>
                         <TableBody>
                             {checkouts.map((c) => {
-                                const label = `${c.holder.type ? TYPE_LABEL[c.holder.type] : 'Former holder'}: ${c.holder.name ?? '—'}`;
+                                const label = c.holder.type
+                                    ? t('stock.holder', { type: typeLabel(c.holder.type), name: c.holder.name ?? '—' })
+                                    : `${t('stock.former_holder')}: ${c.holder.name ?? '—'}`;
                                 return (
                                     <TableRow key={c.id}>
                                         <TableCell>{c.holder.url ? <Link href={c.holder.url} className="hover:underline">{label}</Link> : label}</TableCell>
@@ -147,8 +151,8 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
                                         <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
                                         <TableCell className="text-right">
                                             {can('accessories.checkin') && (
-                                                <Button size="sm" variant="ghost" aria-label={`Check in the unit of ${c.holder.name ?? 'this holder'}`} onClick={() => void checkin(c)}>
-                                                    <LogIn className="h-4 w-4" /> Check in
+                                                <Button size="sm" variant="ghost" aria-label={t('stock.checkin_unit', { name: c.holder.name ?? t('stock.this_holder') })} onClick={() => void checkin(c)}>
+                                                    <LogIn className="h-4 w-4" /> {t('assets.checkin')}
                                                 </Button>
                                             )}
                                         </TableCell>
@@ -163,17 +167,17 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
     );
 
     const detailsFacts: Fact[] = [
-        { label: 'Quantity', value: accessory.qty },
-        { label: 'Minimum quantity', value: accessory.min_amt },
-        { label: 'Default supplier', value: accessory.supplier_name },
-        { label: 'Default purchase cost', value: accessory.default_purchase_cost },
-        { label: 'Requestable', value: accessory.requestable ? 'Yes' : 'No' },
-        ...(accessory.notes ? [{ label: 'Notes', value: accessory.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{accessory.notes}</span> }] : []),
+        { label: t('common.quantity'), value: accessory.qty },
+        { label: t('stock.min_qty'), value: accessory.min_amt },
+        { label: t('stock.default_supplier'), value: accessory.supplier_name },
+        { label: t('stock.default_purchase_cost'), value: accessory.default_purchase_cost },
+        { label: t('assets.field.requestable'), value: accessory.requestable ? t('common.yes') : t('common.no') },
+        ...(accessory.notes ? [{ label: t('common.notes'), value: accessory.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{accessory.notes}</span> }] : []),
     ];
 
     const details = (
         <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
             <CardContent>
                 <DescriptionList
                     items={detailsFacts}
@@ -184,34 +188,34 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
     );
 
     const tabs: TabItem[] = [
-        { value: 'checkouts', label: `Checked out (${checkouts.length})` },
-        { value: 'details', label: 'Details' },
-        { value: 'history', label: 'History' },
+        { value: 'checkouts', label: t('stock.checked_out_tab', { count: checkouts.length }) },
+        { value: 'details', label: t('common.details') },
+        { value: 'history', label: t('history.tab') },
     ];
 
     return (
         <AppLayout
             title={title}
-            breadcrumbs={[{ label: 'Accessories', href: '/app/accessories' }, { label: title }]}
+            breadcrumbs={[{ label: t('accessories.title'), href: '/app/accessories' }, { label: title }]}
             badges={(
                 <>
                     <Badge tone={accessory.low_stock ? 'danger' : 'neutral'}>
-                        {accessory.low_stock && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{accessory.remaining} of {accessory.qty} available
+                        {accessory.low_stock && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{t('stock.of_available', { remaining: accessory.remaining, qty: accessory.qty })}
                     </Badge>
-                    {accessory.archived && <Badge>Archived</Badge>}
+                    {accessory.archived && <Badge>{t('assets.archived')}</Badge>}
                 </>
             )}
             actions={(
                 <>
                     {can('accessories.checkout') && <CheckoutDialog accessory={accessory} options={checkoutOptions} />}
-                    {can('accessories.edit') && <Button asChild><Link href={`/app/accessories/${accessory.id}/edit`}>Edit</Link></Button>}
+                    {can('accessories.edit') && <Button asChild><Link href={`/app/accessories/${accessory.id}/edit`}>{t('common.edit')}</Link></Button>}
                 </>
             )}
         >
             <DetailLayout nav={summary}>
                 <Tabs
                     className="gap-4"
-                    listLabel="Accessory sections"
+                    listLabel={t('accessories.sections')}
                     items={tabs}
                     defaultValue="checkouts"
                     panels={{ checkouts: checkoutList, details, history: <AssetHistory history={history} /> }}

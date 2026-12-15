@@ -12,6 +12,7 @@ import { TextareaField } from '@/components/form/textarea-field';
 import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-history';
 import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
+import { t } from '@/lib/i18n';
 
 type Option = { value: string; label: string };
 
@@ -45,7 +46,7 @@ type Fact = DescriptionItem & { node?: React.ReactNode };
 function CheckoutDialog({ consumable, options }: { consumable: Consumable; options?: Props['checkoutOptions'] }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ user_id: '', qty: '1', note: '' });
-    const blocker = consumable.archived ? 'Archived consumables cannot be checked out' : consumable.remaining === 0 ? 'None left' : null;
+    const blocker = consumable.archived ? t('consumables.archived_blocked') : consumable.remaining === 0 ? t('stock.none_left') : null;
     const openDialog = () => {
         setOpen(true);
         if (!options) router.reload({ only: ['checkoutOptions'] });
@@ -60,25 +61,25 @@ function CheckoutDialog({ consumable, options }: { consumable: Consumable; optio
             <DisabledReason reason={blocker}>
                 {(describedBy) => (
                     <Button variant="outline" onClick={openDialog} disabled={blocker !== null} aria-describedby={describedBy}>
-                        <LogOut className="h-4 w-4" /> Check out
+                        <LogOut className="h-4 w-4" /> {t('assets.checkout')}
                     </Button>
                 )}
             </DisabledReason>
-            <Dialog open={open} onOpenChange={setOpen} title="Check out" aria-describedby="consumable-checkout-description">
+            <Dialog open={open} onOpenChange={setOpen} title={t('assets.checkout')} aria-describedby="consumable-checkout-description">
                 <div className="space-y-4">
                     <p id="consumable-checkout-description" className="text-sm text-muted-foreground">
-                        {options ? `Handed to a user and not taken back. ${consumable.remaining} left.` : 'Loading…'}
+                        {options ? t('consumables.checkout_desc', { remaining: consumable.remaining }) : t('common.loading')}
                     </p>
                     {options && (
                         <form onSubmit={submit} className="space-y-4">
-                            <UserPicker id="consumable_user_id" label="User" options={options.user} createUrl="/app/users/quick"
+                            <UserPicker id="consumable_user_id" label={t('common.user')} options={options.user} createUrl="/app/users/quick"
                                 value={form.data.user_id} onChange={(v) => form.setData('user_id', v)} error={form.errors.user_id} />
-                            <NumberField id="consumable_qty" label="Quantity" required step="1" min="1" max={String(consumable.remaining)}
+                            <NumberField id="consumable_qty" label={t('common.quantity')} required step="1" min="1" max={String(consumable.remaining)}
                                 value={form.data.qty} onChange={(v) => form.setData('qty', v)} error={form.errors.qty} />
-                            <TextareaField id="consumable_note" label="Note" rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
+                            <TextareaField id="consumable_note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
                             <div className="flex justify-end gap-2 pt-2">
-                                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                                <Button type="submit" loading={form.processing}>Check out</Button>
+                                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
+                                <Button type="submit" loading={form.processing}>{t('assets.checkout')}</Button>
                             </div>
                         </form>
                     )}
@@ -96,11 +97,11 @@ export default function ShowConsumable({ consumable, assignments, history, check
             <CardContent className="space-y-4">
                 {consumable.image_url && <img src={consumable.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
                 <DescriptionList columns={1} items={[
-                    { label: 'Category', value: consumable.category_name },
-                    { label: 'Manufacturer', value: consumable.manufacturer_name },
-                    { label: 'Model number', value: consumable.model_number },
-                    { label: 'Item number', value: consumable.item_no },
-                    { label: 'Location', value: consumable.location_name },
+                    { label: t('common.category'), value: consumable.category_name },
+                    { label: t('common.manufacturer'), value: consumable.manufacturer_name },
+                    { label: t('stock.model_number'), value: consumable.model_number },
+                    { label: t('stock.item_number'), value: consumable.item_no },
+                    { label: t('common.location'), value: consumable.location_name },
                 ]} />
             </CardContent>
         </Card>
@@ -110,16 +111,16 @@ export default function ShowConsumable({ consumable, assignments, history, check
         <Card>
             <CardContent>
                 {assignments.length === 0 ? (
-                    <EmptyState size="block" title="Nothing was handed out yet." />
+                    <EmptyState size="block" title={t('consumables.nothing_handed')} />
                 ) : (
                     <Table>
                         <TableHeader>
-                            <TableRow><TableHead>User</TableHead><TableHead>Quantity</TableHead><TableHead>Date</TableHead><TableHead>Note</TableHead></TableRow>
+                            <TableRow><TableHead>{t('common.user')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('stock.date')}</TableHead><TableHead>{t('common.note')}</TableHead></TableRow>
                         </TableHeader>
                         <TableBody>
                             {assignments.map((a) => (
                                 <TableRow key={a.id}>
-                                    <TableCell>{a.user_url ? <Link href={a.user_url} className="hover:underline">{a.user_name ?? '—'}</Link> : `${a.user_name ?? '—'} (deleted)`}</TableCell>
+                                    <TableCell>{a.user_url ? <Link href={a.user_url} className="hover:underline">{a.user_name ?? '—'}</Link> : `${a.user_name ?? '—'} ${t('stock.deleted_suffix')}`}</TableCell>
                                     <TableCell>{a.qty}</TableCell>
                                     <TableCell>{a.checked_out_at ?? '—'}</TableCell>
                                     <TableCell className="max-w-64 truncate">{a.note ?? ''}</TableCell>
@@ -133,19 +134,19 @@ export default function ShowConsumable({ consumable, assignments, history, check
     );
 
     const detailsFacts: Fact[] = [
-        { label: 'Quantity', value: consumable.qty },
-        { label: 'Minimum quantity', value: consumable.min_amt },
-        { label: 'Supplier', value: consumable.supplier_name },
-        { label: 'Purchase date', value: consumable.purchase_date },
-        { label: 'Purchase cost', value: consumable.purchase_cost },
-        { label: 'Order number', value: consumable.order_number },
-        { label: 'Requestable', value: consumable.requestable ? 'Yes' : 'No' },
-        ...(consumable.notes ? [{ label: 'Notes', value: consumable.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{consumable.notes}</span> }] : []),
+        { label: t('common.quantity'), value: consumable.qty },
+        { label: t('stock.min_qty'), value: consumable.min_amt },
+        { label: t('common.supplier'), value: consumable.supplier_name },
+        { label: t('assets.field.purchase_date'), value: consumable.purchase_date },
+        { label: t('assets.field.purchase_cost'), value: consumable.purchase_cost },
+        { label: t('assets.field.order_number'), value: consumable.order_number },
+        { label: t('assets.field.requestable'), value: consumable.requestable ? t('common.yes') : t('common.no') },
+        ...(consumable.notes ? [{ label: t('common.notes'), value: consumable.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{consumable.notes}</span> }] : []),
     ];
 
     const details = (
         <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
             <CardContent>
                 <DescriptionList
                     items={detailsFacts}
@@ -156,34 +157,34 @@ export default function ShowConsumable({ consumable, assignments, history, check
     );
 
     const tabs: TabItem[] = [
-        { value: 'assignments', label: `Handed out (${consumable.handed_out})` },
-        { value: 'details', label: 'Details' },
-        { value: 'history', label: 'History' },
+        { value: 'assignments', label: t('consumables.tab_handed', { count: consumable.handed_out }) },
+        { value: 'details', label: t('common.details') },
+        { value: 'history', label: t('history.tab') },
     ];
 
     return (
         <AppLayout
             title={consumable.name}
-            breadcrumbs={[{ label: 'Consumables', href: '/app/consumables' }, { label: consumable.name }]}
+            breadcrumbs={[{ label: t('consumables.title'), href: '/app/consumables' }, { label: consumable.name }]}
             badges={(
                 <>
                     <Badge tone={consumable.low_stock ? 'danger' : 'neutral'}>
-                        {consumable.low_stock && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{consumable.remaining} of {consumable.qty} left
+                        {consumable.low_stock && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{t('stock.of_left', { remaining: consumable.remaining, qty: consumable.qty })}
                     </Badge>
-                    {consumable.archived && <Badge>Archived</Badge>}
+                    {consumable.archived && <Badge>{t('assets.archived')}</Badge>}
                 </>
             )}
             actions={(
                 <>
                     {can('consumables.checkout') && <CheckoutDialog consumable={consumable} options={checkoutOptions} />}
-                    {can('consumables.edit') && <Button asChild><Link href={`/app/consumables/${consumable.id}/edit`}>Edit</Link></Button>}
+                    {can('consumables.edit') && <Button asChild><Link href={`/app/consumables/${consumable.id}/edit`}>{t('common.edit')}</Link></Button>}
                 </>
             )}
         >
             <DetailLayout nav={summary}>
                 <Tabs
                     className="gap-4"
-                    listLabel="Consumable sections"
+                    listLabel={t('consumables.sections')}
                     items={tabs}
                     defaultValue="assignments"
                     panels={{ assignments: assignmentList, details, history: <AssetHistory history={history} /> }}

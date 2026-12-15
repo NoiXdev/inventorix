@@ -4,6 +4,7 @@ import { LogIn } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState } from '@noix-dev/brix-react';
 import { ComponentCheckinDialog } from '@/components/components/component-checkin-dialog';
 import { useCan } from '@/hooks/use-can';
+import { t } from '@/lib/i18n';
 
 export interface InstalledComponent {
     id: string;
@@ -22,7 +23,7 @@ export function InstalledComponents({ components, empty }: { components: Install
 
     return (
         <Card>
-            <CardHeader><CardTitle>Components ({components.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('holdings.components', { count: components.length })}</CardTitle></CardHeader>
             <CardContent>
                 {components.length === 0 ? (
                     <EmptyState size="block" title={empty} />
@@ -36,9 +37,9 @@ export function InstalledComponents({ components, empty }: { components: Install
                                     {c.serial && <span className="text-muted-foreground"> · {c.serial}</span>}
                                 </span>
                                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    {c.checked_out_at ? `since ${c.checked_out_at}` : ''}
+                                    {c.checked_out_at ? t('holdings.since', { date: c.checked_out_at }) : ''}
                                     {can('components.checkin') && (
-                                        <Button size="sm" variant="ghost" onClick={() => setCheckingIn(c)} aria-label={`Check in ${c.name}`}><LogIn className="h-4 w-4" /> Check in</Button>
+                                        <Button size="sm" variant="ghost" onClick={() => setCheckingIn(c)} aria-label={t('components.checkin_name', { name: c.name })}><LogIn className="h-4 w-4" /> {t('assets.checkin')}</Button>
                                     )}
                                 </span>
                             </li>
@@ -46,7 +47,7 @@ export function InstalledComponents({ components, empty }: { components: Install
                     </ul>
                 )}
             </CardContent>
-            {checkingIn && <ComponentCheckinDialog rowId={checkingIn.id} qty={checkingIn.qty} where="this asset" onClose={() => setCheckingIn(null)} />}
+            {checkingIn && <ComponentCheckinDialog rowId={checkingIn.id} qty={checkingIn.qty} where={t('components.this_asset')} onClose={() => setCheckingIn(null)} />}
         </Card>
     );
 }

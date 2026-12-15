@@ -10,6 +10,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { formatMoney } from '@/lib/format';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { ConsumableOptions } from './consumable-form';
+import { t } from '@/lib/i18n';
 
 interface Row {
     id: string; name: string | null; image_url: string | null;
@@ -20,78 +21,78 @@ interface Row {
 
 const dash = <span className="text-muted-foreground">—</span>;
 
-const columns: TableColumn<Row>[] = [
+const columns = (): TableColumn<Row>[] => [
     {
         key: 'name',
-        label: 'Name', sortable: true,
+        label: t('common.name'), sortable: true,
         cell: (row) => (
             <div className="flex items-center gap-2">
                 {row.image_url
                     ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
                 <span>{row.name ?? '—'}</span>
-                {row.archived && <Badge>Archived</Badge>}
+                {row.archived && <Badge>{t('assets.archived')}</Badge>}
             </div>
         ),
     },
-    { key: 'category', label: 'Category', cell: (row) => row.category_name ?? dash },
-    { key: 'manufacturer', label: 'Manufacturer', cell: (row) => row.manufacturer_name ?? dash },
-    { key: 'model_number', label: 'Model no.', sortable: true, cell: (row) => row.model_number ?? dash },
-    { key: 'item_no', label: 'Item no.', cell: (row) => row.item_no ?? dash },
-    { key: 'location', label: 'Location', cell: (row) => row.location_name ?? dash },
+    { key: 'category', label: t('common.category'), cell: (row) => row.category_name ?? dash },
+    { key: 'manufacturer', label: t('common.manufacturer'), cell: (row) => row.manufacturer_name ?? dash },
+    { key: 'model_number', label: t('stock.model_no'), sortable: true, cell: (row) => row.model_number ?? dash },
+    { key: 'item_no', label: t('stock.item_no'), cell: (row) => row.item_no ?? dash },
+    { key: 'location', label: t('common.location'), cell: (row) => row.location_name ?? dash },
     {
-        key: 'qty', label: 'Available / qty', sortable: true,
+        key: 'qty', label: t('stock.available_qty'), sortable: true,
         cell: (row) => (
             <span className={row.low_stock ? 'inline-flex items-center gap-1 font-medium text-destructive' : undefined}
-                title={row.low_stock ? `At or below the minimum of ${row.min_amt}` : undefined}>
-                {row.low_stock && <AlertTriangle className="h-4 w-4" aria-label="Low stock" />}
+                title={row.low_stock ? t('stock.low_stock_title', { min: row.min_amt ?? '' }) : undefined}>
+                {row.low_stock && <AlertTriangle className="h-4 w-4" aria-label={t('stock.low_stock')} />}
                 {row.remaining} / {row.qty}
             </span>
         ),
     },
-    { key: 'min_amt', label: 'Min', cell: (row) => row.min_amt ?? dash },
+    { key: 'min_amt', label: t('stock.min'), cell: (row) => row.min_amt ?? dash },
     {
-        key: 'purchase_cost', label: 'Cost', sortable: true,
+        key: 'purchase_cost', label: t('common.cost'), sortable: true,
         cell: (row) => row.purchase_cost === null ? dash : formatMoney(row.purchase_cost),
     },
 ];
 
-const ARCHIVED_OPTIONS = [{ value: '0', label: 'Active' }, { value: '1', label: 'Archived' }];
+const archivedOptions = () => [{ value: '0', label: t('assets.active') }, { value: '1', label: t('assets.archived') }];
 
 export default function ConsumablesIndex({ consumables, importColumns = [], ...options }: ConsumableOptions & { consumables: { data: Row[]; meta: PaginationMeta }; importColumns?: ImportColumn[] }) {
     const can = useCan();
     const ask = useConfirm();
 
     const remove = async (row: Row) => {
-        if (await ask({ title: `Delete ${row.name ?? 'this consumable'}?`, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/consumables/${row.id}`);
+        if (await ask({ title: t('stock.delete_title', { name: row.name ?? t('consumables.this_item') }), confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/consumables/${row.id}`);
     };
 
     const rowActions = (row: Row) => {
-        const name = row.name ?? 'consumable';
+        const name = row.name ?? t('consumables.item_fallback');
         return (
             <div className="flex justify-end gap-1">
-                <Can permission="consumables.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/consumables/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="consumables.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+                <Can permission="consumables.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/consumables/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="consumables.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
             </div>
         );
     };
 
     const filters = [
-        { key: 'category_id', label: 'Category', options: options.categoryOptions },
-        { key: 'manufacturer_id', label: 'Manufacturer', options: options.manufacturerOptions },
-        { key: 'location_id', label: 'Location', options: options.locationOptions },
-        { key: 'archived', label: 'Status', options: ARCHIVED_OPTIONS },
+        { key: 'category_id', label: t('common.category'), options: options.categoryOptions },
+        { key: 'manufacturer_id', label: t('common.manufacturer'), options: options.manufacturerOptions },
+        { key: 'location_id', label: t('common.location'), options: options.locationOptions },
+        { key: 'archived', label: t('common.status'), options: archivedOptions() },
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title="Consumables" breadcrumbs={[{ label: 'Consumables' }]}
+        <AppLayout title={t('consumables.title')} breadcrumbs={[{ label: t('consumables.title') }]}
             actions={(
                 <>
-                    <ImportDialog area="consumables" label="consumables" columns={importColumns} canImport={can('import') && can('consumables.create')} />
-                    <Can permission="consumables.create"><Button asChild><Link href="/app/consumables/create">New consumable</Link></Button></Can>
+                    <ImportDialog area="consumables" label={t('consumables.import_label')} columns={importColumns} canImport={can('import') && can('consumables.create')} />
+                    <Can permission="consumables.create"><Button asChild><Link href="/app/consumables/create">{t('consumables.new')}</Link></Button></Can>
                 </>
             )}>
-            <DataTable columns={columns} rows={consumables.data} pagination={consumables.meta} baseUrl="/app/consumables" filters={filters}
+            <DataTable columns={columns()} rows={consumables.data} pagination={consumables.meta} baseUrl="/app/consumables" filters={filters}
                 rowHref={(r) => `/app/consumables/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>
     );

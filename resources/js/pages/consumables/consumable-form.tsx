@@ -8,6 +8,7 @@ import { SwitchField } from '@/components/form/switch-field';
 import { FileField } from '@/components/form/file-field';
 import { DateField } from '@/components/form/date-field';
 import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
+import { t } from '@/lib/i18n';
 
 export type Option = { value: string; label: string };
 
@@ -86,25 +87,25 @@ export function ConsumableForm({ initial, options, submitUrl, method }: Props) {
     return (
         <form onSubmit={submit} className="space-y-6">
             <FormCard>
-                <FormCardHeader title="General" />
+                <FormCardHeader title={t('common.general')} />
                 <FormCardContent className="md:grid-cols-2">
-                    <TextField id="name" label="Name" required autoFocus
+                    <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
-                    <ComboboxField id="category_id" label="Category" nullable options={options.categoryOptions}
+                    <ComboboxField id="category_id" label={t('common.category')} nullable options={options.categoryOptions}
                         value={form.data.category_id} onChange={(v) => form.setData('category_id', v)} error={form.errors.category_id} />
-                    <ComboboxField id="manufacturer_id" label="Manufacturer" nullable options={options.manufacturerOptions}
+                    <ComboboxField id="manufacturer_id" label={t('common.manufacturer')} nullable options={options.manufacturerOptions}
                         value={form.data.manufacturer_id} onChange={(v) => form.setData('manufacturer_id', v)} error={form.errors.manufacturer_id} />
-                    <TextField id="model_number" label="Model number"
+                    <TextField id="model_number" label={t('stock.model_number')}
                         value={form.data.model_number} onChange={(v) => form.setData('model_number', v)} error={form.errors.model_number} />
-                    <TextField id="item_no" label="Item number"
+                    <TextField id="item_no" label={t('stock.item_number')}
                         value={form.data.item_no} onChange={(v) => form.setData('item_no', v)} error={form.errors.item_no} />
-                    <ComboboxField id="location_id" label="Location" nullable options={options.locationOptions}
+                    <ComboboxField id="location_id" label={t('common.location')} nullable options={options.locationOptions}
                         value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id} />
-                    <FileField id="image" label="Image"
+                    <FileField id="image" label={t('common.image')}
                         value={form.data.image}
                         onChange={(file) => form.setData((d) => ({ ...d, image: file, remove_image: false }))}
                         accept="image/png,image/jpeg,image/webp"
-                        hint="PNG, JPEG or WebP, up to 2 MB."
+                        hint={t('assets.form.image_hint')}
                         currentUrl={initial?.image_url ?? null}
                         currentRemoved={form.data.remove_image}
                         onRemoveCurrent={() => form.setData('remove_image', true)}
@@ -113,46 +114,46 @@ export function ConsumableForm({ initial, options, submitUrl, method }: Props) {
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Stock" description="An alert is shown once the quantity drops to the minimum." />
+                <FormCardHeader title={t('stock.stock')} description={t('stock.stock_hint')} />
                 <FormCardContent className="md:grid-cols-2">
-                    <NumberField id="qty" label="Quantity" required step="1" min="0"
+                    <NumberField id="qty" label={t('common.quantity')} required step="1" min="0"
                         value={form.data.qty} onChange={(v) => form.setData('qty', v)} error={form.errors.qty} />
-                    <NumberField id="min_amt" label="Minimum quantity" step="1" min="0"
+                    <NumberField id="min_amt" label={t('stock.min_qty')} step="1" min="0"
                         value={form.data.min_amt} onChange={(v) => form.setData('min_amt', v)} error={form.errors.min_amt} />
-                    <SwitchField id="requestable" label="Requestable"
-                        description="Users may request this consumable."
+                    <SwitchField id="requestable" label={t('assets.field.requestable')}
+                        description={t('consumables.requestable_desc')}
                         checked={form.data.requestable} onChange={(v) => form.setData('requestable', v)} error={form.errors.requestable} />
-                    <SwitchField id="archived" label="Archived"
-                        description="No longer in use; kept for its history."
+                    <SwitchField id="archived" label={t('assets.archived')}
+                        description={t('assets.form.archived_desc')}
                         checked={form.data.archived} onChange={(v) => form.setData('archived', v)} error={form.errors.archived} />
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Purchasing" />
+                <FormCardHeader title={t('stock.purchasing')} />
                 <FormCardContent className="md:grid-cols-2">
-                    <ComboboxField id="supplier_id" label="Supplier" nullable options={options.supplierOptions}
+                    <ComboboxField id="supplier_id" label={t('common.supplier')} nullable options={options.supplierOptions}
                         value={form.data.supplier_id} onChange={(v) => form.setData('supplier_id', v)} error={form.errors.supplier_id} />
-                    <NumberField id="purchase_cost" label="Purchase cost" min="0"
+                    <NumberField id="purchase_cost" label={t('assets.field.purchase_cost')} min="0"
                         value={form.data.purchase_cost} onChange={(v) => form.setData('purchase_cost', v)} error={form.errors.purchase_cost} />
-                    <DateField id="purchase_date" label="Purchase date"
+                    <DateField id="purchase_date" label={t('assets.field.purchase_date')}
                         value={form.data.purchase_date} onChange={(v) => form.setData('purchase_date', v)} error={form.errors.purchase_date} />
-                    <TextField id="order_number" label="Order number"
+                    <TextField id="order_number" label={t('assets.field.order_number')}
                         value={form.data.order_number} onChange={(v) => form.setData('order_number', v)} error={form.errors.order_number} />
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Notes" />
+                <FormCardHeader title={t('common.notes')} />
                 <FormCardContent>
-                    <TextareaField id="notes" label="Notes" rows={5}
+                    <TextareaField id="notes" label={t('common.notes')} rows={5}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
                 </FormCardContent>
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>Save</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
+                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
+                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
             </div>
         </form>
     );

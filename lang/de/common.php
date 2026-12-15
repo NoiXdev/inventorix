@@ -53,4 +53,9 @@ return [
     'details' => 'Details',
     'recipient' => 'Empfänger',
     'signature' => 'Unterschrift',
+    'manufacturer' => 'Hersteller',
+    'general' => 'Allgemein',
+    'image' => 'Bild',
+    'show' => 'Anzeigen',
+    'hide' => 'Verbergen',
 ];

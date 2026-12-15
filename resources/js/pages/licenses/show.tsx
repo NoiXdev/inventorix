@@ -15,6 +15,7 @@ import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 import type { LicenseInitial } from './license-form';
+import { t } from '@/lib/i18n';
 
 type Option = { value: string; label: string };
 
@@ -43,7 +44,7 @@ interface Props {
 /** A fact whose value is drawn by the page (a multi-line text, a control) rather than as text. */
 type Fact = DescriptionItem & { node?: React.ReactNode };
 
-const yesNo = (v: boolean) => (v ? 'Yes' : 'No');
+const yesNo = (v: boolean) => (v ? t('common.yes') : t('common.no'));
 
 function CheckoutDialog({ licenseId, options, disabled }: { licenseId: string; options?: Props['checkoutOptions']; disabled: boolean }) {
     const [open, setOpen] = useState(false);
@@ -59,36 +60,36 @@ function CheckoutDialog({ licenseId, options, disabled }: { licenseId: string; o
 
     return (
         <>
-            <DisabledReason reason={disabled ? 'No free seats' : null}>
+            <DisabledReason reason={disabled ? t('licenses.no_free_seats') : null}>
                 {(describedBy) => (
                     <Button variant="outline" onClick={openDialog} disabled={disabled} aria-describedby={describedBy}>
-                        <LogOut className="h-4 w-4" /> Check out seat
+                        <LogOut className="h-4 w-4" /> {t('licenses.checkout_seat')}
                     </Button>
                 )}
             </DisabledReason>
-            <Dialog open={open} onOpenChange={setOpen} title="Check out a seat" aria-describedby="license-checkout-description">
+            <Dialog open={open} onOpenChange={setOpen} title={t('licenses.checkout_title')} aria-describedby="license-checkout-description">
                 <div className="space-y-4">
                     <p id="license-checkout-description" className="text-sm text-muted-foreground">
-                        {options ? 'A free seat goes to a user or an asset.' : 'Loading…'}
+                        {options ? t('licenses.checkout_desc') : t('common.loading')}
                     </p>
                     {options && (
                         <form onSubmit={submit} className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
-                                <SelectField id="license_assignee_type" label="Check out to" required
-                                    options={[{ value: 'user', label: 'User' }, { value: 'asset', label: 'Asset' }]}
+                                <SelectField id="license_assignee_type" label={t('assets.field.check_out_to')} required
+                                    options={[{ value: 'user', label: t('common.user') }, { value: 'asset', label: t('common.asset') }]}
                                     value={form.data.assignee_type} onChange={(v) => form.setData((d) => ({ ...d, assignee_type: v, assignee_id: '' }))} />
                                 {form.data.assignee_type === 'user' ? (
-                                    <UserPicker id="license_assignee_id" label="User" options={options.user} createUrl="/app/users/quick"
+                                    <UserPicker id="license_assignee_id" label={t('common.user')} options={options.user} createUrl="/app/users/quick"
                                         value={form.data.assignee_id} onChange={(v) => form.setData('assignee_id', v)} error={form.errors.assignee_id} />
                                 ) : (
-                                    <ComboboxField id="license_assignee_id" label="Asset" required options={options.asset}
+                                    <ComboboxField id="license_assignee_id" label={t('common.asset')} required options={options.asset}
                                         value={form.data.assignee_id} onChange={(v) => form.setData('assignee_id', v)} error={form.errors.assignee_id} />
                                 )}
                             </div>
-                            <TextareaField id="license_note" label="Note" rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
+                            <TextareaField id="license_note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
                             <div className="flex justify-end gap-2 pt-2">
-                                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                                <Button type="submit" loading={form.processing}>Check out</Button>
+                                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
+                                <Button type="submit" loading={form.processing}>{t('assets.checkout')}</Button>
                             </div>
                         </form>
                     )}
@@ -104,11 +105,11 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
     const [showKey, setShowKey] = useState(false);
 
     const checkin = async (seat: Seat) => {
-        const holder = seat.holder?.name ?? 'this holder';
+        const holder = seat.holder?.name ?? t('stock.this_holder');
         const confirmed = await ask({
-            title: `Check in the seat of ${holder}?`,
-            description: license.reassignable ? undefined : 'The license is not reassignable: the seat will be used up.',
-            confirmLabel: 'Check in',
+            title: t('licenses.checkin_title', { name: holder }),
+            description: license.reassignable ? undefined : t('licenses.not_reassignable'),
+            confirmLabel: t('assets.checkin'),
             destructive: !license.reassignable,
         });
         if (confirmed) router.post(`/app/license-seats/${seat.id}/checkin`, {}, { preserveScroll: true });
@@ -117,20 +118,20 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
     const productKey = license.product_key !== null ? (
         <span className="flex min-w-0 items-start gap-2">
             <code className="min-w-0 rounded bg-muted px-2 py-1 break-all">{showKey ? license.product_key : '••••••••••••'}</code>
-            <Button size="sm" variant="ghost" onClick={() => setShowKey((v) => !v)}>{showKey ? 'Hide' : 'Show'}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setShowKey((v) => !v)}>{showKey ? t('common.hide') : t('common.show')}</Button>
         </span>
     ) : undefined;
 
     const summaryFacts: Fact[] = [
         {
-            label: 'Product key',
-            value: license.product_key !== null ? '••••' : license.has_product_key ? 'Hidden (needs the permission to view product keys)' : null,
+            label: t('licenses.product_key'),
+            value: license.product_key !== null ? '••••' : license.has_product_key ? t('licenses.key_hidden') : null,
             node: productKey,
         },
-        { label: 'Category', value: license.category_name },
-        { label: 'Manufacturer', value: license.manufacturer_name },
-        { label: 'Licensed to', value: [license.licensed_to_name, license.licensed_to_email].filter(Boolean).join(' · ') || null },
-        { label: 'Expiration date', value: license.expiration_date },
+        { label: t('common.category'), value: license.category_name },
+        { label: t('common.manufacturer'), value: license.manufacturer_name },
+        { label: t('licenses.licensed_to'), value: [license.licensed_to_name, license.licensed_to_email].filter(Boolean).join(' · ') || null },
+        { label: t('licenses.expiration_date'), value: license.expiration_date },
     ];
 
     const summary = (
@@ -150,7 +151,7 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
             <CardContent>
                 <Table>
                     <TableHeader>
-                        <TableRow><TableHead>Seat</TableHead><TableHead>Checked out to</TableHead><TableHead>Since</TableHead><TableHead>Note</TableHead><TableHead /></TableRow>
+                        <TableRow><TableHead>{t('licenses.seat')}</TableHead><TableHead>{t('stock.checked_out_to')}</TableHead><TableHead>{t('stock.since')}</TableHead><TableHead>{t('common.note')}</TableHead><TableHead /></TableRow>
                     </TableHeader>
                     <TableBody>
                         {seats.map((s, i) => (
@@ -158,15 +159,15 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
                                 <TableCell>{i + 1}</TableCell>
                                 <TableCell>
                                     {s.holder
-                                        ? <Link href={s.holder.url} className="hover:underline">{s.holder.type === 'user' ? 'User' : 'Asset'}: {s.holder.name ?? '—'}</Link>
-                                        : s.retired ? <Badge>Used up</Badge> : <span className="text-muted-foreground">Free</span>}
+                                        ? <Link href={s.holder.url} className="hover:underline">{t('stock.holder', { type: s.holder.type === 'user' ? t('common.user') : t('common.asset'), name: s.holder.name ?? '—' })}</Link>
+                                        : s.retired ? <Badge>{t('licenses.used_up')}</Badge> : <span className="text-muted-foreground">{t('licenses.free')}</span>}
                                 </TableCell>
                                 <TableCell>{s.checked_out_at ?? '—'}</TableCell>
                                 <TableCell className="max-w-64 truncate">{s.notes ?? ''}</TableCell>
                                 <TableCell className="text-right">
                                     {s.holder && can('licenses.checkin') && (
-                                        <Button size="sm" variant="ghost" aria-label={`Check in the seat of ${s.holder.name ?? 'this holder'}`} onClick={() => void checkin(s)}>
-                                            <LogIn className="h-4 w-4" /> Check in
+                                        <Button size="sm" variant="ghost" aria-label={t('licenses.checkin_seat', { name: s.holder.name ?? t('stock.this_holder') })} onClick={() => void checkin(s)}>
+                                            <LogIn className="h-4 w-4" /> {t('assets.checkin')}
                                         </Button>
                                     )}
                                 </TableCell>
@@ -179,23 +180,23 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
     );
 
     const detailsFacts: Fact[] = [
-        { label: 'Reassignable', value: yesNo(license.reassignable) },
-        { label: 'Maintained', value: yesNo(license.maintained) },
-        { label: 'Minimum free seats', value: license.min_amt },
-        { label: 'Supplier', value: license.supplier_name },
-        { label: 'Purchase date', value: license.purchase_date },
-        { label: 'Purchase cost', value: license.purchase_cost },
-        { label: 'Order number', value: license.order_number },
-        { label: 'Purchase order', value: license.purchase_order },
-        { label: 'Depreciation', value: license.depreciation_name },
-        { label: 'Termination date', value: license.termination_date },
-        { label: 'Requestable', value: yesNo(license.requestable) },
-        ...(license.notes ? [{ label: 'Notes', value: license.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{license.notes}</span> }] : []),
+        { label: t('licenses.reassignable'), value: yesNo(license.reassignable) },
+        { label: t('licenses.maintained'), value: yesNo(license.maintained) },
+        { label: t('licenses.min_free_seats'), value: license.min_amt },
+        { label: t('common.supplier'), value: license.supplier_name },
+        { label: t('assets.field.purchase_date'), value: license.purchase_date },
+        { label: t('assets.field.purchase_cost'), value: license.purchase_cost },
+        { label: t('assets.field.order_number'), value: license.order_number },
+        { label: t('licenses.purchase_order'), value: license.purchase_order },
+        { label: t('licenses.depreciation'), value: license.depreciation_name },
+        { label: t('licenses.termination_date'), value: license.termination_date },
+        { label: t('assets.field.requestable'), value: yesNo(license.requestable) },
+        ...(license.notes ? [{ label: t('common.notes'), value: license.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{license.notes}</span> }] : []),
     ];
 
     const details = (
         <Card>
-            <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
             <CardContent>
                 <DescriptionList
                     items={detailsFacts}
@@ -206,31 +207,31 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
     );
 
     const tabs: TabItem[] = [
-        { value: 'seats', label: `Seats (${seats.length})` },
-        { value: 'details', label: 'Details' },
-        { value: 'history', label: 'History' },
+        { value: 'seats', label: t('licenses.tab_seats', { count: seats.length }) },
+        { value: 'details', label: t('common.details') },
+        { value: 'history', label: t('history.tab') },
     ];
 
     return (
         <AppLayout
             title={license.name}
-            breadcrumbs={[{ label: 'Licenses', href: '/app/licenses' }, { label: license.name }]}
+            breadcrumbs={[{ label: t('licenses.title'), href: '/app/licenses' }, { label: license.name }]}
             badges={(
                 <Badge tone={license.low ? 'danger' : 'neutral'}>
-                    {license.low && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{license.free_seats} of {license.seats} free
+                    {license.low && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{t('licenses.free_of', { free: license.free_seats, seats: license.seats })}
                 </Badge>
             )}
             actions={(
                 <>
                     {can('licenses.checkout') && <CheckoutDialog licenseId={license.id} options={checkoutOptions} disabled={license.free_seats === 0} />}
-                    {can('licenses.edit') && <Button asChild><Link href={`/app/licenses/${license.id}/edit`}>Edit</Link></Button>}
+                    {can('licenses.edit') && <Button asChild><Link href={`/app/licenses/${license.id}/edit`}>{t('common.edit')}</Link></Button>}
                 </>
             )}
         >
             <DetailLayout nav={summary}>
                 <Tabs
                     className="gap-4"
-                    listLabel="License sections"
+                    listLabel={t('licenses.sections')}
                     items={tabs}
                     defaultValue="seats"
                     panels={{ seats: seatList, details, history: <AssetHistory history={history} /> }}
