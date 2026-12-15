@@ -50,7 +50,7 @@ class SettingsControllerTest extends TestCase
                 ->where('settings.mail.postal_key', null)
                 ->where('settings.storage.secret', null)
                 ->where('settings.auth.microsoft_client_secret', null)
-                ->has('t')
+                ->missing('t')
                 ->has('options.mailDrivers')
                 ->etc());
 

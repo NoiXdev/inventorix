@@ -1,5 +1,6 @@
 // resources/js/pages/reports/show.tsx
 import { router } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import {
@@ -88,7 +89,7 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
 
     return (
         <AppLayout title={meta.label} description={meta.description}
-            breadcrumbs={[{ label: 'Reports', href: '/app/reports' }, { label: meta.label }]}
+            breadcrumbs={[{ label: t('nav.item.reports'), href: '/app/reports' }, { label: meta.label }]}
             actions={(
                 <>
                     <Button asChild variant="outline"><a href={`${base}/pdf${toQuery(values)}`}>PDF</a></Button>
@@ -108,8 +109,8 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
                             return <SwitchField key={c.key} id={c.key} label={c.label} checked={v as boolean} onChange={(nv) => set(c.key, nv)} />;
                         })}
                         <div className="flex items-end gap-2">
-                            <Button onClick={apply}>Apply</Button>
-                            <Button variant="ghost" onClick={reset}>Reset</Button>
+                            <Button onClick={apply}>{t('reports.apply')}</Button>
+                            <Button variant="ghost" onClick={reset}>{t('reports.reset')}</Button>
                         </div>
                     </CardContent>
                 </Card>
@@ -120,7 +121,7 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
             <Card>
                 <CardContent>
                     {rows.length === 0 ? (
-                        <EmptyState size="block" variant="no-results" title="No data for the selected filters." />
+                        <EmptyState size="block" variant="no-results" title={t('reports.no_data')} />
                     ) : (
                         <Table>
                             <TableHeader>

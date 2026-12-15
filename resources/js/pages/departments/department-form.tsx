@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
@@ -40,28 +41,28 @@ export function DepartmentForm({ initial, managerOptions, locationOptions, submi
     return (
         <form onSubmit={submit} className="space-y-6">
             <FormCard>
-                <FormCardHeader title="General" />
+                <FormCardHeader title={t('common.general')} />
                 <FormCardContent className="md:grid-cols-2">
-                    <TextField id="name" label="Name" required autoFocus
+                    <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
-                    <ComboboxField id="manager_id" label="Manager" nullable options={managerOptions}
+                    <ComboboxField id="manager_id" label={t('common.manager')} nullable options={managerOptions}
                         value={form.data.manager_id} onChange={(v) => form.setData('manager_id', v)} error={form.errors.manager_id} />
-                    <ComboboxField id="location_id" label="Location" nullable options={locationOptions}
+                    <ComboboxField id="location_id" label={t('common.location')} nullable options={locationOptions}
                         value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id} />
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Notes" />
+                <FormCardHeader title={t('common.notes')} />
                 <FormCardContent>
-                    <TextareaField id="notes" label="Notes" rows={5}
+                    <TextareaField id="notes" label={t('common.notes')} rows={5}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
                 </FormCardContent>
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>Save</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
+                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
+                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
             </div>
         </form>
     );

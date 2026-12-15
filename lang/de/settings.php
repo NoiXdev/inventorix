@@ -139,6 +139,7 @@ return [
         'title' => 'Authentifizierung',
         'multi_factor' => [
             'section' => 'Zwei-Faktor-Authentifizierung',
+            'later' => 'Die MFA-Anmeldung folgt in einem späteren Schritt; diese Einstellungen werden bereits gespeichert.',
             'field' => [
                 'enabled' => 'Aktiviert',
                 'force' => 'Für alle Benutzer erzwingen',
@@ -156,4 +157,6 @@ return [
             ],
         ],
     ],
+    'sections' => 'Einstellungsbereiche',
+    'keep_hint' => 'Leer lassen, um den gespeicherten Wert zu behalten.',
 ];

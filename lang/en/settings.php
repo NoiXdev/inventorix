@@ -139,6 +139,7 @@ return [
         'title' => 'Authentication',
         'multi_factor' => [
             'section' => 'Two-factor authentication',
+            'later' => 'MFA login will follow in a later step; these settings are already stored.',
             'field' => [
                 'enabled' => 'Enabled',
                 'force' => 'Enforce for all users',
@@ -156,4 +157,6 @@ return [
             ],
         ],
     ],
+    'sections' => 'Settings sections',
+    'keep_hint' => 'Leave empty to keep the stored value.',
 ];

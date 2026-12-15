@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18n';
+
 export interface Depreciation {
     id: string;
     name: string;
@@ -10,7 +12,9 @@ export interface Depreciation {
 
 export type Option = { value: string; label: string };
 
-export const MONTH_OPTIONS: Option[] = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+export const monthOptions = (): Option[] => [
+    t('depreciations.month.january'), t('depreciations.month.february'), t('depreciations.month.march'),
+    t('depreciations.month.april'), t('depreciations.month.may'), t('depreciations.month.june'),
+    t('depreciations.month.july'), t('depreciations.month.august'), t('depreciations.month.september'),
+    t('depreciations.month.october'), t('depreciations.month.november'), t('depreciations.month.december'),
 ].map((label, i) => ({ value: String(i + 1), label }));

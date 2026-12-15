@@ -23,40 +23,7 @@ vi.mock('@/layouts/app-layout', () => ({
 
 import Settings from '../index';
 
-const t = {
-    general: { title: 'Allgemein', field: { app_name: 'Name' } },
-    mail: {
-        title: 'E-Mail', section: { from: 'Absender', smtp: 'SMTP' },
-        field: { from_address: 'Von', from_name: 'Name', driver: 'Treiber', smtp_host: 'Host', smtp_port: 'Port', smtp_username: 'User', smtp_password: 'Pass' },
-        test: { action: 'Test', recipient: 'An' },
-    },
-    storage: {
-        title: 'Speicher', section: { s3: 'S3' },
-        field: { key: 'Key', secret: 'Secret', region: 'Region', bucket: 'Bucket', endpoint: 'Endpoint', url: 'URL', use_path_style_endpoint: 'Path-Style-Endpoint' },
-        test: { action: 'Test' },
-    },
-    warranty: {
-        title: 'Garantie',
-        field: { enabled: 'Aktiviert', recipients: 'Empfänger', lead_days: 'Vorlauftage' },
-        test: { action: 'Test' },
-    },
-    alerts: {
-        title: 'Audits & Rückgaben',
-        field: {
-            enabled: 'Erinnerungen aktiviert', recipients: 'Übersicht an', audit_interval_months: 'Audit-Intervall',
-            audit_interval_help: 'Hilfe', audit_warning_days: 'Audit-Vorlauf', checkin_warning_days: 'Rückgabe-Vorlauf', license_warning_days: 'Lizenz-Vorlauf', offboarding_warning_days: 'Offboarding-Vorlauf', help: 'Erklärung',
-        },
-        test: { action: 'Übersicht jetzt senden' },
-    },
-    auth: {
-        title: 'Auth',
-        multi_factor: { section: 'MFA', field: { enabled: 'Aktiviert', force: 'Erzwingen', recoverable: 'Wiederherstellbar' } },
-        microsoft: { section: 'MS', field: { enabled: 'Aktiviert', client_id: 'Client-ID', client_secret: 'Client-Secret', redirect: 'Redirect', tenant: 'Tenant' } },
-    },
-    nav: { cluster: 'Einstellungen' },
-};
 const props = {
-    t,
     options: { mailDrivers: [{ value: 'smtp', label: 'SMTP' }, { value: 'log', label: 'Log' }], mailSchemes: [] },
     settings: {
         general: { app_name: 'Inventorix' },
@@ -82,20 +49,20 @@ describe('Settings', () => {
 
     it('renders the Warranty tab controls', () => {
         render(<Settings {...(props as any)} />);
-        const tab = screen.getByRole('tab', { name: 'Garantie' });
+        const tab = screen.getByRole('tab', { name: 'Warranty notifications' });
         fireEvent.click(tab);
         fireEvent.focus(tab);
-        expect(screen.getByLabelText(/aktiviert/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/notifications enabled/i)).toBeInTheDocument();
     });
 
     it('renders the Audits & returns tab with its values', () => {
         render(<Settings {...(props as any)} />);
-        const tab = screen.getByRole('tab', { name: 'Audits & Rückgaben' });
+        const tab = screen.getByRole('tab', { name: 'Audits & returns' });
         fireEvent.mouseDown(tab);
         fireEvent.click(tab);
         fireEvent.focus(tab);
-        expect(screen.getByLabelText('Audit-Intervall')).toHaveValue(12);
-        expect(screen.getByLabelText('Rückgabe-Vorlauf')).toHaveValue(7);
-        expect(screen.getByRole('button', { name: 'Übersicht jetzt senden' })).toBeInTheDocument();
+        expect(screen.getByLabelText('Audit interval (months)')).toHaveValue(12);
+        expect(screen.getByLabelText('Return counts as due soon (days before)')).toHaveValue(7);
+        expect(screen.getByRole('button', { name: 'Send overview now' })).toBeInTheDocument();
     });
 });

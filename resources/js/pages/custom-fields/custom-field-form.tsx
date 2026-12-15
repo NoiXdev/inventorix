@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
@@ -39,19 +40,19 @@ type Flag = 'field_encrypted' | 'show_in_email' | 'show_in_requestable_list' | '
 
 const CHOICE_ELEMENTS = ['select', 'radio', 'checkbox'];
 
-const BEHAVIOUR: [Flag, string, string][] = [
-    ['is_unique', 'Unique', 'No two items may share the same value.'],
-    ['field_encrypted', 'Encrypted', 'Store the value encrypted.'],
-    ['auto_add_to_fieldsets', 'Add to new fieldsets', 'Preselect this field whenever a fieldset is created.'],
+const behaviour = (): [Flag, string, string][] => [
+    ['is_unique', t('custom_fields.unique'), t('custom_fields.unique_description')],
+    ['field_encrypted', t('assets.encrypted'), t('custom_fields.encrypted_description')],
+    ['auto_add_to_fieldsets', t('custom_fields.auto_add'), t('custom_fields.auto_add_description')],
 ];
 
-const DISPLAY: [Flag, string, string][] = [
-    ['show_in_listview', 'Show in list view', 'Offer the field as a column in tables.'],
-    ['show_in_email', 'Show in emails', 'Include the value in checkout and acceptance emails.'],
-    ['show_in_requestable_list', 'Show in requestable list', 'Show the value to users browsing requestable items.'],
-    ['display_in_user_view', 'Show to users', 'Show the value to the user an item is assigned to.'],
-    ['display_checkin', 'Show on check-in', 'Show the field on the check-in form.'],
-    ['display_audit', 'Show on audit', 'Show the field on the audit form.'],
+const display = (): [Flag, string, string][] => [
+    ['show_in_listview', t('custom_fields.show_in_listview'), t('custom_fields.show_in_listview_description')],
+    ['show_in_email', t('custom_fields.show_in_email'), t('custom_fields.show_in_email_description')],
+    ['show_in_requestable_list', t('custom_fields.show_in_requestable'), t('custom_fields.show_in_requestable_description')],
+    ['display_in_user_view', t('custom_fields.show_to_users'), t('custom_fields.show_to_users_description')],
+    ['display_checkin', t('custom_fields.show_on_checkin'), t('custom_fields.show_on_checkin_description')],
+    ['display_audit', t('custom_fields.show_on_audit'), t('custom_fields.show_on_audit_description')],
 ];
 
 interface Props extends CustomFieldOptions { initial?: CustomFieldInitial; submitUrl: string; method: 'post' | 'put'; }
@@ -92,51 +93,51 @@ export function CustomFieldForm({ initial, elementOptions, formatOptions, textOn
     return (
         <form onSubmit={submit} className="space-y-6">
             <FormCard>
-                <FormCardHeader title="General" />
+                <FormCardHeader title={t('common.general')} />
                 <FormCardContent className="md:grid-cols-2">
                     <div className="space-y-2">
-                        <TextField id="name" label="Name" required autoFocus
+                        <TextField id="name" label={t('common.name')} required autoFocus
                             value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
                         {initial?.db_column && (
                             <p className="text-sm text-muted-foreground">
-                                Stored in column <code className="font-mono">{initial.db_column}</code>; renaming the field renames it.
+                                {t('custom_fields.stored_in')} <code className="font-mono">{initial.db_column}</code>{t('custom_fields.stored_in_after')}
                             </p>
                         )}
                     </div>
-                    <SelectField id="element" label="Element" required options={elementOptions}
+                    <SelectField id="element" label={t('custom_fields.element')} required options={elementOptions}
                         value={form.data.element} onChange={setElement} error={form.errors.element} />
-                    <SelectField id="format" label="Format" required options={formats}
+                    <SelectField id="format" label={t('custom_fields.format')} required options={formats}
                         value={form.data.format} onChange={(v) => form.setData('format', v)} error={form.errors.format} />
                     {form.data.format === 'CUSTOM REGEX' && (
-                        <TextField id="custom_regex" label="Regular expression" required placeholder="/^[A-Z]{3}-\d+$/"
+                        <TextField id="custom_regex" label={t('custom_fields.regex')} required placeholder="/^[A-Z]{3}-\d+$/"
                             value={form.data.custom_regex} onChange={(v) => form.setData('custom_regex', v)} error={form.errors.custom_regex} />
                     )}
                     {hasChoices && (
                         <div className="md:col-span-2">
-                            <TextareaField id="field_values" label="Options" required rows={5} placeholder="One option per line"
+                            <TextareaField id="field_values" label={t('custom_fields.options')} required rows={5} placeholder={t('custom_fields.options_placeholder')}
                                 value={form.data.field_values} onChange={(v) => form.setData('field_values', v)} error={form.errors.field_values} />
                         </div>
                     )}
                     <div className="md:col-span-2">
-                        <TextareaField id="help_text" label="Help text" rows={3}
+                        <TextareaField id="help_text" label={t('custom_fields.help_text')} rows={3}
                             value={form.data.help_text} onChange={(v) => form.setData('help_text', v)} error={form.errors.help_text} />
                     </div>
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Behaviour" />
-                <FormCardContent className="md:grid-cols-2">{BEHAVIOUR.map(flagSwitch)}</FormCardContent>
+                <FormCardHeader title={t('custom_fields.behaviour')} />
+                <FormCardContent className="md:grid-cols-2">{behaviour().map(flagSwitch)}</FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Display" description="Where the value shows up." />
-                <FormCardContent className="md:grid-cols-2">{DISPLAY.map(flagSwitch)}</FormCardContent>
+                <FormCardHeader title={t('custom_fields.display')} description={t('custom_fields.display_description')} />
+                <FormCardContent className="md:grid-cols-2">{display().map(flagSwitch)}</FormCardContent>
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>Save</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
+                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
+                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
             </div>
         </form>
     );

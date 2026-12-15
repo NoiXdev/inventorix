@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { t, tc } from '@/lib/i18n';
 import { Pencil, Trash2 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@noix-dev/brix-react';
@@ -18,10 +19,10 @@ interface Row {
 
 const dash = <span className="text-muted-foreground">—</span>;
 
-const columns: TableColumn<Row>[] = [
+const columns = (): TableColumn<Row>[] => [
     {
         key: 'name',
-        label: 'Name', sortable: true,
+        label: t('common.name'), sortable: true,
         cell: (row) => (
             <div className="flex items-center gap-2">
                 {row.image_url
@@ -31,11 +32,11 @@ const columns: TableColumn<Row>[] = [
             </div>
         ),
     },
-    { key: 'parent', label: 'Parent', cell: (row) => row.parent_path ?? dash },
-    { key: 'city', label: 'City', sortable: true, cell: (row) => row.city ?? dash },
-    { key: 'country', label: 'Country', sortable: true, cell: (row) => row.country_name ?? dash },
-    { key: 'manager', label: 'Manager', cell: (row) => row.manager_name ?? dash },
-    { key: 'assets_count', label: 'Assets', sortable: true, cell: (row) => row.assets_count },
+    { key: 'parent', label: t('locations.parent'), cell: (row) => row.parent_path ?? dash },
+    { key: 'city', label: t('common.city'), sortable: true, cell: (row) => row.city ?? dash },
+    { key: 'country', label: t('common.country'), sortable: true, cell: (row) => row.country_name ?? dash },
+    { key: 'manager', label: t('common.manager'), cell: (row) => row.manager_name ?? dash },
+    { key: 'assets_count', label: t('common.assets'), sortable: true, cell: (row) => row.assets_count },
 ];
 
 interface Props {
@@ -50,34 +51,34 @@ export default function LocationsIndex({ locations, countryOptions, parentOption
     const ask = useConfirm();
     const remove = async (row: Row) => {
         const n = row.assets_count;
-        const description = n > 0 ? `${n} asset${n === 1 ? '' : 's'} will keep pointing at it.` : undefined;
-        if (await ask({ title: `Delete ${row.name ?? 'this location'}?`, description, confirmLabel: 'Delete', destructive: true })) router.delete(`/app/locations/${row.id}`);
+        const description = n > 0 ? tc('locations.assets_remain', n) : undefined;
+        if (await ask({ title: row.name ? t('stock.delete_title', { name: row.name }) : t('locations.delete_this'), description, confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/locations/${row.id}`);
     };
 
     const rowActions = (row: Row) => {
-        const name = row.name ?? 'location';
+        const name = row.name ?? t('locations.item_fallback');
         return (
             <div className="flex justify-end gap-1">
-                <Can permission="locations.edit"><Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/locations/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="locations.delete"><Button variant="ghost" size="icon" aria-label={`Delete ${name}`} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
+                <Can permission="locations.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/locations/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
+                <Can permission="locations.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
             </div>
         );
     };
     const can = useCan();
     const filters = [
-        ...(parentOptions.length > 0 ? [{ key: 'parent_id', label: 'Parent', options: parentOptions }] : []),
-        ...(countryOptions.length > 0 ? [{ key: 'country', label: 'Countries', options: countryOptions }] : []),
+        ...(parentOptions.length > 0 ? [{ key: 'parent_id', label: t('locations.parent'), options: parentOptions }] : []),
+        ...(countryOptions.length > 0 ? [{ key: 'country', label: t('common.countries'), options: countryOptions }] : []),
     ];
 
     return (
-        <AppLayout title="Locations" breadcrumbs={[{ label: 'Locations' }]}
+        <AppLayout title={t('nav.item.locations')} breadcrumbs={[{ label: t('nav.item.locations') }]}
             actions={(
                 <>
-                    <ImportDialog area="locations" label="locations" columns={importColumns} canImport={can('import') && can('locations.create')} />
-                    <Can permission="locations.create"><Button asChild><Link href="/app/locations/create">New location</Link></Button></Can>
+                    <ImportDialog area="locations" label={t('locations.import_label')} columns={importColumns} canImport={can('import') && can('locations.create')} />
+                    <Can permission="locations.create"><Button asChild><Link href="/app/locations/create">{t('locations.new')}</Link></Button></Can>
                 </>
             )}>
-            <DataTable columns={columns} rows={locations.data} pagination={locations.meta} baseUrl="/app/locations" filters={filters}
+            <DataTable columns={columns()} rows={locations.data} pagination={locations.meta} baseUrl="/app/locations" filters={filters}
                 rowHref={can('locations.edit') ? (r) => `/app/locations/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>
     );

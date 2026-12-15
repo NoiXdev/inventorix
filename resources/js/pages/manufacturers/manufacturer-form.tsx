@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
@@ -55,16 +56,16 @@ export function ManufacturerForm({ initial, submitUrl, method }: Props) {
     return (
         <form onSubmit={submit} className="space-y-6">
             <FormCard>
-                <FormCardHeader title="General" />
+                <FormCardHeader title={t('common.general')} />
                 <FormCardContent className="md:grid-cols-2">
-                    <TextField id="name" label="Name" required autoFocus
+                    <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)}
                         error={form.errors.name} />
-                    <FileField id="image" label="Logo"
+                    <FileField id="image" label={t('form.logo')}
                         value={form.data.image}
                         onChange={(file) => form.setData((d) => ({ ...d, image: file, remove_image: false }))}
                         accept="image/png,image/jpeg,image/webp"
-                        hint="PNG, JPEG or WebP, up to 2 MB."
+                        hint={t('form.image_hint')}
                         currentUrl={initial?.image_url ?? null}
                         currentRemoved={form.data.remove_image}
                         onRemoveCurrent={() => form.setData('remove_image', true)}
@@ -73,44 +74,44 @@ export function ManufacturerForm({ initial, submitUrl, method }: Props) {
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Links" />
+                <FormCardHeader title={t('manufacturers.links')} />
                 <FormCardContent className="md:grid-cols-3">
-                    <TextField id="url" label="Website"
+                    <TextField id="url" label={t('common.website')}
                         value={form.data.url} onChange={(v) => form.setData('url', v)}
                         error={form.errors.url} />
-                    <TextField id="support_url" label="Support page"
+                    <TextField id="support_url" label={t('manufacturers.support_page')}
                         value={form.data.support_url} onChange={(v) => form.setData('support_url', v)}
                         error={form.errors.support_url} />
-                    <TextField id="warranty_lookup_url" label="Warranty lookup"
+                    <TextField id="warranty_lookup_url" label={t('manufacturers.warranty_lookup')}
                         value={form.data.warranty_lookup_url} onChange={(v) => form.setData('warranty_lookup_url', v)}
                         error={form.errors.warranty_lookup_url} />
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Support contact" />
+                <FormCardHeader title={t('manufacturers.support_contact')} />
                 <FormCardContent className="md:grid-cols-2">
-                    <TextField id="support_phone" label="Phone"
+                    <TextField id="support_phone" label={t('common.phone')}
                         value={form.data.support_phone} onChange={(v) => form.setData('support_phone', v)}
                         error={form.errors.support_phone} />
-                    <TextField id="support_email" label="Email"
+                    <TextField id="support_email" label={t('form.email')}
                         value={form.data.support_email} onChange={(v) => form.setData('support_email', v)}
                         error={form.errors.support_email} />
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Notes" />
+                <FormCardHeader title={t('common.notes')} />
                 <FormCardContent>
-                    <TextareaField id="notes" label="Notes" rows={5}
+                    <TextareaField id="notes" label={t('common.notes')} rows={5}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)}
                         error={form.errors.notes} />
                 </FormCardContent>
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>Save</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
+                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
+                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
             </div>
         </form>
     );

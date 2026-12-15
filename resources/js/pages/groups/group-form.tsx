@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
@@ -20,16 +21,16 @@ export function GroupForm({ initial, catalogue, submitUrl, method }: Props) {
     return (
         <form onSubmit={submit} className="space-y-6">
             <FormCard>
-                <FormCardHeader title="General" />
+                <FormCardHeader title={t('common.general')} />
                 <FormCardContent>
-                    <TextField id="name" label="Name" required autoFocus
+                    <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
-                    <TextareaField id="notes" label="Notes" rows={3}
+                    <TextareaField id="notes" label={t('common.notes')} rows={3}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
                 </FormCardContent>
             </FormCard>
             <FormCard>
-                <FormCardHeader title="Permissions" description="Members of this group receive everything checked here." />
+                <FormCardHeader title={t('common.permissions')} description={t('groups.permissions_description')} />
                 <FormCardContent>
                     <div className="md:col-span-2">
                         <PermissionMatrix catalogue={catalogue} mode="grant" value={form.data.permissions}
@@ -39,8 +40,8 @@ export function GroupForm({ initial, catalogue, submitUrl, method }: Props) {
                 </FormCardContent>
             </FormCard>
             <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>Save</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
+                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
+                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
             </div>
         </form>
     );

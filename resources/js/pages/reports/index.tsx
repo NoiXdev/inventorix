@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { Banknote, ClipboardCheck, Clock, MapPin, PieChart, ShieldCheck, Users, Wrench, type LucideIcon } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@noix-dev/brix-react';
@@ -11,7 +12,7 @@ interface Report { key: string; label: string; description: string; icon: string
 
 export default function ReportsIndex({ reports }: { reports: Report[] }) {
     return (
-        <AppLayout title="Reports" breadcrumbs={[{ label: 'Reports' }]}>
+        <AppLayout title={t('nav.item.reports')} breadcrumbs={[{ label: t('nav.item.reports') }]}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {reports.map((r) => {
                     const Icon = ICONS[r.icon] ?? PieChart;

@@ -1,4 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import AppLayout from '@/layouts/app-layout';
 import {
     Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, EmptyState, Label, RadioGroup,
@@ -43,7 +44,17 @@ interface Props {
 
 interface Row { key: string; type: ItemType; id: string; module: Module; name: string; cells: React.ReactNode[] }
 
-const ACTION_LABELS: Record<Action, string> = { checkin: 'Check in', transfer: 'Transfer', keep: 'Keep' };
+const actionLabel = (action: Action): string => {
+    if (action === 'checkin') return t('users.offboard.action_checkin');
+    if (action === 'transfer') return t('users.offboard.action_transfer');
+    return t('users.offboard.action_keep');
+};
+
+const setAllLabel = (action: Action): string => {
+    if (action === 'checkin') return t('users.offboard.set_all_checkin');
+    if (action === 'transfer') return t('users.offboard.set_all_transfer');
+    return t('users.offboard.set_all_keep');
+};
 
 /** The actions the viewer may choose for a row of this module; Keep is always possible. */
 const allowed = (ability: Ability): Action[] => [
@@ -56,20 +67,20 @@ export default function UserOffboard({
     user, assets, licenses, accessories, consumables, abilities, canDisableLogin,
     transferOptions, userCreateUrl, statusOptions, locationOptions, checkinStatusId,
 }: Props) {
-    const name = user.name ?? user.email ?? 'User';
+    const name = user.name ?? user.email ?? t('users.fallback');
     const sections: { title: string; module: Module; empty: string; headers: string[]; rows: Row[] }[] = [
         {
-            title: 'Assets', module: 'assets', empty: 'No assets are checked out to this user.', headers: ['Asset', 'Model', 'Serial', 'Status'],
+            title: t('common.assets'), module: 'assets', empty: t('users.offboard.no_assets'), headers: [t('common.asset'), t('common.model'), t('common.serial'), t('common.status')],
             rows: assets.map((a) => ({ key: `asset:${a.id}`, type: 'asset', id: a.id, module: 'assets', name: a.name,
                 cells: [a.name, a.model_name ?? '—', a.serial ?? '—', a.status_name ?? '—'] })),
         },
         ...(licenses ? [{
-            title: 'Licenses', module: 'licenses' as const, empty: 'No license seats are checked out to this user.', headers: ['License', 'Checked out'],
+            title: t('nav.item.licenses'), module: 'licenses' as const, empty: t('users.no_licenses'), headers: [t('users.offboard.license'), t('users.offboard.checked_out')],
             rows: licenses.map((l): Row => ({ key: `license_seat:${l.seat_id}`, type: 'license_seat', id: l.seat_id, module: 'licenses', name: l.name,
                 cells: [l.name, l.checked_out_at ?? '—'] })),
         }] : []),
         ...(accessories ? [{
-            title: 'Accessories', module: 'accessories' as const, empty: 'No accessories are checked out to this user.', headers: ['Accessory', 'Checked out'],
+            title: t('nav.item.accessories'), module: 'accessories' as const, empty: t('users.no_accessories'), headers: [t('users.offboard.accessory'), t('users.offboard.checked_out')],
             rows: accessories.map((c): Row => ({ key: `accessory_checkout:${c.checkout_id}`, type: 'accessory_checkout', id: c.checkout_id, module: 'accessories', name: c.name,
                 cells: [c.name, c.checked_out_at ?? '—'] })),
         }] : []),
@@ -111,8 +122,8 @@ export default function UserOffboard({
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
-        <AppLayout title={`Offboarding ${name}`} breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: name, href: `/app/users/${user.id}` }, { label: 'Offboarding' }]}
-            description={user.department_name ? `Department: ${user.department_name}` : 'No department'}>
+        <AppLayout title={t('users.offboard.title', { name })} breadcrumbs={[{ label: t('nav.item.users'), href: '/app/users' }, { label: name, href: `/app/users/${user.id}` }, { label: t('users.offboarding') }]}
+            description={user.department_name ? t('users.offboard.department', { department: user.department_name }) : t('users.offboard.no_department')}>
             <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[3fr_2fr]">
                 <div className="space-y-4">
                     <FormError message={errors.items} />
@@ -126,7 +137,7 @@ export default function UserOffboard({
                                         <div className="flex flex-wrap gap-1">
                                             {choices.map((a) => (
                                                 <Button key={a} type="button" size="sm" variant="outline" onClick={() => setAll(section.rows, a)}>
-                                                    Set all to {ACTION_LABELS[a].toLowerCase()}
+                                                    {setAllLabel(a)}
                                                 </Button>
                                             ))}
                                         </div>
@@ -138,15 +149,15 @@ export default function UserOffboard({
                                     ) : (
                                         <Table>
                                             <TableHeader>
-                                                <TableRow>{section.headers.map((h) => <TableHead key={h}>{h}</TableHead>)}<TableHead>Action</TableHead></TableRow>
+                                                <TableRow>{section.headers.map((h) => <TableHead key={h}>{h}</TableHead>)}<TableHead>{t('users.offboard.action')}</TableHead></TableRow>
                                             </TableHeader>
                                             <TableBody>
                                                 {section.rows.map((r) => (
                                                     <TableRow key={r.key}>
                                                         {r.cells.map((c, i) => <TableCell key={i}>{c}</TableCell>)}
                                                         <TableCell>
-                                                            <RadioGroup orientation="horizontal" groupLabel={`Action for ${r.name}`}
-                                                                options={choices.map((a) => ({ value: a, label: ACTION_LABELS[a] }))}
+                                                            <RadioGroup orientation="horizontal" groupLabel={t('users.offboard.action_for', { name: r.name })}
+                                                                options={choices.map((a) => ({ value: a, label: actionLabel(a) }))}
                                                                 value={actions[r.key]} onValueChange={(a) => setAction(r.key, a as Action)} />
                                                         </TableCell>
                                                     </TableRow>
@@ -163,40 +174,40 @@ export default function UserOffboard({
 
                 <Card className="h-fit">
                     <CardHeader>
-                        <CardTitle>Offboard</CardTitle>
-                        <CardDescription>Everything is done together. If one item fails, nothing is changed.</CardDescription>
+                        <CardTitle>{t('users.offboard.heading')}</CardTitle>
+                        <CardDescription>{t('users.offboard.description')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {anyTransfer && (
-                            <UserPicker id="transfer_to" label="Transfer to" options={transferOptions} createUrl={userCreateUrl}
+                            <UserPicker id="transfer_to" label={t('users.offboard.transfer_to')} options={transferOptions} createUrl={userCreateUrl}
                                 value={form.data.transfer_to} onChange={(v) => form.setData('transfer_to', v)} error={errors.transfer_to} />
                         )}
                         {anyAssetCheckin && (
                             <>
-                                <SelectField id="status_id" label="Status of checked-in assets" nullable options={statusOptions}
+                                <SelectField id="status_id" label={t('users.offboard.status')} nullable options={statusOptions}
                                     value={form.data.status_id} onChange={(v) => form.setData('status_id', v)} error={errors.status_id}
-                                    hint={`${statusOptions.some((s) => s.value === checkinStatusId) ? 'Pre-set to the default check-in status. ' : ''}Empty: each asset keeps its current status.`} />
-                                <ComboboxField id="location_id" label="Location of checked-in assets" nullable options={locationOptions}
+                                    hint={`${statusOptions.some((s) => s.value === checkinStatusId) ? `${t('users.offboard.status_preset')} ` : ''}${t('users.offboard.status_hint')}`} />
+                                <ComboboxField id="location_id" label={t('users.offboard.location')} nullable options={locationOptions}
                                     value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={errors.location_id}
-                                    hint="Empty: each asset goes to its default location, else stays where it is." />
+                                    hint={t('users.offboard.location_hint')} />
                             </>
                         )}
-                        <TextareaField id="note" label="Note" rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
-                            hint={`Recorded on every item as “Offboarding of ${name}”, followed by this note.`} />
+                        <TextareaField id="note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
+                            hint={t('users.offboard.note_hint', { name })} />
                         {canDisableLogin && (
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <Checkbox id="disable_login" value={form.data.disable_login}
                                         onValueChange={(v) => form.setData('disable_login', v)} />
-                                    <Label htmlFor="disable_login">Disable login</Label>
+                                    <Label htmlFor="disable_login">{t('users.offboard.disable_login')}</Label>
                                 </div>
                                 <FormError message={errors.disable_login} />
                             </div>
                         )}
                         <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="ghost" asChild><Link href={`/app/users/${user.id}`}>Cancel</Link></Button>
+                            <Button type="button" variant="ghost" asChild><Link href={`/app/users/${user.id}`}>{t('common.cancel')}</Link></Button>
                             <Button type="submit" loading={form.processing} disabled={chosen.length === 0 && !form.data.disable_login}>
-                                Offboard{chosen.length > 0 ? ` (${chosen.length})` : ''}
+                                {chosen.length > 0 ? t('users.offboard.submit_count', { count: chosen.length }) : t('users.offboard.submit')}
                             </Button>
                         </div>
                     </CardContent>

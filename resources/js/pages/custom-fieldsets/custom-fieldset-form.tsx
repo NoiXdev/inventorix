@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { Badge, Button, Switch } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
@@ -42,15 +43,15 @@ export function CustomFieldsetForm({ initial, initialFields = [], availableField
     return (
         <form onSubmit={submit} className="space-y-6">
             <FormCard>
-                <FormCardHeader title="General" />
+                <FormCardHeader title={t('common.general')} />
                 <FormCardContent className="md:grid-cols-2">
-                    <TextField id="name" label="Name" required autoFocus
+                    <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Fields" description="The custom fields in this set, in the order they are shown." />
+                <FormCardHeader title={t('fieldsets.fields')} description={t('fieldsets.fields_description')} />
                 <FormCardContent>
                     {form.data.fields.length > 0 ? (
                         <ol className="divide-y rounded-md border">
@@ -59,28 +60,28 @@ export function CustomFieldsetForm({ initial, initialFields = [], availableField
                                 return (
                                     <li key={selected.id} className="flex items-center gap-3 px-3 py-2">
                                         <span className="w-6 text-sm text-muted-foreground">{i + 1}.</span>
-                                        <span className="min-w-0 flex-1 truncate">{field?.name ?? 'Unknown field'}</span>
+                                        <span className="min-w-0 flex-1 truncate">{field?.name ?? t('fieldsets.unknown_field')}</span>
                                         {field?.element_label && <Badge>{field.element_label}</Badge>}
                                         <label className="flex items-center gap-2 text-sm">
-                                            <Switch value={selected.required} aria-label={`${field?.name} required`}
+                                            <Switch value={selected.required} aria-label={t('fieldsets.field_required', { name: field?.name ?? '' })}
                                                 onValueChange={(v) => setFields(form.data.fields.map((f, j) => (j === i ? { ...f, required: v } : f)))} />
-                                            Required
+                                            {t('fieldsets.required')}
                                         </label>
                                         <div className="flex gap-1">
-                                            <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up" tooltip><ArrowUp className="h-4 w-4" /></Button>
-                                            <Button type="button" variant="ghost" size="icon" disabled={i === form.data.fields.length - 1} onClick={() => move(i, 1)} aria-label="Move down" tooltip><ArrowDown className="h-4 w-4" /></Button>
-                                            <Button type="button" variant="ghost" size="icon" onClick={() => setFields(form.data.fields.filter((_, j) => j !== i))} aria-label={`Remove ${field?.name}`} tooltip><X className="h-4 w-4" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('fieldsets.move_up')} tooltip><ArrowUp className="h-4 w-4" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" disabled={i === form.data.fields.length - 1} onClick={() => move(i, 1)} aria-label={t('fieldsets.move_down')} tooltip><ArrowDown className="h-4 w-4" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => setFields(form.data.fields.filter((_, j) => j !== i))} aria-label={t('fieldsets.remove_name', { name: field?.name ?? '' })} tooltip><X className="h-4 w-4" /></Button>
                                         </div>
                                     </li>
                                 );
                             })}
                         </ol>
                     ) : (
-                        <p className="text-sm text-muted-foreground">No fields yet.</p>
+                        <p className="text-sm text-muted-foreground">{t('fieldsets.no_fields')}</p>
                     )}
                     {unselected.length > 0 && (
                         <div className="md:w-1/2">
-                            <SelectField id="add_field" label="Add field" options={unselected} value="" placeholder="Choose a field…"
+                            <SelectField id="add_field" label={t('fieldsets.add_field')} options={unselected} value="" placeholder={t('fieldsets.choose_field')}
                                 onChange={(id) => setFields([...form.data.fields, { id, required: false }])} />
                         </div>
                     )}
@@ -89,8 +90,8 @@ export function CustomFieldsetForm({ initial, initialFields = [], availableField
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>Save</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
+                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
+                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
             </div>
         </form>
     );

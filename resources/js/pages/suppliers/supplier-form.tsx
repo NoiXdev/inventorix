@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
@@ -67,15 +68,15 @@ export function SupplierForm({ initial, countryOptions, submitUrl, method }: Pro
     return (
         <form onSubmit={submit} className="space-y-6">
             <FormCard>
-                <FormCardHeader title="General" />
+                <FormCardHeader title={t('common.general')} />
                 <FormCardContent className="md:grid-cols-2">
-                    {text('name', 'Name', { required: true, autoFocus: true })}
-                    {text('url', 'Website', { placeholder: 'https://' })}
-                    <FileField id="image" label="Image"
+                    {text('name', t('common.name'), { required: true, autoFocus: true })}
+                    {text('url', t('common.website'), { placeholder: 'https://' })}
+                    <FileField id="image" label={t('common.image')}
                         value={form.data.image}
                         onChange={(file) => form.setData((d) => ({ ...d, image: file, remove_image: false }))}
                         accept="image/png,image/jpeg,image/webp"
-                        hint="PNG, JPEG or WebP, up to 2 MB."
+                        hint={t('form.image_hint')}
                         currentUrl={initial?.image_url ?? null}
                         currentRemoved={form.data.remove_image}
                         onRemoveCurrent={() => form.setData('remove_image', true)}
@@ -84,41 +85,41 @@ export function SupplierForm({ initial, countryOptions, submitUrl, method }: Pro
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Address" />
+                <FormCardHeader title={t('common.address')} />
                 <FormCardContent className="md:grid-cols-2">
-                    {text('address', 'Address', { autoComplete: 'address-line1' })}
-                    {text('address2', 'Address line 2', { autoComplete: 'address-line2' })}
-                    {text('zip', 'ZIP', { autoComplete: 'postal-code' })}
-                    {text('city', 'City', { autoComplete: 'address-level2' })}
-                    {text('state', 'State', { autoComplete: 'address-level1' })}
-                    <ComboboxField id="country" label="Country" nullable options={countryOptions}
+                    {text('address', t('common.address'), { autoComplete: 'address-line1' })}
+                    {text('address2', t('form.address_2'), { autoComplete: 'address-line2' })}
+                    {text('zip', t('common.zip'), { autoComplete: 'postal-code' })}
+                    {text('city', t('common.city'), { autoComplete: 'address-level2' })}
+                    {text('state', t('common.state'), { autoComplete: 'address-level1' })}
+                    <ComboboxField id="country" label={t('common.country')} nullable options={countryOptions}
                         value={form.data.country} onChange={(v) => form.setData('country', v)}
                         error={form.errors.country} />
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Contact" />
+                <FormCardHeader title={t('form.contact')} />
                 <FormCardContent className="md:grid-cols-2">
-                    {text('contact', 'Contact person')}
-                    {text('email', 'Email', { autoComplete: 'email' })}
-                    {text('phone', 'Phone', { autoComplete: 'tel' })}
-                    {text('fax', 'Fax')}
+                    {text('contact', t('form.contact_person'))}
+                    {text('email', t('form.email'), { autoComplete: 'email' })}
+                    {text('phone', t('common.phone'), { autoComplete: 'tel' })}
+                    {text('fax', t('common.fax'))}
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Notes" />
+                <FormCardHeader title={t('common.notes')} />
                 <FormCardContent>
-                    <TextareaField id="notes" label="Notes" rows={5}
+                    <TextareaField id="notes" label={t('common.notes')} rows={5}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)}
                         error={form.errors.notes} />
                 </FormCardContent>
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>Save</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
+                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
+                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
             </div>
         </form>
     );

@@ -41,7 +41,6 @@ class SettingsController extends Controller
     public function index(GeneralSettings $general, MailSettings $mail, StorageSettings $storage, WarrantySettings $warranty, AuthSettings $auth, AlertSettings $alerts): Response
     {
         return Inertia::render('settings/index', [
-            't' => trans('settings'),
             'options' => [
                 'mailDrivers' => $this->mapOptions([
                     'smtp', 'postal', 'ses', 'postmark', 'resend', 'sendmail', 'log',

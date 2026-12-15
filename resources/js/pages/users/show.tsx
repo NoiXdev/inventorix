@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { t } from '@/lib/i18n';
 import { UserMinus } from 'lucide-react';
 import {
     Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, EmptyState, Tabs,
@@ -55,34 +56,34 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
     const can = useCan();
     const ask = useConfirm();
     const sections = bySection(effective);
-    const title = user.name ?? user.email ?? 'User';
+    const title = user.name ?? user.email ?? t('users.fallback');
 
     const remove = async () => {
-        if (await ask({ title: 'Delete this user?', confirmLabel: 'Delete', destructive: true })) {
-            router.delete(`/app/users/${user.id}`, { onError: (errors) => notify.error(errors.user ?? 'Could not delete the user.') });
+        if (await ask({ title: t('users.delete_this'), confirmLabel: t('common.delete'), destructive: true })) {
+            router.delete(`/app/users/${user.id}`, { onError: (errors) => notify.error(errors.user ?? t('users.delete_failed')) });
         }
     };
 
     const facts: Fact[] = [
-        { label: 'Email', value: user.email },
-        { label: 'Employee number', value: user.employee_num },
-        { label: 'Job title', value: user.jobtitle },
+        { label: t('form.email'), value: user.email },
+        { label: t('users.employee_number'), value: user.employee_num },
+        { label: t('users.job_title'), value: user.jobtitle },
         {
-            label: 'Department', value: user.department_name,
+            label: t('common.department'), value: user.department_name,
             node: user.department_name && user.department_id
                 ? <Link className="hover:underline" href={`/app/users?filter[department_id]=${user.department_id}`}>{user.department_name}</Link>
                 : undefined,
         },
         {
-            label: 'Manager', value: user.manager ? (user.manager.name ?? '—') : null,
+            label: t('common.manager'), value: user.manager ? (user.manager.name ?? '—') : null,
             node: user.manager ? <Link className="hover:underline" href={`/app/users/${user.manager.id}`}>{user.manager.name ?? '—'}</Link> : undefined,
         },
-        { label: 'Location', value: user.location_name },
-        { label: 'Phone', value: user.phone },
-        { label: 'Mobile', value: user.mobile },
-        { label: 'Start date', value: user.start_date },
-        { label: 'End date', value: user.end_date },
-        ...(user.notes ? [{ label: 'Notes', value: user.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{user.notes}</span> }] : []),
+        { label: t('common.location'), value: user.location_name },
+        { label: t('common.phone'), value: user.phone },
+        { label: t('common.mobile'), value: user.mobile },
+        { label: t('users.start_date'), value: user.start_date },
+        { label: t('users.end_date'), value: user.end_date },
+        ...(user.notes ? [{ label: t('common.notes'), value: user.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{user.notes}</span> }] : []),
     ];
 
     const summary = (
@@ -95,13 +96,13 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
 
     const assetList = (
         <Card>
-            <CardHeader><CardTitle>Assigned assets ({user.assets_count})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('users.assigned_assets', { count: user.assets_count })}</CardTitle></CardHeader>
             <CardContent>
                 {assets.length === 0 ? (
-                    <EmptyState size="block" title="No assets are assigned to this user." />
+                    <EmptyState size="block" title={t('users.no_assets')} />
                 ) : (
                     <Table>
-                        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Model</TableHead><TableHead>Serial</TableHead><TableHead>Status</TableHead><TableHead>Location</TableHead></TableRow></TableHeader>
+                        <TableHeader><TableRow><TableHead>{t('common.name')}</TableHead><TableHead>{t('common.model')}</TableHead><TableHead>{t('common.serial')}</TableHead><TableHead>{t('common.status')}</TableHead><TableHead>{t('common.location')}</TableHead></TableRow></TableHeader>
                         <TableBody>
                             {assets.map((a) => (
                                 <TableRow key={a.id} className="cursor-pointer" onClick={() => router.visit(`/app/assets/${a.id}`)}>
@@ -126,20 +127,20 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
     const permissions = (
         <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-                <CardHeader><CardTitle>Groups</CardTitle></CardHeader>
+                <CardHeader><CardTitle>{t('nav.item.groups')}</CardTitle></CardHeader>
                 <CardContent>
                     {groups.length === 0 ? (
-                        <EmptyState size="block" title="This user is not in any group." />
+                        <EmptyState size="block" title={t('users.no_groups')} />
                     ) : (
                         <div className="flex flex-wrap gap-1">{groups.map((g) => <Badge key={g}>{g}</Badge>)}</div>
                     )}
                 </CardContent>
             </Card>
             <Card>
-                <CardHeader><CardTitle>Effective permissions</CardTitle></CardHeader>
+                <CardHeader><CardTitle>{t('users.effective_permissions')}</CardTitle></CardHeader>
                 <CardContent>
                     {sections.length === 0 ? (
-                        <EmptyState size="block" title="This user has no permissions." />
+                        <EmptyState size="block" title={t('users.no_permissions')} />
                     ) : (
                         <dl className="space-y-2">
                             {sections.map(([section, keys]) => (
@@ -157,36 +158,36 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
 
     const consumableCount = (consumables ?? []).reduce((n, c) => n + c.qty, 0);
     const tabs: TabItem[] = [
-        { value: 'assets', label: `Assets (${user.assets_count})` },
-        ...(licenses ? [{ value: 'licenses', label: `Licenses (${licenses.length})` }] : []),
-        ...(accessories ? [{ value: 'accessories', label: `Accessories (${accessories.length})` }] : []),
-        ...(consumables ? [{ value: 'consumables', label: `Consumables (${consumableCount})` }] : []),
-        { value: 'permissions', label: 'Permissions' },
+        { value: 'assets', label: t('assets.tab_count', { label: t('common.assets'), count: user.assets_count }) },
+        ...(licenses ? [{ value: 'licenses', label: t('holdings.licenses', { count: licenses.length }) }] : []),
+        ...(accessories ? [{ value: 'accessories', label: t('holdings.accessories', { count: accessories.length }) }] : []),
+        ...(consumables ? [{ value: 'consumables', label: t('holdings.consumables', { count: consumableCount }) }] : []),
+        { value: 'permissions', label: t('common.permissions') },
     ];
 
     return (
         <AppLayout
             title={title}
-            breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: user.name ?? 'User' }]}
-            badges={<Badge tone={user.login_enabled ? 'success' : 'neutral'}>{user.login_enabled ? 'Login enabled' : 'No login'}</Badge>}
+            breadcrumbs={[{ label: t('nav.item.users'), href: '/app/users' }, { label: user.name ?? t('users.fallback') }]}
+            badges={<Badge tone={user.login_enabled ? 'success' : 'neutral'}>{user.login_enabled ? t('users.login_enabled') : t('users.no_login')}</Badge>}
             actions={(
                 <>
-                    {canOffboard && <Button asChild variant="outline"><Link href={`/app/users/${user.id}/offboard`}><UserMinus className="h-4 w-4" />Offboarding</Link></Button>}
-                    {can('users.delete') && canManage && <Button variant="destructive" onClick={() => void remove()}>Delete</Button>}
-                    {can('users.edit') && canManage && <Button asChild><Link href={`/app/users/${user.id}/edit`}>Edit</Link></Button>}
+                    {canOffboard && <Button asChild variant="outline"><Link href={`/app/users/${user.id}/offboard`}><UserMinus className="h-4 w-4" />{t('users.offboarding')}</Link></Button>}
+                    {can('users.delete') && canManage && <Button variant="destructive" onClick={() => void remove()}>{t('common.delete')}</Button>}
+                    {can('users.edit') && canManage && <Button asChild><Link href={`/app/users/${user.id}/edit`}>{t('common.edit')}</Link></Button>}
                 </>
             )}
         >
             <DetailLayout nav={summary}>
                 <Tabs
                     className="gap-4"
-                    listLabel="User sections"
+                    listLabel={t('users.sections')}
                     items={tabs}
                     defaultValue="assets"
                     panels={{
                         assets: assetList,
-                        ...(licenses ? { licenses: <HeldLicenses licenses={licenses} empty="No license seats are checked out to this user." /> } : {}),
-                        ...(accessories ? { accessories: <HeldAccessories accessories={accessories} empty="No accessories are checked out to this user." /> } : {}),
+                        ...(licenses ? { licenses: <HeldLicenses licenses={licenses} empty={t('users.no_licenses')} /> } : {}),
+                        ...(accessories ? { accessories: <HeldAccessories accessories={accessories} empty={t('users.no_accessories')} /> } : {}),
                         ...(consumables ? { consumables: <HandedConsumables consumables={consumables} /> } : {}),
                         permissions,
                     }}

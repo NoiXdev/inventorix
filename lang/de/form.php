@@ -7,4 +7,9 @@ return [
     'firstname' => 'Vorname',
     'lastname' => 'Nachname',
     'email' => 'E-Mail',
+    'image_hint' => 'PNG, JPEG oder WebP, maximal 2 MB.',
+    'address_2' => 'Adresszeile 2',
+    'contact' => 'Kontakt',
+    'contact_person' => 'Ansprechpartner',
+    'logo' => 'Logo',
 ];
