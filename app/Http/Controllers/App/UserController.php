@@ -19,6 +19,7 @@ use App\Services\AccessoryService;
 use App\Services\LicenseService;
 use App\Support\Assets\CheckoutOptions;
 use App\Support\Import\ImportRegistry;
+use App\Support\Locale\Locales;
 use App\Support\Table\TableQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -373,6 +374,7 @@ class UserController extends Controller
             'departmentOptions' => $departments,
             'locationOptions' => $locations,
             'managerOptions' => array_values(array_filter(CheckoutOptions::users(), fn (array $o) => $o['value'] !== $user?->id)),
+            'defaultLocale' => Locales::default(),
         ];
     }
 
@@ -387,6 +389,7 @@ class UserController extends Controller
             'start_date' => $user->start_date?->toDateString(),
             'end_date' => $user->end_date?->toDateString(),
             'notes' => $user->notes,
+            'locale' => $user->locale,
         ];
     }
 

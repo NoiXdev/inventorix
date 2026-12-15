@@ -63,6 +63,8 @@ return [
         'field' => [
             'app_name' => 'Application name',
             'default_eula' => 'Default EULA',
+            'default_locale' => 'Default language',
+            'default_locale_help' => 'Used for users without a language of their own, for e-mails to addresses that are not users and for sign-in pages.',
             'default_eula_help' => 'Applies to categories set to "Use default EULA". Employees see it when they accept a checkout.',
         ],
     ],

@@ -200,4 +200,21 @@ class UserImporterTest extends TestCase
             ->post('/app/users/import', ['file' => $this->csvFile("first_name,last_name,email\nA,B,a@b.de\n")])->assertForbidden();
         $this->assertSame(0, User::where('email', 'a@b.de')->count());
     }
+
+    public function test_the_locale_column_accepts_codes_and_names_and_rejects_others(): void
+    {
+        $header = ['first_name', 'last_name', 'email', 'locale'];
+        $this->actingAs($this->actor())->from('/app/users')->post('/app/users/import', ['file' => $this->xlsx([$header,
+            ['A', 'One', 'a@example.com', 'en'],
+            ['B', 'Two', 'b@example.com', 'Deutsch'],
+            ['C', 'Three', 'c@example.com', ''],
+            ['D', 'Four', 'd@example.com', 'fr'],
+        ])])->assertSessionHas('importResult', fn ($r) => $r['imported'] === 3
+            && $r['failed'] === [['row' => 5, 'message' => 'Invalid language in locale: fr.']]);
+
+        $this->assertSame('en', User::where('email', 'a@example.com')->value('locale'));
+        $this->assertSame('de', User::where('email', 'b@example.com')->value('locale'));
+        $this->assertNull(User::where('email', 'c@example.com')->value('locale'));
+        $this->assertSame(0, User::where('email', 'd@example.com')->count());
+    }
 }

@@ -12,5 +12,11 @@ return [
     'no' => 'Nein',
     'search' => 'Suchen',
     'actions' => 'Aktionen',
+    'language' => [
+        'label' => 'Sprache',
+        'default' => 'Standard (:language)',
+        'de' => 'Deutsch',
+        'en' => 'English',
+    ],
     'loading' => 'Wird geladen …',
 ];

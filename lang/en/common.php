@@ -13,4 +13,10 @@ return [
     'search' => 'Search',
     'actions' => 'Actions',
     'loading' => 'Loading…',
+    'language' => [
+        'label' => 'Language',
+        'default' => 'Default (:language)',
+        'de' => 'Deutsch',
+        'en' => 'English',
+    ],
 ];

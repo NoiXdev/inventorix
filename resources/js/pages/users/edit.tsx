@@ -14,9 +14,10 @@ interface Props {
     canAssignPrivileged: boolean;
     effective: Record<string, EffectivePermission>;
     departmentOptions: Option[]; locationOptions: Option[]; managerOptions: Option[];
+    defaultLocale?: 'de' | 'en';
 }
 
-export default function EditUser({ user, isSelf, groupOptions, catalogue, canAssign, canAssignPrivileged, effective, departmentOptions, locationOptions, managerOptions }: Props) {
+export default function EditUser({ user, isSelf, groupOptions, catalogue, canAssign, canAssignPrivileged, effective, departmentOptions, locationOptions, managerOptions, defaultLocale }: Props) {
     return (
         <AppLayout title="Edit user" breadcrumbs={[{ label: 'Users', href: '/app/users' }, { label: user.email ?? 'User' }]}
             actions={user.email ? (
@@ -26,7 +27,7 @@ export default function EditUser({ user, isSelf, groupOptions, catalogue, canAss
             ) : undefined}>
             <UserForm initial={user} submitUrl={`/app/users/${user.id}`} method="put" isSelf={isSelf}
                 groupOptions={groupOptions} catalogue={catalogue} canAssign={canAssign} canAssignPrivileged={canAssignPrivileged} effective={effective}
-                departmentOptions={departmentOptions} locationOptions={locationOptions} managerOptions={managerOptions} />
+                departmentOptions={departmentOptions} locationOptions={locationOptions} managerOptions={managerOptions} defaultLocale={defaultLocale} />
         </AppLayout>
     );
 }

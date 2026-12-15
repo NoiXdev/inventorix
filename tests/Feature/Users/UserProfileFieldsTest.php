@@ -170,4 +170,26 @@ class UserProfileFieldsTest extends TestCase
             ->has('departmentOptions')->has('locationOptions')
             ->where('managerOptions', fn ($options) => ! collect($options)->contains('value', $user->id)));
     }
+
+    public function test_locale_is_stored_cleared_and_validated(): void
+    {
+        $this->actingAs($this->admin)->post('/app/users', $this->profile(['locale' => 'en']))->assertRedirect('/app/users');
+        $user = User::where('email', 'ada@example.test')->firstOrFail();
+        $this->assertSame('en', $user->locale);
+
+        $this->actingAs($this->admin)->put("/app/users/{$user->id}", $this->profile(['locale' => '']))->assertRedirect('/app/users');
+        $this->assertNull($user->fresh()->locale);
+
+        $this->actingAs($this->admin)->put("/app/users/{$user->id}", $this->profile(['locale' => 'fr']))->assertSessionHasErrors('locale');
+        $this->actingAs($this->admin)->post('/app/users', $this->profile(['email' => 'x@example.test', 'locale' => 'fr']))->assertSessionHasErrors('locale');
+    }
+
+    public function test_the_edit_page_carries_the_locale_and_the_default_language(): void
+    {
+        $user = User::factory()->create(['locale' => 'en']);
+
+        $this->actingAs($this->admin)->get("/app/users/{$user->id}/edit")->assertInertia(fn (Assert $page) => $page
+            ->where('user.locale', 'en')
+            ->where('defaultLocale', 'en'));
+    }
 }

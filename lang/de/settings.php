@@ -63,6 +63,8 @@ return [
         'field' => [
             'app_name' => 'Anwendungsname',
             'default_eula' => 'Standard-EULA',
+            'default_locale' => 'Standardsprache',
+            'default_locale_help' => 'Gilt für Benutzer ohne eigene Sprache, für E-Mails an Adressen, die keine Benutzer sind, und für die Anmeldeseiten.',
             'default_eula_help' => 'Gilt für Kategorien mit „Standard-EULA verwenden“. Mitarbeiter sehen sie, wenn sie eine Ausgabe annehmen.',
         ],
     ],

@@ -64,11 +64,22 @@ class SettingsControllerTest extends TestCase
     public function test_update_general_persists_and_applies(): void
     {
         $this->actingAs($this->actor())
-            ->put('/app/settings/general', ['app_name' => 'Inventorix X'])
+            ->put('/app/settings/general', ['app_name' => 'Inventorix X', 'default_locale' => 'en'])
             ->assertRedirect();
 
         $this->assertSame('Inventorix X', app(GeneralSettings::class)->refresh()->app_name);
+        $this->assertSame('en', app(GeneralSettings::class)->default_locale);
         $this->assertSame('Inventorix X', config('app.name'));
+    }
+
+    public function test_update_general_rejects_an_unsupported_default_language(): void
+    {
+        $this->actingAs($this->actor())
+            ->put('/app/settings/general', ['app_name' => 'Inventorix X', 'default_locale' => 'xx'])
+            ->assertSessionHasErrors('default_locale');
+        $this->actingAs($this->actor())
+            ->put('/app/settings/general', ['app_name' => 'Inventorix X'])
+            ->assertSessionHasErrors('default_locale');
     }
 
     public function test_update_mail_keeps_secret_when_blank_and_overwrites_when_present(): void

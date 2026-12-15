@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\App;
 
+use App\Support\Locale\Locales;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class GeneralSettingsRequest extends FormRequest
 {
@@ -17,6 +19,7 @@ class GeneralSettingsRequest extends FormRequest
         return [
             'app_name' => ['required', 'string', 'max:255'],
             'default_eula' => ['nullable', 'string', 'max:50000'],
+            'default_locale' => ['required', Rule::in(Locales::SUPPORTED)],
         ];
     }
 }

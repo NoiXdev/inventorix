@@ -11,6 +11,7 @@ use App\Support\Import\ImportsRows;
 use App\Support\Import\RelatedRecords;
 use App\Support\Import\RowImportException;
 use App\Support\Import\ValueParser;
+use App\Support\Locale\Locales;
 
 /**
  * Creates users like the quick-create does: login disabled, no password, no groups, no mails.
@@ -41,6 +42,7 @@ class UserImporter implements Importer
             new ImportColumn('start_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
             new ImportColumn('end_date', help: 'YYYY-MM-DD or DD.MM.YYYY.'),
             new ImportColumn('notes'),
+            new ImportColumn('locale', help: __('imports.locale_help'), aliases: ['language']),
         ];
     }
 
@@ -115,6 +117,7 @@ class UserImporter implements Importer
             'start_date' => $start,
             'end_date' => $end,
             'notes' => RelatedRecords::text($row['notes'] ?? null, 'notes', 10000),
+            'locale' => $this->locale($row['locale'] ?? null),
         ];
         if (($department = RelatedRecords::text($row['department'] ?? null, 'department', 191)) !== null) {
             $attributes['department_id'] = RelatedRecords::findOrCreateByName(Department::class, $department)->getKey();
@@ -124,5 +127,25 @@ class UserImporter implements Importer
         }
 
         return [User::query()->create($attributes), $managerEmail];
+    }
+
+    /** `de`, `en` or a language name in either language; blank means "use the default". */
+    private function locale(mixed $value): ?string
+    {
+        $text = RelatedRecords::text($value, 'locale', 50);
+        if ($text === null) {
+            return null;
+        }
+
+        $locale = match (mb_strtolower($text)) {
+            'de', 'deutsch', 'german' => 'de',
+            'en', 'english', 'englisch' => 'en',
+            default => null,
+        };
+        if ($locale === null || ! Locales::isSupported($locale)) {
+            throw new RowImportException(__('imports.invalid_locale', ['column' => 'locale', 'value' => $text]));
+        }
+
+        return $locale;
     }
 }

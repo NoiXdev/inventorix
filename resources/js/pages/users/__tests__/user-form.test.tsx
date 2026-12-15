@@ -56,6 +56,23 @@ describe('UserForm', () => {
     });
 });
 
+describe('UserForm language', () => {
+    it('renders the language select with the default row naming the default language', () => {
+        initials.length = 0;
+        render(<UserForm submitUrl="/app/users" method="post" defaultLocale="de" />);
+        expect(screen.getByLabelText('Language')).toBeInTheDocument();
+        expect(screen.getAllByText('Default (Deutsch)')[0]).toBeInTheDocument();
+        expect(initials[0]).toHaveProperty('locale', '');
+    });
+
+    it('starts from the user own language', () => {
+        initials.length = 0;
+        render(<UserForm initial={{ id: 'u1', firstname: 'A', lastname: 'B', email: null, login_enabled: false, locale: 'en' }} submitUrl="/app/users/u1" method="put" />);
+        expect(initials[0]).toHaveProperty('locale', 'en');
+        expect(screen.getAllByText('English')[0]).toBeInTheDocument();
+    });
+});
+
 describe('UserForm groups and permissions', () => {
     const catalogue = [
         { section: 'system', label: 'System', permissions: [{ value: 'superuser', label: 'Superuser' }, { value: 'admin', label: 'Admin' }] },

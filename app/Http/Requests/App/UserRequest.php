@@ -7,6 +7,7 @@ namespace App\Http\Requests\App;
 use App\Enums\Permission;
 use App\Models\Group;
 use App\Models\User;
+use App\Support\Locale\Locales;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,6 +43,7 @@ class UserRequest extends FormRequest
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', ...($this->filled('start_date') ? ['after_or_equal:start_date'] : [])],
             'notes' => ['nullable', 'string', 'max:10000'],
+            'locale' => ['nullable', Rule::in(Locales::SUPPORTED)],
             // Group membership and the per-user map need admin, and only a
             // superuser may change their own.
             'groups' => $assign ? ['sometimes', 'array'] : ['prohibited'],

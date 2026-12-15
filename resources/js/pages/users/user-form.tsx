@@ -1,5 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Button } from '@noix-dev/brix-react';
+import { t } from '@/lib/i18n';
+import { SelectField } from '@/components/form/select-field';
 import { TextField } from '@/components/form/text-field';
 import { DateField } from '@/components/form/date-field';
 import { ComboboxField } from '@/components/form/combobox-field';
@@ -16,6 +18,7 @@ interface Initial {
     employee_num?: string | null; jobtitle?: string | null; department_id?: string | null; manager_id?: string | null;
     location_id?: string | null; phone?: string | null; mobile?: string | null;
     start_date?: string | null; end_date?: string | null; notes?: string | null;
+    locale?: string | null;
 }
 export interface Option { value: string; label: string }
 export interface GroupOption { value: string; label: string; privileged: boolean }
@@ -28,9 +31,15 @@ interface Props {
     canAssignPrivileged?: boolean;
     effective?: Record<string, EffectivePermission>;
     departmentOptions?: Option[]; locationOptions?: Option[]; managerOptions?: Option[];
+    /** The instance default language; shown in the "Default (…)" choice of the language select. */
+    defaultLocale?: 'de' | 'en';
 }
 
-export function UserForm({ initial, submitUrl, method, isSelf, groupOptions = [], catalogue = [], canAssign = false, canAssignPrivileged = false, effective, departmentOptions = [], locationOptions = [], managerOptions = [] }: Props) {
+const LOCALES = ['de', 'en'] as const;
+// The select cannot hold '' (the form value for "no own language"), so the default row uses this stand-in.
+const DEFAULT = 'default';
+
+export function UserForm({ initial, submitUrl, method, isSelf, groupOptions = [], catalogue = [], canAssign = false, canAssignPrivileged = false, effective, departmentOptions = [], locationOptions = [], managerOptions = [], defaultLocale = 'de' }: Props) {
     const form = useForm({
         firstname: initial?.firstname ?? '',
         lastname: initial?.lastname ?? '',
@@ -46,6 +55,7 @@ export function UserForm({ initial, submitUrl, method, isSelf, groupOptions = []
         start_date: initial?.start_date ?? '',
         end_date: initial?.end_date ?? '',
         notes: initial?.notes ?? '',
+        locale: initial?.locale ?? '',
         // The server prohibits these fields for actors who may not assign, so they are not part of the payload then.
         ...(canAssign ? { groups: initial?.groups ?? [], permissions: (initial?.permissions ?? {}) as PermissionMap } : {}),
     });
@@ -63,6 +73,11 @@ export function UserForm({ initial, submitUrl, method, isSelf, groupOptions = []
                     <TextField id="firstname" label="First name" required autoFocus value={form.data.firstname} onChange={(v) => form.setData('firstname', v)} error={form.errors.firstname} />
                     <TextField id="lastname" label="Last name" required value={form.data.lastname} onChange={(v) => form.setData('lastname', v)} error={form.errors.lastname} />
                     <TextField id="email" label="Email" value={form.data.email} onChange={(v) => form.setData('email', v)} error={form.errors.email} />
+                    <SelectField id="locale" label={t('common.language.label')} value={form.data.locale || DEFAULT} onChange={(v) => form.setData('locale', v === DEFAULT ? '' : v)} error={form.errors.locale}
+                        options={[
+                            { value: DEFAULT, label: t('common.language.default', { language: t(`common.language.${defaultLocale}`) }) },
+                            ...LOCALES.map((l) => ({ value: l, label: t(`common.language.${l}`) })),
+                        ]} />
                 </FormCardContent>
             </FormCard>
 
