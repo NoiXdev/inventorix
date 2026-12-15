@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\HandoverSigned;
 use App\Models\Handover;
+use App\Support\Locale\Locales;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -25,7 +26,7 @@ class GenerateHandoverPdf implements ShouldQueue
 
     public function handle(): void
     {
-        $handover = Handover::with(['assets.model', 'createdBy'])->findOrFail($this->handoverId);
+        $handover = Handover::with(['assets.model', 'createdBy', 'recipientUser'])->findOrFail($this->handoverId);
         $disk = config('handover.disk');
 
         $signatureBytes = Storage::disk($disk)->get($handover->signature_path);
@@ -36,11 +37,7 @@ class GenerateHandoverPdf implements ShouldQueue
 
         $signatureBase64 = base64_encode($signatureBytes);
 
-        $pdf = Pdf::loadView('pdf.handover', [
-            'handover' => $handover,
-            'signatureBase64' => $signatureBase64,
-            'companyName' => config('handover.company.name'),
-        ])->setPaper(
+        $pdf = Pdf::loadHTML(self::renderHtml($handover, $signatureBase64))->setPaper(
             config('handover.pdf.paper'),
             config('handover.pdf.orientation'),
         );
@@ -53,9 +50,29 @@ class GenerateHandoverPdf implements ShouldQueue
         if ($handover->recipient_email) {
             Mail::to($handover->recipient_email)
                 ->bcc(optional($handover->createdBy)->email)
+                ->locale(self::locale($handover))
                 ->send(new HandoverSigned($handover->id));
 
             $handover->update(['email_sent_at' => now()]);
         }
+    }
+
+    /**
+     * The record's HTML in the language of the person it is for. Queue workers run
+     * in APP_LOCALE, so the locale is always set explicitly, never inherited.
+     */
+    public static function renderHtml(Handover $handover, string $signatureBase64): string
+    {
+        return Locales::using(self::locale($handover), fn (): string => view('pdf.handover', [
+            'handover' => $handover,
+            'signatureBase64' => $signatureBase64,
+            'companyName' => config('handover.company.name'),
+        ])->render());
+    }
+
+    /** The recipient employee's language; external recipients get the default. */
+    private static function locale(Handover $handover): string
+    {
+        return Locales::forUser($handover->recipientUser);
     }
 }

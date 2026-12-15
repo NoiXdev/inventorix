@@ -21,6 +21,7 @@ use App\Settings\MailSettings;
 use App\Settings\StorageSettings;
 use App\Settings\WarrantySettings;
 use App\Support\ApplySettings;
+use App\Support\Locale\Locales;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -169,7 +170,7 @@ class SettingsController extends Controller
         $this->persistMail($data);
 
         try {
-            Mail::to($data['email'])->send(new TestMail);
+            Mail::to($data['email'])->locale(Locales::default())->send(new TestMail);
 
             return back()->with('success', trans('settings.mail.test.success_body', ['email' => $data['email']]));
         } catch (Throwable $e) {
@@ -209,7 +210,7 @@ class SettingsController extends Controller
         }
 
         try {
-            Mail::to($settings->recipients)->send(new WarrantyExpiryDigest($results));
+            Mail::to($settings->recipients)->locale(Locales::default())->send(new WarrantyExpiryDigest($results));
 
             return back()->with('success', trans('settings.warranty.test.success_body', ['count' => count($settings->recipients)]));
         } catch (Throwable $e) {

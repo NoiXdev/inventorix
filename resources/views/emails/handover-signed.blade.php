@@ -1,6 +1,6 @@
 <p>{{ trans('handover.mail.intro', ['name' => $handover->recipient_name]) }}</p>
 
-<p>{{ trans('handover.mail.body', ['date' => $handover->signed_at->format('Y-m-d')]) }}</p>
+<p>{{ trans('handover.mail.body', ['date' => \App\Support\Locale\Formats::date($handover->signed_at)]) }}</p>
 
 <ul>
 @foreach($handover->assets as $asset)

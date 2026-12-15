@@ -14,6 +14,7 @@ use App\Models\License;
 use App\Models\User;
 use App\Settings\AlertSettings;
 use App\Settings\GeneralSettings;
+use App\Support\Locale\Locales;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -65,7 +66,7 @@ class AcceptanceService
         if (filled($user->email) && ($acceptance || $eula !== null || $category->checkin_email)) {
             $url = $acceptance ? $this->link($acceptance) : null;
             $name = $this->name($item);
-            Mail::to($user->email)->queue((new ItemCheckedOut($user, $name, $eula, $url))->afterCommit());
+            Mail::to($user)->queue((new ItemCheckedOut($user, $name, $eula, $url))->afterCommit());
         }
 
         return $acceptance;
@@ -88,7 +89,7 @@ class AcceptanceService
         $category = $this->category($item);
         if ($user !== null && filled($user->email) && $category?->checkin_email) {
             $name = $this->name($item);
-            Mail::to($user->email)->queue((new ItemCheckedIn($user, $name))->afterCommit());
+            Mail::to($user)->queue((new ItemCheckedIn($user, $name))->afterCommit());
         }
     }
 
@@ -127,7 +128,7 @@ class AcceptanceService
         if (! $acceptance->isPending() || $user === null || blank($user->email)) {
             return false;
         }
-        Mail::to($user->email)->queue(new ItemCheckedOut($user, $acceptance->item_name, $acceptance->eula_text, $this->link($acceptance), reminder: true));
+        Mail::to($user)->queue(new ItemCheckedOut($user, $acceptance->item_name, $acceptance->eula_text, $this->link($acceptance), reminder: true));
         $acceptance->forceFill(['reminded_at' => now()])->save();
 
         return true;
@@ -181,7 +182,7 @@ class AcceptanceService
             $category = $item ? $this->category($item) : null;
             if ($category?->alert_on_response && $this->alerts->recipients !== []) {
                 $recipients = $this->alerts->recipients;
-                Mail::to($recipients)->queue((new AcceptanceResponse($locked->fresh('user')))->afterCommit());
+                Mail::to($recipients)->locale(Locales::default())->queue((new AcceptanceResponse($locked->fresh('user')))->afterCommit());
             }
 
             $acceptance->setRawAttributes($locked->getAttributes(), true);

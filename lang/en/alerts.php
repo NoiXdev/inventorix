@@ -51,6 +51,7 @@ return [
             'seats_held' => 'License seats',
             'accessories' => 'Accessories',
         ],
+        'min' => 'min. :amount',
         'outro' => 'This message was sent automatically by Inventorix.',
     ],
 ];

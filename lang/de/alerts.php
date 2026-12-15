@@ -51,6 +51,7 @@ return [
             'seats_held' => 'Lizenzplätze',
             'accessories' => 'Zubehör',
         ],
+        'min' => 'min. :amount',
         'outro' => 'Diese Nachricht wurde automatisch von Inventorix versendet.',
     ],
 ];

@@ -78,6 +78,9 @@ return [
         'terms' => 'Vereinbarung',
         'signature' => 'Unterschrift',
         'state_transition' => ':from → :to',
+        'model' => 'Modell',
+        'serial' => 'Seriennummer',
+        'status' => 'Status',
     ],
     'mail' => [
         'subject' => 'Übergabeprotokoll — :type',

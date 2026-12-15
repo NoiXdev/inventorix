@@ -6,6 +6,7 @@ use App\Mail\WarrantyExpiryDigest;
 use App\Models\WarrantyNotification;
 use App\Services\WarrantyScanner;
 use App\Settings\WarrantySettings;
+use App\Support\Locale\Locales;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -33,7 +34,7 @@ class ScanWarrantyExpiries extends Command
         }
 
         try {
-            Mail::to($settings->recipients)->send(new WarrantyExpiryDigest($results));
+            Mail::to($settings->recipients)->locale(Locales::default())->send(new WarrantyExpiryDigest($results));
         } catch (Throwable $e) {
             $this->error('Failed to send warranty digest: '.$e->getMessage());
             report($e);

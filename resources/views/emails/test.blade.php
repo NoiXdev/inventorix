@@ -1,7 +1,7 @@
 <x-mail::message>
-# Test email
+# {{ trans('settings.mail.test_mail.heading') }}
 
-If you are reading this, your Inventorix mail settings are working.
+{{ trans('settings.mail.test_mail.body') }}
 
-This message was sent from the **Mail settings** page.
+{{ trans('settings.mail.test_mail.source') }}
 </x-mail::message>

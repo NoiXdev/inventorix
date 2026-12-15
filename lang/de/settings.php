@@ -56,6 +56,12 @@ return [
             'success_body' => 'Gesendet an :email.',
             'failure_title' => 'Test-E-Mail fehlgeschlagen',
         ],
+        'test_mail' => [
+            'subject' => 'Inventorix-Test-E-Mail',
+            'heading' => 'Test-E-Mail',
+            'body' => 'Wenn Sie diese Nachricht lesen, funktionieren Ihre Inventorix-E-Mail-Einstellungen.',
+            'source' => 'Diese Nachricht wurde über die Seite **E-Mail-Einstellungen** gesendet.',
+        ],
     ],
     'general' => [
         'nav' => 'Allgemein',

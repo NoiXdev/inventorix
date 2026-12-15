@@ -78,6 +78,9 @@ return [
         'terms' => 'Agreement',
         'signature' => 'Signature',
         'state_transition' => ':from → :to',
+        'model' => 'Model',
+        'serial' => 'Serial number',
+        'status' => 'Status',
     ],
     'mail' => [
         'subject' => 'Handover record — :type',

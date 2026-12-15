@@ -14,6 +14,7 @@ use App\Models\Consumable;
 use App\Models\License;
 use App\Models\User;
 use App\Settings\AlertSettings;
+use App\Support\Locale\Locales;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -144,7 +145,7 @@ class AlertService
         if (($sections === [] && $licenses === []) || $this->settings->recipients === []) {
             return 0;
         }
-        Mail::to($this->settings->recipients)->send(new AlertsDigest($sections, $licenses));
+        Mail::to($this->settings->recipients)->locale(Locales::default())->send(new AlertsDigest($sections, $licenses));
 
         return array_sum(array_map(fn (Collection $c) => $c->count(), [...$sections, ...$licenses]));
     }
@@ -173,7 +174,7 @@ class AlertService
             /** @var User $user */
             $user = $assets->first()->assignee;
             try {
-                Mail::to($user->email)->send(new CheckinReminderMail($user, $assets->values()));
+                Mail::to($user)->send(new CheckinReminderMail($user, $assets->values()));
             } catch (Throwable $e) {
                 // One bad address must not stop the others; it is retried tomorrow.
                 report($e);

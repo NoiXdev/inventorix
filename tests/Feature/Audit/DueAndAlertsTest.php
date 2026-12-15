@@ -181,7 +181,9 @@ class DueAndAlertsTest extends TestCase
         $this->checkinOverdue->assignee->forceFill(['email' => 'bad@example.test'])->save();
         $sent = [];
         Mail::shouldReceive('to')->andReturnUsing(function ($to) use (&$sent) {
+            $to = $to instanceof User ? $to->email : $to; // users are passed as models (their locale)
             $pending = \Mockery::mock();
+            $pending->shouldReceive('locale')->andReturnSelf();
             $pending->shouldReceive('send')->andReturnUsing(function ($mailable) use ($to, &$sent) {
                 if ($to === 'bad@example.test') {
                     throw new \RuntimeException('550 mailbox unavailable');

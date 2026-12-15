@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <title>{{ trans('handover.pdf.title') }}</title>
@@ -38,14 +38,14 @@
         <thead>
             <tr>
                 <th>#</th>
-                <th>Modell</th>
-                <th>Seriennummer</th>
-                <th>{{ trans('handover.pdf.state_transition', ['from' => '', 'to' => '']) }}</th>
+                <th>{{ trans('handover.pdf.model') }}</th>
+                <th>{{ trans('handover.pdf.serial') }}</th>
+                <th>{{ trans('handover.pdf.status') }}</th>
             </tr>
         </thead>
         <tbody>
             @php($statusNames = \App\Models\StatusLabel::names())
-    @foreach($handover->assets as $i => $asset)
+            @foreach($handover->assets as $i => $asset)
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ optional($asset->model)->name }}</td>
@@ -76,14 +76,14 @@
 
     <h2>{{ trans('handover.pdf.signature') }}</h2>
     <div class="signature">
-        <img src="data:image/png;base64,{{ $signatureBase64 }}" alt="signature">
-        <div>{{ $handover->recipient_name }} — {{ $handover->signed_at->format('Y-m-d H:i') }}</div>
+        <img src="data:image/png;base64,{{ $signatureBase64 }}" alt="{{ trans('handover.pdf.signature') }}">
+        <div>{{ $handover->recipient_name }} — {{ \App\Support\Locale\Formats::dateTime($handover->signed_at) }} UTC</div>
     </div>
 
     <h2>{{ trans('handover.pdf.handed_by') }}</h2>
     <div>
         {{ optional($handover->createdBy)->name }}<br>
-        {{ trans('handover.pdf.signed_at') }}: {{ $handover->signed_at->format('Y-m-d H:i') }} UTC
+        {{ trans('handover.pdf.signed_at') }}: {{ \App\Support\Locale\Formats::dateTime($handover->signed_at) }} UTC
         @if($handover->signature_ip)
             <br>{{ trans('handover.pdf.signed_ip') }}: {{ $handover->signature_ip }}
         @endif

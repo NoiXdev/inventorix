@@ -4,6 +4,8 @@ namespace App\Support\Locale;
 
 use App\Models\User;
 use App\Settings\GeneralSettings;
+use Closure;
+use Illuminate\Support\Facades\App;
 
 /** The interface languages and how one is picked for a user. */
 final class Locales
@@ -38,6 +40,28 @@ final class Locales
         $locale = $user?->locale;
 
         return self::isSupported($locale) ? $locale : self::default();
+    }
+
+    /**
+     * Run the callback with the app locale set to $locale, restoring the previous one afterwards.
+     * CLI, queue and scheduler runs use APP_LOCALE, so documents set their locale explicitly.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public static function using(string $locale, Closure $callback): mixed
+    {
+        $original = App::getLocale();
+
+        try {
+            App::setLocale($locale);
+
+            return $callback();
+        } finally {
+            App::setLocale($original);
+        }
     }
 
     public static function intlTag(string $locale): string

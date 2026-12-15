@@ -56,6 +56,12 @@ return [
             'success_body' => 'Sent to :email.',
             'failure_title' => 'Test email failed',
         ],
+        'test_mail' => [
+            'subject' => 'Inventorix test email',
+            'heading' => 'Test email',
+            'body' => 'If you are reading this, your Inventorix mail settings are working.',
+            'source' => 'This message was sent from the **Mail settings** page.',
+        ],
     ],
     'general' => [
         'nav' => 'General',
