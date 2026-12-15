@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { Copy, Send } from 'lucide-react';
 import { notify } from '@/lib/notify';
+import { t } from '@/lib/i18n';
 import AppLayout from '@/layouts/app-layout';
 import { Badge, Button, type StateTone } from '@noix-dev/brix-react';
 import { DataTable } from '@/components/data-table/data-table';
@@ -14,28 +15,37 @@ interface Row {
     status: 'pending' | 'accepted' | 'declined'; sent_at: string | null; answered_at: string | null; note: string | null;
 }
 
-const STATUS_BADGE: Record<Row['status'], { label: string; tone: StateTone }> = {
-    pending: { label: 'Pending', tone: 'warning' },
-    accepted: { label: 'Accepted', tone: 'success' },
-    declined: { label: 'Declined', tone: 'danger' },
-};
-const TYPE_LABEL: Record<string, string> = { asset: 'Asset', accessory: 'Accessory', license: 'License', consumable: 'Consumable' };
+const statusBadge = (status: Row['status']): { label: string; tone: StateTone } => ({
+    pending: { label: t('acceptance.status.pending'), tone: 'warning' as const },
+    accepted: { label: t('acceptance.status.accepted'), tone: 'success' as const },
+    declined: { label: t('acceptance.status.declined'), tone: 'danger' as const },
+})[status];
 
-const columns: TableColumn<Row>[] = [
+const typeLabel = (type: string): string => {
+    switch (type) {
+        case 'asset': return t('acceptance.type.asset');
+        case 'accessory': return t('acceptance.type.accessory');
+        case 'license': return t('acceptance.type.license');
+        case 'consumable': return t('acceptance.type.consumable');
+        default: return type;
+    }
+};
+
+const columns = (): TableColumn<Row>[] => [
     {
-        key: 'item', label: 'Item',
+        key: 'item', label: t('acceptance.index.item'),
         cell: (row) => (
             <span>
-                <span className="text-xs text-muted-foreground">{TYPE_LABEL[row.item_type] ?? row.item_type}: </span>
+                <span className="text-xs text-muted-foreground">{typeLabel(row.item_type)}: </span>
                 {row.item_url ? <Link href={row.item_url} className="hover:underline">{row.item_name}</Link> : row.item_name}
             </span>
         ),
     },
-    { key: 'user', label: 'User', cell: (row) => row.user_url ? <Link href={row.user_url} className="hover:underline">{row.user_name}</Link> : (row.user_name ?? '—') },
-    { key: 'status', label: 'Status', cell: (row) => <Badge tone={STATUS_BADGE[row.status].tone} dot>{STATUS_BADGE[row.status].label}</Badge> },
-    { key: 'sent', label: 'Link sent', cell: (row) => row.sent_at ?? '—' },
-    { key: 'answered', label: 'Answered', cell: (row) => row.answered_at ?? '—' },
-    { key: 'note', label: 'Note', cell: (row) => <span className="line-clamp-1 max-w-64">{row.note ?? ''}</span> },
+    { key: 'user', label: t('acceptance.index.user'), cell: (row) => row.user_url ? <Link href={row.user_url} className="hover:underline">{row.user_name}</Link> : (row.user_name ?? '—') },
+    { key: 'status', label: t('acceptance.index.status'), cell: (row) => <Badge tone={statusBadge(row.status).tone} dot>{statusBadge(row.status).label}</Badge> },
+    { key: 'sent', label: t('acceptance.index.sent'), cell: (row) => row.sent_at ?? '—' },
+    { key: 'answered', label: t('acceptance.index.answered'), cell: (row) => row.answered_at ?? '—' },
+    { key: 'note', label: t('acceptance.index.note'), cell: (row) => <span className="line-clamp-1 max-w-64">{row.note ?? ''}</span> },
 ];
 
 const rowActions = (row: Row) => {
@@ -43,17 +53,17 @@ const rowActions = (row: Row) => {
     return (
         <div className="flex justify-end gap-1">
             {row.link && (
-                <Button size="icon" variant="ghost" aria-label={`Copy link for ${who}`} tooltip onClick={() => {
+                <Button size="icon" variant="ghost" aria-label={t('acceptance.index.copy_link', { who })} tooltip onClick={() => {
                     void navigator.clipboard?.writeText(row.link!).then(
-                        () => notify.success('Link copied. It is valid for 30 days.'),
-                        () => notify.error('Could not copy the link.'),
+                        () => notify.success(t('acceptance.index.link_copied')),
+                        () => notify.error(t('acceptance.index.copy_failed')),
                     );
                 }}>
                     <Copy className="h-4 w-4" />
                 </Button>
             )}
             {row.can_remind && (
-                <Button size="icon" variant="ghost" aria-label={`Send again to ${who}`} tooltip
+                <Button size="icon" variant="ghost" aria-label={t('acceptance.index.send_again', { who })} tooltip
                     onClick={() => router.post(`/app/acceptances/${row.id}/remind`, {}, { preserveScroll: true })}>
                     <Send className="h-4 w-4" />
                 </Button>
@@ -62,19 +72,19 @@ const rowActions = (row: Row) => {
     );
 };
 
-const STATUS_OPTIONS = [
-    { value: 'pending', label: 'Pending' },
-    { value: 'accepted', label: 'Accepted' },
-    { value: 'declined', label: 'Declined' },
-    { value: 'all', label: 'All' },
+const statusOptions = () => [
+    { value: 'pending', label: t('acceptance.status.pending') },
+    { value: 'accepted', label: t('acceptance.status.accepted') },
+    { value: 'declined', label: t('acceptance.status.declined') },
+    { value: 'all', label: t('acceptance.status.all') },
 ];
 
 export default function AcceptancesIndex({ acceptances }: { acceptances: { data: Row[]; meta: PaginationMeta }; status: string }) {
     return (
-        <AppLayout title="Acceptances" breadcrumbs={[{ label: 'Acceptances' }]}
-            description="Items from categories that require acceptance. Users answer through the link in their email, without logging in.">
-            <DataTable columns={columns} rows={acceptances.data} pagination={acceptances.meta} baseUrl="/app/acceptances"
-                filters={[{ key: 'status', label: 'Status', options: STATUS_OPTIONS }]} getRowId={(r) => r.id} actions={rowActions} />
+        <AppLayout title={t('acceptance.index.title')} breadcrumbs={[{ label: t('acceptance.index.title') }]}
+            description={t('acceptance.index.description')}>
+            <DataTable columns={columns()} rows={acceptances.data} pagination={acceptances.meta} baseUrl="/app/acceptances"
+                filters={[{ key: 'status', label: t('acceptance.index.status'), options: statusOptions() }]} getRowId={(r) => r.id} actions={rowActions} />
         </AppLayout>
     );
 }

@@ -19,4 +19,10 @@ return [
         'en' => 'English',
     ],
     'loading' => 'Wird geladen …',
+    'search_placeholder' => 'Suchen …',
+    'select' => ':label auswählen …',
+    'all' => 'Alle',
+    'optional' => 'Optional',
+    'required' => 'erforderlich',
+    'none' => 'Keine',
 ];

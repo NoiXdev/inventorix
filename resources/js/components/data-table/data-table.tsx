@@ -11,6 +11,7 @@ import { forgetPendingQuery, visitTable } from './use-table-query';
 import { useColumnLayout, visibleKeysOf, withVisibleKeys } from './use-column-layout';
 import { BulkActionBar } from './bulk-action-bar';
 import type { FilterConfig, PaginationMeta, TableColumn } from './types';
+import { t } from '@/lib/i18n';
 
 interface Props<T> {
     columns: TableColumn<T>[];
@@ -77,7 +78,7 @@ export function DataTable<T>({
     };
 
     const activeFilters: ActiveFilter[] = [
-        ...(params.get('search') ? [{ id: 'search', label: `Search: ${params.get('search')}` }] : []),
+        ...(params.get('search') ? [{ id: 'search', label: t('table.search_active', { value: params.get('search') ?? '' }) }] : []),
         ...filters.flatMap((f) => {
             const value = params.get(`filter[${f.key}]`);
             if (!value) return [];
@@ -152,13 +153,13 @@ export function DataTable<T>({
                     toolbar={showsFilterBar ? ({ columnMenu }) => (
                         <>
                             <FilterBar
-                                label="Filter results"
+                                label={t('table.filter_results')}
                                 className="min-w-0 flex-1"
                                 activeCount={activeFilters.length}
                                 search={searchable ? (
                                     <SearchField
-                                        label="Search"
-                                        placeholder="Search…"
+                                        label={t('common.search')}
+                                        placeholder={t('common.search_placeholder')}
                                         value={search}
                                         onValueChange={setSearch}
                                         onSearch={runSearch}
@@ -178,7 +179,7 @@ export function DataTable<T>({
                                             <SelectValue placeholder={f.label} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value={ALL}>All {f.label}</SelectItem>
+                                            <SelectItem value={ALL}>{t('table.all_of', { label: f.label })}</SelectItem>
                                             {f.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
                                         </SelectContent>
                                     </Select>

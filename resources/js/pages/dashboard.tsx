@@ -4,9 +4,10 @@ import {
     Card, CardContent, CardHeader, CardTitle, EmptyState, StatTile,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn,
 } from '@noix-dev/brix-react';
+import { t } from '@/lib/i18n';
 
 // Don't hijack clicks that land on the row's own links.
-const isInteractive = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('a, button');
+const isInteractive = (target: EventTarget | null): boolean => target instanceof Element && !!target.closest('a, button');
 
 function openRow(href: string, newTab: boolean, e: React.MouseEvent): void {
     if (isInteractive(e.target)) return;
@@ -48,32 +49,32 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
     const nothing = !stats && !due && !warranty && !latestDocuments && !openMaintenances && !warrantyExpiring;
 
     return (
-        <AppLayout title="Dashboard" breadcrumbs={[{ label: 'Dashboard' }]}>
-            {nothing && <EmptyState title="Nothing to show yet" description="Your account has no dashboard widgets." />}
+        <AppLayout title={t('dashboard.title')} breadcrumbs={[{ label: t('dashboard.title') }]}>
+            {nothing && <EmptyState title={t('dashboard.nothing')} description={t('dashboard.nothing_description')} />}
 
             {(stats || warranty) && (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {stats && <StatTile label="Assets" value={stats.assets} />}
-                    {warranty && <StatTile label="Warranty expired" value={warranty.expired} state={{ label: 'Expired', tone: 'danger' }} valueTone />}
-                    {warranty && <StatTile label="Expiring ≤ 30 days" value={warranty.soon_30} state={{ label: 'Soon', tone: 'warning' }} valueTone />}
-                    {warranty && <StatTile label="Expiring ≤ 90 days" value={warranty.soon_90} state={{ label: 'Upcoming', tone: 'info' }} valueTone />}
+                    {stats && <StatTile label={t('dashboard.assets')} value={stats.assets} />}
+                    {warranty && <StatTile label={t('dashboard.warranty_expired')} value={warranty.expired} state={{ label: t('dashboard.state_expired'), tone: 'danger' }} valueTone />}
+                    {warranty && <StatTile label={t('dashboard.expiring', { days: 30 })} value={warranty.soon_30} state={{ label: t('dashboard.state_soon'), tone: 'warning' }} valueTone />}
+                    {warranty && <StatTile label={t('dashboard.expiring', { days: 90 })} value={warranty.soon_90} state={{ label: t('dashboard.state_upcoming'), tone: 'info' }} valueTone />}
                 </div>
             )}
 
             {due && (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <StatTile label="Check-ins overdue" value={due.checkin_overdue} to={dueHref('checkin_overdue')} state={{ label: 'Overdue', tone: 'danger' }} valueTone />
-                    <StatTile label="Check-ins due soon" value={due.checkin_due} to={dueHref('checkin_due')} state={{ label: 'Due', tone: 'warning' }} valueTone />
-                    <StatTile label="Audits overdue" value={due.audit_overdue} to={dueHref('audit_overdue')} state={{ label: 'Overdue', tone: 'danger' }} valueTone />
-                    <StatTile label="Audits due soon" value={due.audit_due} to={dueHref('audit_due')} state={{ label: 'Due', tone: 'warning' }} valueTone />
+                    <StatTile label={t('dashboard.checkins_overdue')} value={due.checkin_overdue} to={dueHref('checkin_overdue')} state={{ label: t('dashboard.state_overdue'), tone: 'danger' }} valueTone />
+                    <StatTile label={t('dashboard.checkins_due')} value={due.checkin_due} to={dueHref('checkin_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone />
+                    <StatTile label={t('dashboard.audits_overdue')} value={due.audit_overdue} to={dueHref('audit_overdue')} state={{ label: t('dashboard.state_overdue'), tone: 'danger' }} valueTone />
+                    <StatTile label={t('dashboard.audits_due')} value={due.audit_due} to={dueHref('audit_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone />
                 </div>
             )}
 
             <div className="grid gap-4 lg:grid-cols-3">
-                {latestDocuments && <Panel title="Latest documents">
-                    {latestDocuments.length === 0 ? <Empty>No documents.</Empty> : (
+                {latestDocuments && <Panel title={t('dashboard.latest_documents')}>
+                    {latestDocuments.length === 0 ? <Empty>{t('dashboard.no_documents')}</Empty> : (
                         <Table>
-                            <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Category</TableHead><TableHead>Attached to</TableHead><TableHead>Uploaded by</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>{t('dashboard.doc_title')}</TableHead><TableHead>{t('dashboard.doc_category')}</TableHead><TableHead>{t('dashboard.doc_attached_to')}</TableHead><TableHead>{t('dashboard.doc_uploaded_by')}</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {latestDocuments.map((d) => (
                                     <TableRow key={d.id} className="cursor-pointer" onClick={(e) => openRow(d.url, true, e)}>
@@ -88,10 +89,10 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                     )}
                 </Panel>}
 
-                {openMaintenances && <Panel title="Open maintenances">
-                    {openMaintenances.length === 0 ? <Empty>No open maintenances.</Empty> : (
+                {openMaintenances && <Panel title={t('dashboard.open_maintenances')}>
+                    {openMaintenances.length === 0 ? <Empty>{t('dashboard.no_open_maintenances')}</Empty> : (
                         <Table>
-                            <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Model</TableHead><TableHead>Serial</TableHead><TableHead>Days open</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>{t('dashboard.maint_title')}</TableHead><TableHead>{t('dashboard.maint_type')}</TableHead><TableHead>{t('dashboard.maint_model')}</TableHead><TableHead>{t('dashboard.maint_serial')}</TableHead><TableHead>{t('dashboard.maint_days_open')}</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {openMaintenances.map((i) => (
                                     <TableRow key={i.id} className={cn(i.asset_url && 'cursor-pointer')} onClick={i.asset_url ? (e) => openRow(i.asset_url!, false, e) : undefined}>
@@ -107,10 +108,10 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                     )}
                 </Panel>}
 
-                {warrantyExpiring && <Panel title="Warranty expiring">
-                    {warrantyExpiring.length === 0 ? <Empty>No upcoming expirations.</Empty> : (
+                {warrantyExpiring && <Panel title={t('dashboard.warranty_expiring')}>
+                    {warrantyExpiring.length === 0 ? <Empty>{t('dashboard.no_expirations')}</Empty> : (
                         <Table>
-                            <TableHeader><TableRow><TableHead>Assigned to</TableHead><TableHead>Model</TableHead><TableHead>Warranty end</TableHead><TableHead>Days left</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>{t('dashboard.warranty_assigned_to')}</TableHead><TableHead>{t('dashboard.warranty_model')}</TableHead><TableHead>{t('dashboard.warranty_end')}</TableHead><TableHead>{t('dashboard.warranty_days_left')}</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {warrantyExpiring.map((w) => (
                                     <TableRow key={w.id} className="cursor-pointer" onClick={(e) => openRow(w.asset_url, false, e)}>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import { Badge, Button, Dialog } from '@noix-dev/brix-react';
 import { FileField } from '@/components/form/file-field';
+import { t } from '@/lib/i18n';
 
 export interface ImportColumn {
     name: string;
@@ -39,37 +40,36 @@ export function ImportDialog({ area, label, columns, canImport }: Props) {
 
     return (
         <>
-            <Button variant="outline" onClick={() => setOpen(true)}>Import</Button>
-            <Dialog open={open} onOpenChange={setOpen} title={`Import ${label}`} aria-describedby={descriptionId}>
+            <Button variant="outline" onClick={() => setOpen(true)}>{t('imports.button')}</Button>
+            <Dialog open={open} onOpenChange={setOpen} title={t('imports.title', { label })} aria-describedby={descriptionId}>
                 <form onSubmit={submit} className="space-y-4">
                     <p id={descriptionId} className="text-sm text-muted-foreground">
-                        Upload an Excel (.xlsx) or CSV file, at most 2000 rows. The first row names the columns, in any
-                        order; unknown columns are ignored. Rows that fail are listed, the others are imported.
+                        {t('imports.help')}
                     </p>
                     {area !== 'locations' && (
                         <p className="text-sm text-muted-foreground">
-                            Import locations first — other imports create unknown locations at the top level.
+                            {t('imports.locations_first')}
                         </p>
                     )}
                     <Button variant="link" asChild className="px-0">
-                        <a href={`/app/${area}/import/template`}>Download template</a>
+                        <a href={`/app/${area}/import/template`}>{t('imports.download_template')}</a>
                     </Button>
                     {columns.length > 0 && (
-                        <ul className="max-h-56 space-y-1 overflow-y-auto text-sm" aria-label="Columns">
+                        <ul className="max-h-56 space-y-1 overflow-y-auto text-sm" aria-label={t('imports.columns')}>
                             {columns.map((c) => (
                                 <li key={c.name} className="flex flex-wrap items-baseline gap-x-2">
                                     <code className="font-mono">{c.name}</code>
-                                    {c.required && <Badge tone="warning">required</Badge>}
+                                    {c.required && <Badge tone="warning">{t('imports.required')}</Badge>}
                                     {c.help && <span className="text-muted-foreground">{c.help}</span>}
                                 </li>
                             ))}
                         </ul>
                     )}
-                    <FileField id={`${area}_import_file`} label="File" accept=".xlsx,.csv" hint="Excel (.xlsx) or CSV"
+                    <FileField id={`${area}_import_file`} label={t('imports.file')} accept=".xlsx,.csv" hint={t('imports.file_hint')}
                         value={form.data.file} onChange={(file) => form.setData('file', file)} error={form.errors.file} />
                     <div className="flex justify-end gap-2 pt-2">
-                        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                        <Button type="submit" loading={form.processing} disabled={!form.data.file}>Import</Button>
+                        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
+                        <Button type="submit" loading={form.processing} disabled={!form.data.file}>{t('imports.button')}</Button>
                     </div>
                 </form>
             </Dialog>

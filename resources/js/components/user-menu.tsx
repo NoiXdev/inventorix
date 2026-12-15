@@ -9,7 +9,7 @@ const LANGUAGE_NAMES: Record<string, string> = { de: 'Deutsch', en: 'English' };
 export function UserMenu() {
     const { auth, locale, availableLocales } = usePage<PageProps>().props;
     const user = auth.user;
-    const name = user?.name || user?.email || 'Account';
+    const name = user?.name || user?.email || t('nav.account');
     const active = isLocale(locale) ? locale : currentLocale();
     const locales = availableLocales?.length ? availableLocales : ['de', 'en'];
     return (

@@ -4,6 +4,7 @@ import { Button, Callout, CardContent, CardDescription, CardHeader, CardTitle, L
 import { FormError } from '@/components/form/form-error';
 import { TextareaField } from '@/components/form/textarea-field';
 import { SignaturePad } from '@/components/handover/signature-pad';
+import { t } from '@/lib/i18n';
 
 export interface AcceptanceData {
     item_name: string;
@@ -21,6 +22,12 @@ interface Props {
     headingAs?: 'h1' | 'h2';
 }
 
+function answeredText(a: AcceptanceData): string {
+    const date = a.answered_at;
+    if (a.status === 'accepted') return date ? t('acceptance.form.accepted_on', { date }) : t('acceptance.form.accepted');
+    return date ? t('acceptance.form.declined_on', { date }) : t('acceptance.form.declined');
+}
+
 /** Card body shared by the signed-link page and the in-app page: terms, signature, note, accept or decline. */
 export function AcceptanceForm({ acceptance, submitUrl, headingAs = 'h2' }: Props) {
     const signatureLabel = useId();
@@ -36,36 +43,35 @@ export function AcceptanceForm({ acceptance, submitUrl, headingAs = 'h2' }: Prop
             <CardHeader>
                 <CardTitle as={headingAs}>{acceptance.item_name}</CardTitle>
                 <CardDescription>
-                    {acceptance.user_name ? `For ${acceptance.user_name}. ` : ''}Please confirm that you received this item, or decline it.
+                    {acceptance.user_name ? t('acceptance.form.intro_for', { user: acceptance.user_name }) : t('acceptance.form.intro')}
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
                 {acceptance.status !== 'pending' ? (
                     <Callout role="status" tone={acceptance.status === 'accepted' ? 'success' : 'danger'}>
-                        {acceptance.status === 'accepted' ? 'Accepted' : 'Declined'}
-                        {acceptance.answered_at ? ` on ${acceptance.answered_at}` : ''}. Thank you, nothing else to do.
+                        {answeredText(acceptance)}
                     </Callout>
                 ) : (
                     <>
                         {acceptance.eula_text && (
                             <div className="space-y-2">
-                                <Subheading className="text-sm font-medium">Terms of use</Subheading>
+                                <Subheading className="text-sm font-medium">{t('acceptance.form.terms')}</Subheading>
                                 <div className="max-h-72 overflow-y-auto whitespace-pre-line break-words rounded-md border border-border bg-muted/40 p-3 text-sm">{acceptance.eula_text}</div>
                             </div>
                         )}
                         {/* A canvas is not labelable, so the label names the group around the pad. */}
                         <div role="group" aria-labelledby={signatureLabel} className="space-y-2">
-                            <Label id={signatureLabel}>Signature (optional)</Label>
+                            <Label id={signatureLabel}>{t('acceptance.form.signature')}</Label>
                             <SignaturePad value={form.data.signature_png} onChange={(v) => form.setData('signature_png', v)} />
                             <FormError message={form.errors.signature_png} />
                         </div>
-                        <TextareaField id="note" label="Note (optional)" value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
+                        <TextareaField id="note" label={t('acceptance.form.note')} value={form.data.note} onChange={(v) => form.setData('note', v)} error={form.errors.note} />
                         <FormError message={form.errors.decision} />
                         <div className="flex flex-wrap gap-2">
                             <Button onClick={() => answer('accept')} disabled={form.processing}>
-                                {acceptance.eula_text ? 'I accept the item and the terms' : 'I accept the item'}
+                                {acceptance.eula_text ? t('acceptance.form.accept_with_terms') : t('acceptance.form.accept')}
                             </Button>
-                            <Button variant="outline" onClick={() => answer('decline')} disabled={form.processing}>Decline</Button>
+                            <Button variant="outline" onClick={() => answer('decline')} disabled={form.processing}>{t('acceptance.form.decline')}</Button>
                         </div>
                     </>
                 )}

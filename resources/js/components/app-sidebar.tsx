@@ -3,6 +3,7 @@ import { NavItem, NavSection, NavSidebar } from '@noix-dev/brix-react';
 import { navGroups } from '@/config/nav';
 import { useCan } from '@/hooks/use-can';
 import type { PageProps } from '@/types';
+import { t } from '@/lib/i18n';
 
 export function AppSidebar({ className }: { className?: string }) {
     const { url, props } = usePage<PageProps>();
@@ -18,7 +19,7 @@ export function AppSidebar({ className }: { className?: string }) {
         .filter((group) => group.items.length > 0);
 
     return (
-        <NavSidebar aria-label="Main" className={className}>
+        <NavSidebar aria-label={t('nav.main')} className={className}>
             {groups.map((group) => (
                 <NavSection key={group.label} title={group.label}>
                     {group.items.map((item) => {

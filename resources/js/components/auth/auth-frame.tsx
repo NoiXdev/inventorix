@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { FrameSplit } from '@noix-dev/brix-react';
+import { t } from '@/lib/i18n';
 
 /** The Inventorix mark: an isometric box, drawn inline like the Brix icons. */
 export function InventorixMark({ className }: { className?: string }) {
@@ -26,10 +27,10 @@ function BrandPanel() {
             </div>
             <div>
                 <p className="max-w-[16ch] font-heading text-3xl leading-tight font-bold @max-[640px]/frame-split:max-w-none @max-[640px]/frame-split:text-lg">
-                    Every asset, in one place.
+                    {t('auth.brand.claim')}
                 </p>
                 <p className="mt-3 max-w-[38ch] opacity-85 @max-[640px]/frame-split:hidden">
-                    Track hardware, licenses, accessories and consumables for the whole company.
+                    {t('auth.brand.text')}
                 </p>
             </div>
             <small className="text-xs opacity-70 @max-[640px]/frame-split:hidden">

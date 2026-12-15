@@ -6,6 +6,7 @@ import { composeLabel } from '@/plugins/qr-print/layout';
 import { isWebUsbAvailable } from '@/plugins/qr-print/webusb-transport';
 import { DK_ROLLS, getRollById } from '@/plugins/qr-print/dk-rolls';
 import type { LabelItem, LayoutKind } from '@/plugins/qr-print/types';
+import { t } from '@/lib/i18n';
 
 const STORAGE_ROLL = 'qrPrint.lastRollId';
 const STORAGE_LAYOUT = 'qrPrint.lastLayout';
@@ -65,44 +66,44 @@ export function QrPrintModal({ open, items, onClose }: Props) {
     };
 
     const doPrint = async () => {
-        if (!paired) { setError('The printer is not connected.'); return; }
+        if (!paired) { setError(t('qr_print.not_connected')); return; }
         setPrinting(true); setError(null);
         localStorage.setItem(STORAGE_ROLL, rollId);
         localStorage.setItem(STORAGE_LAYOUT, layout);
         try {
             await controller.print({ items, roll: getRollById(rollId), layout }, (p) => setCompleted(p.completedLabels));
-            setStatus(`${items.length} of ${items.length} labels printed.`);
+            setStatus(t('qr_print.printed', { done: items.length, total: items.length }));
         } catch (e) { setError((e as Error).message); }
         finally { setPrinting(false); }
     };
 
-    const cancel = async () => { await controller.cancel(); setStatus(`Stopped after ${completed} of ${items.length} labels.`); setPrinting(false); };
+    const cancel = async () => { await controller.cancel(); setStatus(t('qr_print.stopped', { done: completed, total: items.length })); setPrinting(false); };
 
     const layouts: { value: LayoutKind; label: string; disabled: boolean }[] = [
-        { value: 'qr-only', label: 'QR code only', disabled: false },
-        { value: 'qr-uuid', label: 'QR + UUID', disabled: false },
-        { value: 'qr-asset', label: 'QR + asset info', disabled: !canUseAsset },
+        { value: 'qr-only', label: t('qr_print.layout_qr_only'), disabled: false },
+        { value: 'qr-uuid', label: t('qr_print.layout_qr_uuid'), disabled: false },
+        { value: 'qr-asset', label: t('qr_print.layout_qr_asset'), disabled: !canUseAsset },
     ];
 
     return (
-        <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }} title={`Print QR (${items.length})`}
-            description="Print QR labels on a Brother label printer over WebUSB.">
+        <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }} title={t('qr_print.title', { count: items.length })}
+            description={t('qr_print.description')}>
             {!webUsbSupported ? (
                 <Callout tone="warning">
-                    This browser does not support WebUSB. Please use Chrome or Edge over HTTPS.
+                    {t('qr_print.unsupported')}
                 </Callout>
             ) : (
                 <div className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <SelectField id="qr-roll" label="Label roll" value={rollId} onChange={setRollId}
+                        <SelectField id="qr-roll" label={t('qr_print.roll')} value={rollId} onChange={setRollId}
                             options={DK_ROLLS.map((r) => ({ value: r.id, label: r.label }))} />
                         <div className="space-y-2">
-                            <Label id="qr-layout-label">Layout</Label>
+                            <Label id="qr-layout-label">{t('qr_print.layout')}</Label>
                             <RadioGroup aria-labelledby="qr-layout-label" name="qr-layout" value={layout}
                                 onValueChange={(v) => setLayout(v as LayoutKind)}
                                 options={layouts.map((l) => ({
                                     value: l.value, label: l.label, disabled: l.disabled,
-                                    reason: l.disabled ? 'Needs asset data on every label.' : undefined,
+                                    reason: l.disabled ? t('qr_print.needs_asset_data') : undefined,
                                 }))} />
                         </div>
                     </div>
@@ -115,10 +116,10 @@ export function QrPrintModal({ open, items, onClose }: Props) {
 
                     <div className="flex gap-2">
                         {!paired
-                            ? <Button type="button" onClick={pair} loading={pairing}>Pair printer</Button>
-                            : <Button type="button" onClick={doPrint} loading={printing}>Print</Button>}
-                        {printing && <Button type="button" variant="outline" onClick={cancel}>Cancel</Button>}
-                        <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
+                            ? <Button type="button" onClick={pair} loading={pairing}>{t('qr_print.pair')}</Button>
+                            : <Button type="button" onClick={doPrint} loading={printing}>{t('qr_print.print')}</Button>}
+                        {printing && <Button type="button" variant="outline" onClick={cancel}>{t('common.cancel')}</Button>}
+                        <Button type="button" variant="ghost" onClick={onClose}>{t('common.close')}</Button>
                     </div>
                 </div>
             )}

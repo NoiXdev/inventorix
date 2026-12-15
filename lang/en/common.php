@@ -19,4 +19,10 @@ return [
         'de' => 'Deutsch',
         'en' => 'English',
     ],
+    'search_placeholder' => 'Search…',
+    'select' => 'Select :label…',
+    'all' => 'All',
+    'optional' => 'Optional',
+    'required' => 'required',
+    'none' => 'None',
 ];

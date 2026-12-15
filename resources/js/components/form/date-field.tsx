@@ -1,5 +1,6 @@
 import { FormField } from '@noix-dev/brix-react';
 import { DatePicker } from '@noix-dev/brix-react/date-picker';
+import { currentLocale, intlTag } from '@/lib/i18n';
 
 interface Props { id: string; label: string; value: string; onChange: (v: string) => void; error?: string; required?: boolean; hint?: string; }
 
@@ -8,7 +9,7 @@ export function DateField({ id, label, value, onChange, error, required, hint }:
     return (
         <FormField id={id} label={label} error={error} required={required} hint={hint}>
             {(field) => (
-                <DatePicker {...field.attrs} locale="en" format="DD.MM.YYYY" value={value} onValueChange={onChange} />
+                <DatePicker {...field.attrs} locale={intlTag(currentLocale())} format="DD.MM.YYYY" value={value} onValueChange={onChange} />
             )}
         </FormField>
     );

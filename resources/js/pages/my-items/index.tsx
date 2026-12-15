@@ -4,6 +4,7 @@ import {
     Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type StateTone,
 } from '@noix-dev/brix-react';
+import { t } from '@/lib/i18n';
 
 type Acceptance = 'pending' | 'accepted' | 'declined';
 interface AssetRow { id: string; name: string | null; asset_tag: string | null; model: string | null; serial: string | null; checked_out_at: string | null; acceptance: Acceptance | null; href: string | null }
@@ -18,11 +19,11 @@ interface Props {
     pendingAcceptances: Pending[];
 }
 
-const ACCEPTANCE: Record<Acceptance, { label: string; tone: StateTone }> = {
-    pending: { label: 'Pending', tone: 'warning' },
-    accepted: { label: 'Accepted', tone: 'success' },
-    declined: { label: 'Declined', tone: 'danger' },
-};
+const acceptanceBadge = (a: Acceptance): { label: string; tone: StateTone } => ({
+    pending: { label: t('acceptance.status.pending'), tone: 'warning' as const },
+    accepted: { label: t('acceptance.status.accepted'), tone: 'success' as const },
+    declined: { label: t('acceptance.status.declined'), tone: 'danger' as const },
+})[a];
 
 function Name({ name, href }: { name: string | null; href: string | null }) {
     if (!name) return <span className="text-muted-foreground">-</span>;
@@ -44,15 +45,15 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
     const empty = !assets.length && !licenses.length && !accessories.length && !consumables.length;
 
     return (
-        <AppLayout title="My items">
+        <AppLayout title={t('my_items.title')}>
             <div className="space-y-6">
                 {pendingAcceptances.length > 0 && (
-                    <Section title="Pending acceptances">
+                    <Section title={t('my_items.pending_acceptances')}>
                         <ul className="divide-y divide-border">
                             {pendingAcceptances.map((p) => (
                                 <li key={p.id} className="flex items-center justify-between py-2">
-                                    <span>{p.item_name}{p.sent_at && <span className="ml-2 text-sm text-muted-foreground">sent {p.sent_at}</span>}</span>
-                                    <Button asChild size="sm"><Link href={`/app/my-items/acceptances/${p.id}`}>Review</Link></Button>
+                                    <span>{p.item_name}{p.sent_at && <span className="ml-2 text-sm text-muted-foreground">{t('my_items.sent', { date: p.sent_at })}</span>}</span>
+                                    <Button asChild size="sm"><Link href={`/app/my-items/acceptances/${p.id}`}>{t('my_items.review')}</Link></Button>
                                 </li>
                             ))}
                         </ul>
@@ -60,10 +61,10 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
                 )}
 
                 {assets.length > 0 && (
-                    <Section title="Assets">
+                    <Section title={t('my_items.assets')}>
                         <Table>
                             <TableHeader><TableRow>
-                                <TableHead>Name</TableHead><TableHead>Asset tag</TableHead><TableHead>Model</TableHead><TableHead>Serial</TableHead><TableHead>Since</TableHead><TableHead>Acceptance</TableHead>
+                                <TableHead>{t('my_items.name')}</TableHead><TableHead>{t('my_items.asset_tag')}</TableHead><TableHead>{t('my_items.model')}</TableHead><TableHead>{t('my_items.serial')}</TableHead><TableHead>{t('my_items.since')}</TableHead><TableHead>{t('my_items.acceptance')}</TableHead>
                             </TableRow></TableHeader>
                             <TableBody>
                                 {assets.map((a) => (
@@ -73,7 +74,7 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
                                         <TableCell>{dash(a.model)}</TableCell>
                                         <TableCell>{dash(a.serial)}</TableCell>
                                         <TableCell>{dash(a.checked_out_at)}</TableCell>
-                                        <TableCell>{a.acceptance ? <Badge tone={ACCEPTANCE[a.acceptance].tone} dot>{ACCEPTANCE[a.acceptance].label}</Badge> : '-'}</TableCell>
+                                        <TableCell>{a.acceptance ? <Badge tone={acceptanceBadge(a.acceptance).tone} dot>{acceptanceBadge(a.acceptance).label}</Badge> : '-'}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -82,9 +83,9 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
                 )}
 
                 {licenses.length > 0 && (
-                    <Section title="Licenses">
+                    <Section title={t('my_items.licenses')}>
                         <Table>
-                            <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Since</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>{t('my_items.name')}</TableHead><TableHead>{t('my_items.since')}</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {licenses.map((l, i) => (
                                     <TableRow key={i}><TableCell><Name name={l.name} href={l.href} /></TableCell><TableCell>{dash(l.checked_out_at)}</TableCell></TableRow>
@@ -94,10 +95,10 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
                     </Section>
                 )}
 
-                {accessories.length > 0 && <QtySection title="Accessories" rows={accessories} />}
-                {consumables.length > 0 && <QtySection title="Consumables" rows={consumables} />}
+                {accessories.length > 0 && <QtySection title={t('my_items.accessories')} rows={accessories} />}
+                {consumables.length > 0 && <QtySection title={t('my_items.consumables')} rows={consumables} />}
 
-                {empty && <EmptyState title="No items" description="You have no items checked out." />}
+                {empty && <EmptyState title={t('my_items.empty')} description={t('my_items.empty_description')} />}
             </div>
         </AppLayout>
     );
@@ -107,7 +108,7 @@ function QtySection({ title, rows }: { title: string; rows: QtyRow[] }) {
     return (
         <Section title={title}>
             <Table>
-                <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Qty</TableHead><TableHead>Since</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>{t('my_items.name')}</TableHead><TableHead>{t('my_items.qty')}</TableHead><TableHead>{t('my_items.since')}</TableHead></TableRow></TableHeader>
                 <TableBody>
                     {rows.map((r, i) => (
                         <TableRow key={i}><TableCell><Name name={r.name} href={r.href} /></TableCell><TableCell>{r.qty}</TableCell><TableCell>{dash(r.checked_out_at)}</TableCell></TableRow>

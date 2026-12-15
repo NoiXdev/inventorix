@@ -1,5 +1,6 @@
 import { Pagination, UiLabelsProvider, useUiLabels } from '@noix-dev/brix-react';
 import type { ComponentProps } from 'react';
+import { t } from '@/lib/i18n';
 
 /** The server never returns more than this many rows per page. */
 export const MAX_PER_PAGE = 100;
@@ -15,11 +16,11 @@ export function AppPagination({ onPerPageChange, perPage, ...rest }: Props) {
     return (
         <UiLabelsProvider labels={{
             ...labels,
-            pagerShowAll: `Show ${MAX_PER_PAGE} per page`,
-            pagerShowAllActive: `${MAX_PER_PAGE} per page`,
-            pagerShowAllTitle: `Show ${MAX_PER_PAGE} entries per page?`,
-            pagerShowAllText: `Up to ${MAX_PER_PAGE} entries are loaded at once. This can take a little longer.`,
-            pagerShowAllHint: `At most ${MAX_PER_PAGE} entries are shown at once – continue with ›.`,
+            pagerShowAll: t('table.show_max', { max: MAX_PER_PAGE }),
+            pagerShowAllActive: t('table.max_active', { max: MAX_PER_PAGE }),
+            pagerShowAllTitle: t('table.show_max_title', { max: MAX_PER_PAGE }),
+            pagerShowAllText: t('table.show_max_text', { max: MAX_PER_PAGE }),
+            pagerShowAllHint: t('table.show_max_hint', { max: MAX_PER_PAGE }),
         }}>
             <Pagination
                 {...rest}

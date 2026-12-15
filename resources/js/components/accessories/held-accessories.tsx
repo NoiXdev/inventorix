@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Card, CardContent, CardHeader, CardTitle, EmptyState } from '@noix-dev/brix-react';
+import { t } from '@/lib/i18n';
 
 export interface HeldAccessory {
     checkout_id: string;
@@ -20,7 +21,7 @@ export function HeldAccessories({ accessories, empty }: { accessories: HeldAcces
 
     return (
         <Card>
-            <CardHeader><CardTitle>Accessories ({accessories.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{t('holdings.accessories', { count: accessories.length })}</CardTitle></CardHeader>
             <CardContent>
                 {grouped.length === 0 ? (
                     <EmptyState size="block" title={empty} />
@@ -32,7 +33,7 @@ export function HeldAccessories({ accessories, empty }: { accessories: HeldAcces
                                     <Link href={`/app/accessories/${g.id}`} className="font-medium hover:underline">{g.name}</Link>
                                     {g.count > 1 && <span className="text-muted-foreground"> ×{g.count}</span>}
                                 </span>
-                                <span className="text-xs text-muted-foreground">{g.since ? `since ${g.since}` : ''}</span>
+                                <span className="text-xs text-muted-foreground">{g.since ? t('holdings.since', { date: g.since }) : ''}</span>
                             </li>
                         ))}
                     </ul>
