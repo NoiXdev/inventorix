@@ -22,7 +22,7 @@ describe('Login page', () => {
 
     it('signs in with email and password', () => {
         render(<Login entraEnabled={false} />);
-        expect(screen.getByRole('heading', { name: 'Sign in to Inventorix' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Sign in', level: 1 })).toBeInTheDocument();
         const email = screen.getByLabelText(/Email/);
         const password = screen.getByLabelText(/Password/);
         expect(email).toHaveAttribute('autocomplete', 'username');

@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@noix-dev/brix-react';
+import { Button } from '@noix-dev/brix-react';
+import { AuthFrame } from '@/components/auth/auth-frame';
 import { PasswordField } from '@/components/form/password-field';
 import { FormError } from '@/components/form/form-error';
 
@@ -9,23 +10,19 @@ export default function ResetPassword({ token, email }: Props) {
     const form = useForm({ token, email, password: '', password_confirmation: '' });
     const submit = (e: React.FormEvent) => { e.preventDefault(); form.post('/app/reset-password'); };
     return (
-        <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <AuthFrame title="Set your password" description={<>Setting the password for <strong>{email}</strong>.</>}>
             <Head title="Set your password" />
-            <Card className="w-full max-w-sm">
-                <CardHeader><CardTitle as="h1">Set your password</CardTitle></CardHeader>
-                <CardContent>
-                    <form onSubmit={submit} className="space-y-4">
-                        <p className="text-sm text-muted-foreground">Setting the password for <strong>{email}</strong>.</p>
-                        <FormError message={form.errors.email} />
-                        <PasswordField id="password" label="New password" required autoFocus autoComplete="new-password"
-                            value={form.data.password} onChange={(v) => form.setData('password', v)} error={form.errors.password} />
-                        <PasswordField id="password_confirmation" label="Confirm password" autoComplete="new-password"
-                            value={form.data.password_confirmation} onChange={(v) => form.setData('password_confirmation', v)}
-                            error={form.errors.password_confirmation} />
-                        <Button type="submit" className="w-full" loading={form.processing}>Set password</Button>
-                    </form>
-                </CardContent>
-            </Card>
-        </div>
+            <form onSubmit={submit} className="grid gap-6">
+                <div className="grid gap-4">
+                    <FormError message={form.errors.email} />
+                    <PasswordField id="password" label="New password" required autoFocus autoComplete="new-password"
+                        value={form.data.password} onChange={(v) => form.setData('password', v)} error={form.errors.password} />
+                    <PasswordField id="password_confirmation" label="Confirm password" autoComplete="new-password"
+                        value={form.data.password_confirmation} onChange={(v) => form.setData('password_confirmation', v)}
+                        error={form.errors.password_confirmation} />
+                </div>
+                <Button type="submit" className="w-full" loading={form.processing}>Set password</Button>
+            </form>
+        </AuthFrame>
     );
 }
