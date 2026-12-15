@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import en from '@/lang/en.json';
+import { useDictionary } from '@/lib/i18n';
+
+// Tests run in English: t()/tc() read the generated en.json, formatters use en-GB.
+useDictionary('en', en);
 
 // `globals: false` in vitest.config.ts means @testing-library/react's
 // auto-cleanup (which relies on a global `afterEach`) never registers,

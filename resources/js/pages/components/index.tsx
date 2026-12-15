@@ -7,6 +7,7 @@ import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
+import { formatMoney } from '@/lib/format';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { ComponentOptions } from './component-form';
 
@@ -18,7 +19,6 @@ interface Row {
 }
 
 const dash = <span className="text-muted-foreground">—</span>;
-const money = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const columns: TableColumn<Row>[] = [
     {
@@ -51,7 +51,7 @@ const columns: TableColumn<Row>[] = [
     { key: 'min_amt', label: 'Min', cell: (row) => row.min_amt ?? dash },
     {
         key: 'purchase_cost', label: 'Cost', sortable: true,
-        cell: (row) => row.purchase_cost === null ? dash : money.format(Number(row.purchase_cost)),
+        cell: (row) => row.purchase_cost === null ? dash : formatMoney(row.purchase_cost),
     },
 ];
 

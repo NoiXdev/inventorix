@@ -14,6 +14,9 @@ export interface PageProps {
     statusNav: { id: string; name: string | null; count: number }[];
     /** The result of the last spreadsheet import (flashed), shown by AppLayout. */
     importResult?: import('@/components/import/import-result').ImportResultData | null;
+    /** The signed-in user's effective language (shared by HandleInertiaRequests). */
+    locale: 'de' | 'en';
+    availableLocales: ('de' | 'en')[];
     [key: string]: unknown;
 }
 
