@@ -1,5 +1,5 @@
 import { FormField, SearchSelect } from '@noix-dev/brix-react';
-import { t } from '@/lib/i18n';
+import { selectPlaceholder } from '@/lib/i18n';
 
 interface Option { value: string; label: string }
 
@@ -25,7 +25,7 @@ export function ComboboxField({ id, label, value, onChange, options, error, requ
                     options={options}
                     value={value === '' ? null : value}
                     onValueChange={(v) => onChange(v === null ? '' : String(v))}
-                    placeholder={placeholder ?? t('common.select', { label: label.toLowerCase() })}
+                    placeholder={placeholder ?? selectPlaceholder(label)}
                     clearable={!!nullable}
                 />
             )}

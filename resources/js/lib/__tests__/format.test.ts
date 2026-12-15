@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import en from '@/lang/en.json';
 import { useDictionary } from '@/lib/i18n';
-import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/format';
+import { datePickerFormat, formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 
 describe('format', () => {
     afterEach(() => useDictionary('en', en));
@@ -29,5 +29,12 @@ describe('format', () => {
         expect(formatNumber(null)).toBe('—');
         expect(formatDate(null)).toBe('—');
         expect(formatDateTime('')).toBe('—');
+    });
+
+    it('gives the date picker format of the locale', () => {
+        useDictionary('de', {});
+        expect(datePickerFormat()).toBe('DD.MM.YYYY');
+        useDictionary('en', {});
+        expect(datePickerFormat()).toBe('DD/MM/YYYY');
     });
 });

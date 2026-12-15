@@ -39,9 +39,9 @@ describe('MaintenanceDialog', () => {
         renderDialog({ editing: row, assetId: 'a1' });
         expect(screen.getByText('Edit maintenance')).toBeInTheDocument();
         expect(screen.getByLabelText(/Title/)).toHaveValue('Screen swap');
-        expect(screen.getByLabelText(/^Start date/)).toHaveValue('10.01.2025');
+        expect(screen.getByLabelText(/^Start date/)).toHaveValue('10/01/2025');
         expect(screen.getByLabelText(/^Start date/)).toHaveAttribute('aria-required', 'true');
-        expect(screen.getByLabelText('Completion date')).toHaveValue('14.01.2025');
+        expect(screen.getByLabelText('Completion date')).toHaveValue('14/01/2025');
         expect(screen.getByLabelText('Cost')).toHaveValue(149.9);
         expect(screen.getByLabelText('Notes')).toHaveValue('Cracked');
         expect(screen.getByRole('checkbox', { name: 'Warranty' })).toBeChecked();
@@ -88,7 +88,7 @@ describe('MaintenanceDialog', () => {
         vi.setSystemTime(new Date(2026, 11, 8, 23, 30)); // late evening local time
         try {
             renderDialog({ assetId: 'a1' });
-            expect(screen.getByLabelText(/^Start date/)).toHaveValue('08.12.2026');
+            expect(screen.getByLabelText(/^Start date/)).toHaveValue('08/12/2026');
             expect(screen.getByLabelText(/^Start date/)).toHaveAttribute('aria-required', 'true');
         } finally {
             vi.useRealTimers();

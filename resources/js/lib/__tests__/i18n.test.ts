@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import en from '@/lang/en.json';
-import { currentLocale, t, tc, useDictionary } from '@/lib/i18n';
+import { currentLocale, needsLocaleReload, selectPlaceholder, t, tc, useDictionary } from '@/lib/i18n';
 
 describe('i18n', () => {
     beforeEach(() => {
@@ -40,5 +40,20 @@ describe('i18n', () => {
     it('reports the active locale', () => {
         useDictionary('de', {});
         expect(currentLocale()).toBe('de');
+    });
+
+    it('asks for a reload only when a visit brings another supported locale', () => {
+        expect(needsLocaleReload('en', 'de')).toBe(true);
+        expect(needsLocaleReload('de', 'en')).toBe(true);
+        expect(needsLocaleReload('de', 'de')).toBe(false);
+        expect(needsLocaleReload('fr', 'de')).toBe(false);
+        expect(needsLocaleReload(undefined, 'de')).toBe(false);
+    });
+
+    it('keeps the label case in German select placeholders and lowercases it in English', () => {
+        useDictionary('en', { 'common.select': 'Select :label…' });
+        expect(selectPlaceholder('Location')).toBe('Select location…');
+        useDictionary('de', { 'common.select': ':label auswählen …' });
+        expect(selectPlaceholder('Standort')).toBe('Standort auswählen …');
     });
 });

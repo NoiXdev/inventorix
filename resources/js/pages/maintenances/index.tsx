@@ -11,6 +11,7 @@ import { MaintenanceDialog } from '@/components/maintenances/maintenance-dialog'
 import { MaintenanceRowActions } from '@/components/maintenances/maintenance-row-actions';
 import { formatMoney } from '@/components/maintenances/format-money';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
+import { datePickerFormat, formatDate } from '@/lib/format';
 import { currentLocale, intlTag, t } from '@/lib/i18n';
 
 interface Props {
@@ -27,8 +28,8 @@ interface Props {
 
 const dash = <span className="text-muted-foreground">—</span>;
 
-/** Stored/URL value is YYYY-MM-DD; shown as DD.MM.YYYY. */
-const displayDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('.') : v;
+/** Stored/URL value is YYYY-MM-DD; shown in the locale's date format. */
+const displayDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? formatDate(v) : v;
 
 const dateFilters = () => [
     { key: 'start_from', label: t('maintenances.filter.start_from'), format: displayDate },
@@ -100,7 +101,7 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
                 toolbar={DATE_FILTERS.map(({ key, label }) => (
                     <div key={key} className="flex items-center gap-2">
                         <Label htmlFor={key} className="text-xs text-muted-foreground">{label}</Label>
-                        <DatePicker id={key} locale={intlTag(currentLocale())} format="DD.MM.YYYY" className="w-40" value={dates[key]}
+                        <DatePicker id={key} locale={intlTag(currentLocale())} format={datePickerFormat()} className="w-40" value={dates[key]}
                             onValueChange={(v) => { setDates({ ...dates, [key]: v }); visitTable('/app/maintenances', { [`filter[${key}]`]: v }); }} />
                     </div>
                 ))} />

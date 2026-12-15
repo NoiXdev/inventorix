@@ -43,8 +43,8 @@ describe('CustomFieldInput', () => {
         const onChange = vi.fn();
         render(<CustomFieldInput field={field({ name: 'At', element: 'datetime_picker' })} value="2027-03-01 09:30:00" onChange={onChange} />);
         const input = screen.getByLabelText('At') as HTMLInputElement;
-        expect(input.value).toBe('01.03.2027 09:30');
-        fireEvent.change(input, { target: { value: '02.03.2027 10:15' } });
+        expect(input.value).toBe('01/03/2027 09:30');
+        fireEvent.change(input, { target: { value: '02/03/2027 10:15' } });
         fireEvent.blur(input);
         expect(onChange).toHaveBeenCalledWith('2027-03-02 10:15:00');
     });

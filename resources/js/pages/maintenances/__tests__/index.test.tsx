@@ -104,11 +104,11 @@ describe('Maintenances overview', () => {
         expect(document.getElementById('asset_id')).toBeNull();
     });
 
-    it('sets a start date filter from a typed DD.MM.YYYY date as YYYY-MM-DD', () => {
+    it('sets a start date filter from a typed DD/MM/YYYY date as YYYY-MM-DD', () => {
         window.history.replaceState({}, '', '/app/maintenances');
         renderIt();
         const input = screen.getByLabelText('Start from');
-        fireEvent.change(input, { target: { value: '05.03.2026' } });
+        fireEvent.change(input, { target: { value: '05/03/2026' } });
         fireEvent.blur(input);
         expect(decodeURIComponent(router.get.mock.calls.at(-1)![0] as string)).toContain('filter[start_from]=2026-03-05');
     });
@@ -116,9 +116,9 @@ describe('Maintenances overview', () => {
     it('clears the start date filters with Reset filters and shows them as pills', () => {
         window.history.replaceState({}, '', '/app/maintenances?filter[start_from]=2025-01-01&filter[start_to]=2025-02-01');
         renderIt();
-        expect(screen.getByLabelText('Start from')).toHaveValue('01.01.2025');
-        expect(screen.getByRole('button', { name: 'Remove filter Start from: 01.01.2025' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Remove filter Start to: 01.02.2025' })).toBeInTheDocument();
+        expect(screen.getByLabelText('Start from')).toHaveValue('01/01/2025');
+        expect(screen.getByRole('button', { name: 'Remove filter Start from: 01/01/2025' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Remove filter Start to: 01/02/2025' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
         const url = decodeURIComponent(router.get.mock.calls.at(-1)![0] as string);
         expect(url).not.toContain('filter[start_from]');

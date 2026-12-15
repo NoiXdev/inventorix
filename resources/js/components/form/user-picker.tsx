@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { Button, Dialog, FormField, SearchSelect } from '@noix-dev/brix-react';
 import { TextField } from './text-field';
 import { FormError } from './form-error';
-import { t } from '@/lib/i18n';
+import { selectPlaceholder, t } from '@/lib/i18n';
 
 interface Option { value: string; label: string }
 interface Props {
@@ -85,7 +85,7 @@ export function UserPicker({ id, label, value, onChange, options, error, createU
                             options={items}
                             value={value === '' ? null : value}
                             onValueChange={(v) => onChange(v === null ? '' : String(v))}
-                            placeholder={t('common.select', { label: label.toLowerCase() })}
+                            placeholder={selectPlaceholder(label)}
                             creatable
                             onCreate={startCreate}
                         />

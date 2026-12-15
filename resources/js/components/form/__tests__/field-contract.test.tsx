@@ -65,16 +65,16 @@ describe('form field values', () => {
         expect(onChange).toHaveBeenCalledWith('149.90');
     });
 
-    it('DateField shows DD.MM.YYYY and emits YYYY-MM-DD', () => {
+    it('DateField shows DD/MM/YYYY and emits YYYY-MM-DD', () => {
         const onChange = vi.fn();
         const { rerender } = render(<DateField id="d" label="Date" value="" onChange={onChange} />);
         // The picker commits a typed date when the field is left.
-        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '05.03.2026' } });
+        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '05/03/2026' } });
         fireEvent.blur(screen.getByLabelText('Date'));
         expect(onChange).toHaveBeenCalledWith('2026-03-05');
 
         rerender(<DateField id="d" label="Date" value="2024-01-15" onChange={onChange} />);
-        expect(screen.getByLabelText('Date')).toHaveValue('15.01.2024');
+        expect(screen.getByLabelText('Date')).toHaveValue('15/01/2024');
     });
 
     it('SelectField emits the option value and maps the clear row to an empty string', async () => {

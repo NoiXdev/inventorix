@@ -4,6 +4,7 @@ import { TextField } from './text-field';
 import { TextareaField } from './textarea-field';
 import { SelectField } from './select-field';
 import { DateField } from './date-field';
+import { datePickerFormat } from '@/lib/format';
 import { currentLocale, intlTag } from '@/lib/i18n';
 
 /** A custom field as the asset form receives it (AssetCustomFields::definition). */
@@ -56,7 +57,7 @@ export function CustomFieldInput({ field, value, onChange, error }: Props) {
             return (
                 <FormField id={id} label={field.name} required={field.required} hint={hint} error={error}>
                     {(f) => (
-                        <DateTimePicker {...f.attrs} model="wall" locale={intlTag(currentLocale())} format="DD.MM.YYYY"
+                        <DateTimePicker {...f.attrs} model="wall" locale={intlTag(currentLocale())} format={datePickerFormat()}
                             value={toWall(text)} onValueChange={(v) => onChange(fromWall(v))} />
                     )}
                 </FormField>

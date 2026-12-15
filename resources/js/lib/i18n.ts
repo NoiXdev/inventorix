@@ -43,6 +43,14 @@ export function currentLocale(): Locale {
     return activeLocale;
 }
 
+/**
+ * Whether a page brought by an Inertia visit renders in another locale than the loaded dictionary
+ * (login, logout, a changed own or default language): then the page must reload to load it.
+ */
+export function needsLocaleReload(pageLocale: unknown, active: Locale): boolean {
+    return isLocale(pageLocale) && pageLocale !== active;
+}
+
 type Replace = Record<string, string | number>;
 
 const ucfirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -100,4 +108,12 @@ export function tc(key: string, count: number, replace: Replace = {}): string {
     const line = dictionary[key];
     if (line === undefined) return key;
     return replacePlaceholders(choose(line, count).trim(), { count, ...replace });
+}
+
+/**
+ * The "Select …" placeholder of a select for `label`. English lowercases the label inside the
+ * sentence ("Select location…"); German keeps it, since nouns are capitalised ("Standort auswählen …").
+ */
+export function selectPlaceholder(label: string): string {
+    return t('common.select', { label: activeLocale === 'en' ? label.toLowerCase() : label });
 }

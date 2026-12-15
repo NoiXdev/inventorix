@@ -68,3 +68,8 @@ export function formatDateTime(iso: string | null): string {
     const date = parse(iso as string);
     return date ? dateFormat(true).format(date) : (iso as string);
 }
+
+/** The typed and shown format of the date pickers: de 15.12.2026, en (en-GB) 15/12/2026. */
+export function datePickerFormat(): 'DD.MM.YYYY' | 'DD/MM/YYYY' {
+    return currentLocale() === 'en' ? 'DD/MM/YYYY' : 'DD.MM.YYYY';
+}

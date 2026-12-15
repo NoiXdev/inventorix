@@ -1,7 +1,7 @@
 import {
     FormField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@noix-dev/brix-react';
-import { t } from '@/lib/i18n';
+import { selectPlaceholder } from '@/lib/i18n';
 
 interface Props {
     id: string;
@@ -25,7 +25,7 @@ export function SelectField({ id, label, value, onChange, options, error, requir
             {(field) => (
                 <Select value={value} onValueChange={(v) => onChange(v === NONE ? '' : v)}>
                     <SelectTrigger {...field.attrs} className="w-full">
-                        <SelectValue placeholder={placeholder ?? t('common.select', { label: label.toLowerCase() })} />
+                        <SelectValue placeholder={placeholder ?? selectPlaceholder(label)} />
                     </SelectTrigger>
                     <SelectContent>
                         {nullable && <SelectItem value={NONE}>—</SelectItem>}

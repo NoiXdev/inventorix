@@ -7,6 +7,7 @@ import { isWebUsbAvailable } from '@/plugins/qr-print/webusb-transport';
 import { DK_ROLLS, getRollById } from '@/plugins/qr-print/dk-rolls';
 import type { LabelItem, LayoutKind } from '@/plugins/qr-print/types';
 import { t } from '@/lib/i18n';
+import { hardwareError } from './hardware-error';
 
 const STORAGE_ROLL = 'qrPrint.lastRollId';
 const STORAGE_LAYOUT = 'qrPrint.lastLayout';
@@ -61,7 +62,7 @@ export function QrPrintModal({ open, items, onClose }: Props) {
     const pair = async () => {
         setPairing(true); setError(null);
         try { await controller.pair(); setPaired(true); }
-        catch (e) { const m = (e as Error).message ?? ''; if (!m.includes('No device selected')) setError(m); }
+        catch (e) { const m = (e as Error)?.message ?? ''; if (!m.includes('No device selected')) setError(hardwareError('qr_print.pair_failed', e)); }
         finally { setPairing(false); }
     };
 
@@ -73,7 +74,7 @@ export function QrPrintModal({ open, items, onClose }: Props) {
         try {
             await controller.print({ items, roll: getRollById(rollId), layout }, (p) => setCompleted(p.completedLabels));
             setStatus(t('qr_print.printed', { done: items.length, total: items.length }));
-        } catch (e) { setError((e as Error).message); }
+        } catch (e) { setError(hardwareError('qr_print.print_failed', e)); }
         finally { setPrinting(false); }
     };
 
