@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { NumberField } from '@/components/form/number-field';
 import { QrPrintModal } from '@/components/qr-print/qr-print-modal';
 import type { LabelItem } from '@/plugins/qr-print/types';
+import { t } from '@/lib/i18n';
 
 export default function QrGenerator() {
     const [amount, setAmount] = useState('20');
@@ -24,13 +25,13 @@ export default function QrGenerator() {
     };
 
     return (
-        <AppLayout title="QR Generator" description="New QR codes with fresh UUIDs, as a text file or printed labels." breadcrumbs={[{ label: 'QR Generator' }]}>
+        <AppLayout title={t('nav.item.qr_generator')} description={t('qr_generator.description')} breadcrumbs={[{ label: t('nav.item.qr_generator') }]}>
             <Card className="max-w-md">
                 <CardContent className="space-y-4">
-                    <NumberField id="amount" label="Amount" step="1" min="1" value={amount} onChange={setAmount} />
+                    <NumberField id="amount" label={t('qr_generator.amount')} step="1" min="1" value={amount} onChange={setAmount} />
                     <div className="flex gap-2">
-                        <Button asChild variant="outline"><a href={`/app/qr-generator/download?amount=${n}`}>Download TXT</a></Button>
-                        <Button type="button" onClick={printLabels} loading={loading}>Print labels</Button>
+                        <Button asChild variant="outline"><a href={`/app/qr-generator/download?amount=${n}`}>{t('qr_generator.download')}</a></Button>
+                        <Button type="button" onClick={printLabels} loading={loading}>{t('qr_generator.print')}</Button>
                     </div>
                 </CardContent>
             </Card>

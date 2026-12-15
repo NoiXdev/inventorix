@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'total_cost' => 'Total cost: :cost',
+    'add' => 'Add maintenance',
+    'empty_title' => 'No maintenances.',
+    'empty_asset_desc' => 'Repairs, upgrades and other work on this asset show up here.',
+    'start' => 'Start: :date',
+    'completed' => 'Completed: :date',
+    'days_value' => 'Days: :days',
+    'cost_value' => 'Cost: :cost',
+    'new' => 'New maintenance',
+    'col' => [
+        'start' => 'Start',
+        'completion' => 'Completion',
+    ],
+    'status' => [
+        'open' => 'Open',
+        'completed' => 'Completed',
+    ],
+    'filter' => [
+        'start_from' => 'Start from',
+        'start_to' => 'Start to',
+    ],
+    'edit_name' => 'Edit :title',
+    'complete_name' => 'Complete :title',
+    'reopen_name' => 'Reopen :title',
+    'delete_name' => 'Delete :title',
+    'delete_title' => 'Delete this maintenance?',
+    'error' => [
+        'complete' => 'Could not complete the maintenance.',
+        'reopen' => 'Could not reopen the maintenance.',
+        'delete' => 'Could not delete the maintenance.',
+    ],
+    'dialog' => [
+        'edit' => 'Edit maintenance',
+        'description' => 'Record maintenance work on an asset.',
+    ],
+    'field' => [
+        'start_date' => 'Start date',
+        'completion_date' => 'Completion date',
+    ],
+];

@@ -11,6 +11,7 @@ import { MaintenanceDialog } from '@/components/maintenances/maintenance-dialog'
 import { MaintenanceRowActions } from '@/components/maintenances/maintenance-row-actions';
 import { formatMoney } from '@/components/maintenances/format-money';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
+import { currentLocale, intlTag, t } from '@/lib/i18n';
 
 interface Props {
     maintenances: { data: MaintenanceRow[]; meta: PaginationMeta };
@@ -29,14 +30,14 @@ const dash = <span className="text-muted-foreground">—</span>;
 /** Stored/URL value is YYYY-MM-DD; shown as DD.MM.YYYY. */
 const displayDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('.') : v;
 
-const DATE_FILTERS = [
-    { key: 'start_from', label: 'Start from', format: displayDate },
-    { key: 'start_to', label: 'Start to', format: displayDate },
+const dateFilters = () => [
+    { key: 'start_from', label: t('maintenances.filter.start_from'), format: displayDate },
+    { key: 'start_to', label: t('maintenances.filter.start_to'), format: displayDate },
 ];
 
-const STATUS_OPTIONS: Option[] = [{ value: 'open', label: 'Open' }, { value: 'completed', label: 'Completed' }];
-
 export default function MaintenancesIndex({ maintenances, totalCost, filterOptions, maintenanceTypeOptions = [], supplierOptions = [], assetOptions }: Props) {
+    const DATE_FILTERS = dateFilters();
+    const STATUS_OPTIONS: Option[] = [{ value: 'open', label: t('maintenances.status.open') }, { value: 'completed', label: t('maintenances.status.completed') }];
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editing, setEditing] = useState<MaintenanceRow | null>(null);
     const readDates = () => {
@@ -56,50 +57,50 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
 
     const columns: TableColumn<MaintenanceRow>[] = [
         {
-            key: 'asset_name', label: 'Asset', sortable: true,
+            key: 'asset_name', label: t('common.asset'), sortable: true,
             cell: (m) => {
                 const label = <>{m.asset_name ?? '—'}{m.asset_tag && <span className="text-muted-foreground"> ({m.asset_tag})</span>}</>;
                 return m.asset_url ? <Link href={m.asset_url} className="hover:underline">{label}</Link> : <span>{label}</span>;
             },
         },
         {
-            key: 'title', label: 'Title', sortable: true,
+            key: 'title', label: t('common.title'), sortable: true,
             cell: (m) => (
-                <span className="flex items-center gap-2">{m.title}{m.is_warranty && <Badge hue="teal">Warranty</Badge>}</span>
+                <span className="flex items-center gap-2">{m.title}{m.is_warranty && <Badge hue="teal">{t('common.warranty')}</Badge>}</span>
             ),
         },
-        { key: 'type', label: 'Type', sortable: true, cell: (row) => row.type_label },
-        { key: 'supplier_name', label: 'Supplier', sortable: true, cell: (row) => row.supplier_name ?? dash },
-        { key: 'start_date', label: 'Start', sortable: true, cell: (row) => row.start_date },
-        { key: 'completion_date', label: 'Completion', sortable: true, cell: (row) => row.completion_date ?? dash },
-        { key: 'days', label: 'Days', cell: (row) => row.days },
-        { key: 'warranty', label: 'Warranty', cell: (row) => row.is_warranty ? 'Yes' : 'No' },
-        { key: 'cost', label: 'Cost', sortable: true, cell: (row) => row.cost === null ? dash : formatMoney(row.cost) },
+        { key: 'type', label: t('common.type'), sortable: true, cell: (row) => row.type_label },
+        { key: 'supplier_name', label: t('common.supplier'), sortable: true, cell: (row) => row.supplier_name ?? dash },
+        { key: 'start_date', label: t('maintenances.col.start'), sortable: true, cell: (row) => row.start_date },
+        { key: 'completion_date', label: t('maintenances.col.completion'), sortable: true, cell: (row) => row.completion_date ?? dash },
+        { key: 'days', label: t('common.days'), cell: (row) => row.days },
+        { key: 'warranty', label: t('common.warranty'), cell: (row) => row.is_warranty ? t('common.yes') : t('common.no') },
+        { key: 'cost', label: t('common.cost'), sortable: true, cell: (row) => row.cost === null ? dash : formatMoney(row.cost) },
         {
-            key: 'status', label: 'Status',
-            cell: (row) => <Badge tone={row.status === 'open' ? 'info' : 'success'} dot>{row.status === 'open' ? 'Open' : 'Completed'}</Badge>,
+            key: 'status', label: t('common.status'),
+            cell: (row) => <Badge tone={row.status === 'open' ? 'info' : 'success'} dot>{row.status === 'open' ? t('maintenances.status.open') : t('maintenances.status.completed')}</Badge>,
         },
     ];
     const rowActions = (row: MaintenanceRow) => <div className="flex justify-end"><MaintenanceRowActions row={row} onEdit={openEdit} /></div>;
 
     const filters = [
-        { key: 'type', label: 'Type', options: filterOptions.types },
-        { key: 'supplier_id', label: 'Supplier', options: filterOptions.suppliers },
-        { key: 'status', label: 'Status', options: STATUS_OPTIONS },
+        { key: 'type', label: t('common.type'), options: filterOptions.types },
+        { key: 'supplier_id', label: t('common.supplier'), options: filterOptions.suppliers },
+        { key: 'status', label: t('common.status'), options: STATUS_OPTIONS },
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title="Maintenances" breadcrumbs={[{ label: 'Maintenances' }]}
-            actions={<Can permission="maintenances.create"><Button onClick={openCreate}>New maintenance</Button></Can>}>
+        <AppLayout title={t('nav.item.maintenances')} breadcrumbs={[{ label: t('nav.item.maintenances') }]}
+            actions={<Can permission="maintenances.create"><Button onClick={openCreate}>{t('maintenances.new')}</Button></Can>}>
             <div className="flex justify-end">
-                <div className="text-sm font-medium">Total cost: {formatMoney(totalCost)}</div>
+                <div className="text-sm font-medium">{t('maintenances.total_cost', { cost: formatMoney(totalCost) })}</div>
             </div>
             <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances" filters={filters} getRowId={(r) => r.id} actions={rowActions}
                 toolbarFilters={DATE_FILTERS}
                 toolbar={DATE_FILTERS.map(({ key, label }) => (
                     <div key={key} className="flex items-center gap-2">
                         <Label htmlFor={key} className="text-xs text-muted-foreground">{label}</Label>
-                        <DatePicker id={key} locale="en" format="DD.MM.YYYY" className="w-40" value={dates[key]}
+                        <DatePicker id={key} locale={intlTag(currentLocale())} format="DD.MM.YYYY" className="w-40" value={dates[key]}
                             onValueChange={(v) => { setDates({ ...dates, [key]: v }); visitTable('/app/maintenances', { [`filter[${key}]`]: v }); }} />
                     </div>
                 ))} />

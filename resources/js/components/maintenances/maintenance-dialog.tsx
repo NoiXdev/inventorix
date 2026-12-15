@@ -9,6 +9,7 @@ import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { FormError } from '@/components/form/form-error';
 import type { MaintenanceRow, Option } from './types';
+import { t } from '@/lib/i18n';
 
 interface Props {
     open: boolean;
@@ -68,41 +69,41 @@ export function MaintenanceDialog({ open, onOpenChange, editing, assetId, assetO
     const showAssetPicker = !assetId && !editing;
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange} title={editing ? 'Edit maintenance' : 'Add maintenance'}
+        <Dialog open={open} onOpenChange={onOpenChange} title={editing ? t('maintenances.dialog.edit') : t('maintenances.add')}
             aria-describedby="maintenance-dialog-description">
             <form onSubmit={submit} className="space-y-4">
-                <p id="maintenance-dialog-description" className="text-sm text-muted-foreground">Record maintenance work on an asset.</p>
+                <p id="maintenance-dialog-description" className="text-sm text-muted-foreground">{t('maintenances.dialog.description')}</p>
                 {showAssetPicker && (
-                    <ComboboxField id="asset_id" label="Asset" required value={form.data.asset_id}
+                    <ComboboxField id="asset_id" label={t('common.asset')} required value={form.data.asset_id}
                         options={assetOptions ?? []} onChange={(v) => form.setData('asset_id', v)} error={form.errors.asset_id} />
                 )}
-                <SelectField id="type" label="Type" required value={form.data.type} options={typeOptions}
+                <SelectField id="type" label={t('common.type')} required value={form.data.type} options={typeOptions}
                     onChange={(v) => form.setData('type', v)} error={form.errors.type} />
-                <TextField id="title" label="Title" required value={form.data.title}
+                <TextField id="title" label={t('common.title')} required value={form.data.title}
                     onChange={(v) => form.setData('title', v)} error={form.errors.title} />
-                <ComboboxField id="supplier_id" label="Supplier" nullable value={form.data.supplier_id} options={suppliers}
+                <ComboboxField id="supplier_id" label={t('common.supplier')} nullable value={form.data.supplier_id} options={suppliers}
                     onChange={(v) => form.setData('supplier_id', v)} error={form.errors.supplier_id} />
                 <div className="grid grid-cols-2 gap-4">
-                    <DateField id="start_date" label="Start date" required value={form.data.start_date}
+                    <DateField id="start_date" label={t('maintenances.field.start_date')} required value={form.data.start_date}
                         onChange={(v) => form.setData('start_date', v)} error={form.errors.start_date} />
-                    <DateField id="completion_date" label="Completion date" value={form.data.completion_date}
+                    <DateField id="completion_date" label={t('maintenances.field.completion_date')} value={form.data.completion_date}
                         onChange={(v) => form.setData('completion_date', v)} error={form.errors.completion_date} />
                 </div>
                 <div className="space-y-2">
                     <div className="flex items-center gap-2">
                         <Checkbox id="is_warranty" value={form.data.is_warranty}
                             onValueChange={(c) => form.setData('is_warranty', c)} />
-                        <Label htmlFor="is_warranty">Warranty</Label>
+                        <Label htmlFor="is_warranty">{t('common.warranty')}</Label>
                     </div>
                     <FormError message={form.errors.is_warranty} />
                 </div>
-                <NumberField id="cost" label="Cost" min="0" value={form.data.cost}
+                <NumberField id="cost" label={t('common.cost')} min="0" value={form.data.cost}
                     onChange={(v) => form.setData('cost', v)} error={form.errors.cost} />
-                <TextareaField id="notes" label="Notes" rows={3} value={form.data.notes}
+                <TextareaField id="notes" label={t('common.notes')} rows={3} value={form.data.notes}
                     onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
                 <div className="flex justify-end gap-2 pt-2">
-                    <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button type="submit" loading={form.processing}>Save</Button>
+                    <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
+                    <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
                 </div>
             </form>
         </Dialog>

@@ -11,6 +11,7 @@ import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 import { QrPrintModal } from '@/components/qr-print/qr-print-modal';
 import type { LabelItem } from '@/plugins/qr-print/types';
+import { t } from '@/lib/i18n';
 
 interface Row {
     id: string; name: string | null; asset_tag: string | null; status: AssetStatus | null;
@@ -54,23 +55,23 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
 
     const columns: TableColumn<Row>[] = [
         {
-            key: 'assets.name', label: 'Name', sortable: true,
+            key: 'assets.name', label: t('common.name'), sortable: true,
             cell: (row) => (
                 <span className="flex items-center gap-2">
                     {row.name ?? '—'}
-                    {row.archived && <Badge>Archived</Badge>}
+                    {row.archived && <Badge>{t('assets.archived')}</Badge>}
                 </span>
             ),
         },
-        { key: 'assets.asset_tag', label: 'Asset tag', sortable: true, cell: (row) => row.asset_tag ?? '—' },
-        { key: 'status_name', label: 'Status', sortable: true, cell: (row) => <StatusBadge status={row.status} /> },
-        { key: 'category_name', label: 'Category', sortable: true, cell: (row) => row.category_name ?? '—' },
-        { key: 'manufacturer_name', label: 'Manufacturer', sortable: true, cell: (row) => row.manufacturer_name ?? '—' },
-        { key: 'model_name', label: 'Model', sortable: true, cell: (row) => row.model_name ?? '—' },
-        { key: 'assignee_name', label: 'Assigned to', sortable: true, cell: (row) => row.assignee_name ?? '—' },
-        { key: 'assets.serial', label: 'Serial', sortable: true, cell: (row) => row.serial ?? '—' },
-        { key: 'assets.purchase_cost', label: 'Purchase cost', sortable: true, cell: (row) => row.purchase_cost ?? '—' },
-        ...(showMaintenances ? [{ key: 'maintenances_count', label: 'Maintenances', sortable: true, cell: (row: Row) => <Badge>{row.maintenances_count ?? 0}</Badge> }] : []),
+        { key: 'assets.asset_tag', label: t('assets.field.asset_tag'), sortable: true, cell: (row) => row.asset_tag ?? '—' },
+        { key: 'status_name', label: t('common.status'), sortable: true, cell: (row) => <StatusBadge status={row.status} /> },
+        { key: 'category_name', label: t('common.category'), sortable: true, cell: (row) => row.category_name ?? '—' },
+        { key: 'manufacturer_name', label: t('assets.field.manufacturer'), sortable: true, cell: (row) => row.manufacturer_name ?? '—' },
+        { key: 'model_name', label: t('common.model'), sortable: true, cell: (row) => row.model_name ?? '—' },
+        { key: 'assignee_name', label: t('assets.field.assigned_to'), sortable: true, cell: (row) => row.assignee_name ?? '—' },
+        { key: 'assets.serial', label: t('common.serial'), sortable: true, cell: (row) => row.serial ?? '—' },
+        { key: 'assets.purchase_cost', label: t('assets.field.purchase_cost'), sortable: true, cell: (row) => row.purchase_cost ?? '—' },
+        ...(showMaintenances ? [{ key: 'maintenances_count', label: t('nav.item.maintenances'), sortable: true, cell: (row: Row) => <Badge>{row.maintenances_count ?? 0}</Badge> }] : []),
         ...customColumns.map((c): TableColumn<Row> => ({
             key: `assets.${c.key}`, label: c.label, sortable: true,
             cell: (row) => row.custom?.[c.key] ?? '—',
@@ -78,46 +79,46 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
     ];
 
     const remove = async (row: Row) => {
-        if (await ask({ title: 'Delete this asset?', confirmLabel: 'Delete', destructive: true })) router.delete(`/app/assets/${row.id}`);
+        if (await ask({ title: t('assets.delete_title'), confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/assets/${row.id}`);
     };
 
     const rowActions = (row: Row) => {
-        const name = row.name ?? row.asset_tag ?? 'asset';
+        const name = row.name ?? row.asset_tag ?? t('assets.item_fallback');
         return (
             <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row)])} aria-label={`Print QR for ${name}`} tooltip><QrCode className="h-4 w-4" /></Button>
-                <Button asChild variant="ghost" size="icon" aria-label={`View ${name}`} tooltip><Link href={`/app/assets/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
-                {can('assets.edit') && <Button asChild variant="ghost" size="icon" aria-label={`Edit ${name}`} tooltip><Link href={`/app/assets/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>}
-                {can('assets.delete') && <Button variant="ghost" size="icon" onClick={() => void remove(row)} aria-label={`Delete ${name}`} tooltip><Trash2 className="h-4 w-4" /></Button>}
+                <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row)])} aria-label={t('assets.print_qr_for', { name })} tooltip><QrCode className="h-4 w-4" /></Button>
+                <Button asChild variant="ghost" size="icon" aria-label={t('assets.view_name', { name })} tooltip><Link href={`/app/assets/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
+                {can('assets.edit') && <Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/assets/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>}
+                {can('assets.delete') && <Button variant="ghost" size="icon" onClick={() => void remove(row)} aria-label={t('assets.delete_name', { name })} tooltip><Trash2 className="h-4 w-4" /></Button>}
             </div>
         );
     };
 
     return (
-        <AppLayout title="Assets" breadcrumbs={[{ label: 'Assets' }]} actions={(
+        <AppLayout title={t('nav.item.assets')} breadcrumbs={[{ label: t('nav.item.assets') }]} actions={(
             <>
                 {can('assets.view') && (
                     <Button variant="outline" asChild>
-                        <a href={`/app/assets/export${typeof window !== 'undefined' ? window.location.search : ''}`}>Export</a>
+                        <a href={`/app/assets/export${typeof window !== 'undefined' ? window.location.search : ''}`}>{t('assets.export')}</a>
                     </Button>
                 )}
-                <ImportDialog area="assets" label="assets" columns={importColumns} canImport={can('import') && can('assets.create')} />
+                <ImportDialog area="assets" label={t('assets.import_label')} columns={importColumns} canImport={can('import') && can('assets.create')} />
                 {can('assets.checkout') && (
                     <Button variant="outline" asChild>
-                        <Link href="/app/assets/bulk-checkout"><LogOut className="h-4 w-4" /> Bulk checkout</Link>
+                        <Link href="/app/assets/bulk-checkout"><LogOut className="h-4 w-4" /> {t('assets.bulk_checkout')}</Link>
                     </Button>
                 )}
                 {can('assets.checkin') && (
                     <Button variant="outline" asChild>
-                        <Link href="/app/assets/bulk-checkin"><LogIn className="h-4 w-4" /> Bulk check-in</Link>
+                        <Link href="/app/assets/bulk-checkin"><LogIn className="h-4 w-4" /> {t('assets.bulk_checkin')}</Link>
                     </Button>
                 )}
                 {can('assets.edit') && (
                     <Button variant="outline" asChild>
-                        <Link href="/app/assets/bulk-edit"><PencilLine className="h-4 w-4" /> Bulk edit</Link>
+                        <Link href="/app/assets/bulk-edit"><PencilLine className="h-4 w-4" /> {t('assets.bulk_edit')}</Link>
                     </Button>
                 )}
-                {can('assets.create') && <Button asChild><Link href="/app/assets/create">New asset</Link></Button>}
+                {can('assets.create') && <Button asChild><Link href="/app/assets/create">{t('assets.new')}</Link></Button>}
             </>
         )}>
             <DataTable
@@ -128,12 +129,12 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                 rowHref={(r) => `/app/assets/${r.id}`}
                 actions={rowActions}
                 filters={[
-                    { key: 'status_id', label: 'Status', options: statusOptions },
-                    { key: 'category_id', label: 'Category', options: categoryOptions },
-                    { key: 'manufacturer_id', label: 'Manufacturer', options: manufacturerOptions },
-                    { key: 'location_id', label: 'Location', options: locationOptions },
-                    { key: 'due', label: 'Due', options: dueOptions },
-                    { key: 'archived', label: 'Archived', options: [{ value: '0', label: 'Active' }, { value: '1', label: 'Archived' }] },
+                    { key: 'status_id', label: t('common.status'), options: statusOptions },
+                    { key: 'category_id', label: t('common.category'), options: categoryOptions },
+                    { key: 'manufacturer_id', label: t('assets.field.manufacturer'), options: manufacturerOptions },
+                    { key: 'location_id', label: t('common.location'), options: locationOptions },
+                    { key: 'due', label: t('assets.field.due'), options: dueOptions },
+                    { key: 'archived', label: t('assets.archived'), options: [{ value: '0', label: t('assets.active') }, { value: '1', label: t('assets.archived') }] },
                 ]}
                 enableSelection
                 getRowId={(r) => r.id}
@@ -141,21 +142,21 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                     <>
                         {can('assets.checkout') && (
                             <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-checkout', { ids: ids.join(',') })}>
-                                <LogOut className="h-4 w-4" /> Check out ({ids.length})
+                                <LogOut className="h-4 w-4" /> {t('assets.bulk_n_checkout', { count: ids.length })}
                             </Button>
                         )}
                         {can('assets.checkin') && (
                             <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-checkin', { ids: ids.join(',') })}>
-                                <LogIn className="h-4 w-4" /> Check in ({ids.length})
+                                <LogIn className="h-4 w-4" /> {t('assets.bulk_n_checkin', { count: ids.length })}
                             </Button>
                         )}
                         {can('assets.edit') && (
                             <Button size="sm" variant="outline" onClick={() => router.get('/app/assets/bulk-edit', { ids: ids.join(',') })}>
-                                <PencilLine className="h-4 w-4" /> Edit ({ids.length})
+                                <PencilLine className="h-4 w-4" /> {t('assets.bulk_n_edit', { count: ids.length })}
                             </Button>
                         )}
                         <Button size="sm" onClick={() => { setPrintItems(assets.data.filter((r) => ids.includes(r.id)).map(itemFor)); clear(); }}>
-                            <QrCode className="h-4 w-4" /> Print QR ({ids.length})
+                            <QrCode className="h-4 w-4" /> {t('assets.bulk_n_print', { count: ids.length })}
                         </Button>
                     </>
                 )}

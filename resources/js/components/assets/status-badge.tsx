@@ -1,4 +1,5 @@
 import { Badge, type StateTone } from '@noix-dev/brix-react';
+import { t } from '@/lib/i18n';
 
 export type StatusType = 'deployable' | 'pending' | 'undeployable' | 'archived';
 
@@ -11,19 +12,22 @@ const TYPE_TONE: Record<string, StateTone> = {
     archived: 'neutral',
 };
 
-export const STATUS_TYPE_LABELS: Record<StatusType, string> = {
-    deployable: 'Deployable',
-    pending: 'Pending',
-    undeployable: 'Undeployable',
-    archived: 'Archived',
-};
+export function statusTypeLabel(type: string): string | undefined {
+    switch (type) {
+        case 'deployable': return t('assets.status_type.deployable');
+        case 'pending': return t('assets.status_type.pending');
+        case 'undeployable': return t('assets.status_type.undeployable');
+        case 'archived': return t('assets.archived');
+        default: return undefined;
+    }
+}
 
 /** A status label, toned by its type. */
 export function StatusBadge({ status }: { status: AssetStatus | null }) {
     if (!status) return <span className="text-muted-foreground">—</span>;
 
     return (
-        <Badge tone={TYPE_TONE[status.type] ?? 'neutral'} dot title={STATUS_TYPE_LABELS[status.type as StatusType]}>
+        <Badge tone={TYPE_TONE[status.type] ?? 'neutral'} dot title={statusTypeLabel(status.type)}>
             {status.name ?? '—'}
         </Badge>
     );

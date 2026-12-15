@@ -6,6 +6,7 @@ import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
 import { FormError } from '@/components/form/form-error';
+import { t, tc } from '@/lib/i18n';
 
 export interface BulkAsset {
     id: string;
@@ -75,7 +76,7 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
         const exact = availableAssets.find((a) => norm(a.asset_tag) === q || norm(a.serial) === q);
         if (exact) {
             if (value.includes(exact.id)) {
-                setNotice(`${exact.name} is already in the list.`);
+                setNotice(t('assets.picker.already', { name: exact.name }));
                 setQuery('');
             } else {
                 add(exact);
@@ -87,8 +88,8 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
             return;
         }
         setNotice(suggestions.length === 0
-            ? `No available asset matches “${query.trim()}”. ${notFoundHint}`
-            : 'Several assets match — pick one from the list.');
+            ? t('assets.picker.no_match', { query: query.trim(), hint: notFoundHint })
+            : t('assets.picker.several'));
     };
 
     const tooMany = selected.length > maxAssets;
@@ -96,12 +97,12 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Assets</CardTitle>
+                <CardTitle>{t('common.assets')}</CardTitle>
                 <CardDescription>{description}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 {skipped.length > 0 && (
-                    <Callout tone="warning" title={`${skipped.length === 1 ? '1 selected asset was' : `${skipped.length} selected assets were`} left out:`}>
+                    <Callout tone="warning" title={tc('assets.picker.skipped', skipped.length)}>
                         <ul className="max-h-32 list-disc space-y-0.5 overflow-y-auto pl-5">
                             {skipped.map((s, i) => <li key={i}>{s.name} — {s.reason}</li>)}
                         </ul>
@@ -109,12 +110,12 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
                 )}
 
                 <div className="space-y-2">
-                    <Label htmlFor="asset_search">Add asset</Label>
+                    <Label htmlFor="asset_search">{t('assets.picker.add')}</Label>
                     <div className="relative">
                         <ScanLine className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             id="asset_search" ref={inputRef} autoFocus autoComplete="off" className="pl-9"
-                            placeholder="Name, asset tag, serial…"
+                            placeholder={t('assets.picker.placeholder')}
                             value={query}
                             onChange={(e) => { setQuery(e.target.value); setNotice(null); }}
                             onKeyDown={(e) => {
@@ -142,17 +143,17 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
                 </div>
 
                 {selected.length === 0 ? (
-                    <EmptyState size="block" title="No assets selected yet." description="Search or scan above to add assets." className="rounded-md border border-dashed" />
+                    <EmptyState size="block" title={t('assets.picker.none_title')} description={t('assets.picker.none_desc')} className="rounded-md border border-dashed" />
                 ) : (
                     <div className="rounded-md border">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Name</TableHead>
-                                    <TableHead>Asset tag</TableHead>
-                                    <TableHead>Serial</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    {showAssignee && <TableHead>Assigned to</TableHead>}
+                                    <TableHead>{t('common.name')}</TableHead>
+                                    <TableHead>{t('assets.field.asset_tag')}</TableHead>
+                                    <TableHead>{t('common.serial')}</TableHead>
+                                    <TableHead>{t('common.status')}</TableHead>
+                                    {showAssignee && <TableHead>{t('assets.field.assigned_to')}</TableHead>}
                                     <TableHead className="w-10" />
                                 </TableRow>
                             </TableHeader>
@@ -168,7 +169,7 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
                                         <TableCell>{a.status_name ?? '—'}</TableCell>
                                         {showAssignee && <TableCell>{a.assignee_name ?? '—'}</TableCell>}
                                         <TableCell>
-                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label={`Remove ${a.name}`} tooltip>
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label={t('assets.picker.remove', { name: a.name })} tooltip>
                                                 <X className="h-4 w-4" />
                                             </Button>
                                         </TableCell>
@@ -179,9 +180,9 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
                     </div>
                 )}
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <span>{selected.length === 1 ? '1 asset' : `${selected.length} assets`} selected{tooMany ? ` — at most ${maxAssets} at once` : ''}</span>
+                    <span>{tc('assets.picker.selected', selected.length)}{tooMany ? t('assets.picker.at_most', { max: maxAssets }) : ''}</span>
                     {selected.length > 0 && (
-                        <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => onChange([])}>Clear</Button>
+                        <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => onChange([])}>{t('common.clear')}</Button>
                     )}
                 </div>
                 <FormError message={error} />

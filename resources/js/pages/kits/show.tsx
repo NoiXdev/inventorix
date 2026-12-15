@@ -6,7 +6,8 @@ import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem,
 } from '@noix-dev/brix-react';
 import { useCan } from '@/hooks/use-can';
-import { LINE_TYPES, type LineType } from './kit-form';
+import { lineTypes, type LineType } from './kit-form';
+import { t } from '@/lib/i18n';
 
 interface Line {
     id: string;
@@ -25,23 +26,23 @@ interface Props {
 
 export default function ShowKit({ kit, lines }: Props) {
     const can = useCan();
-    const typeLabel = (type: LineType | null) => LINE_TYPES.find((t) => t.value === type)?.label ?? '—';
+    const typeLabel = (type: LineType | null) => lineTypes().find((o) => o.value === type)?.label ?? '—';
 
     const facts: (DescriptionItem & { node?: React.ReactNode })[] = [
-        { label: 'Lines', value: lines.length },
-        ...(kit.notes ? [{ label: 'Notes', value: kit.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{kit.notes}</span> }] : []),
+        { label: t('kits.lines'), value: lines.length },
+        ...(kit.notes ? [{ label: t('common.notes'), value: kit.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{kit.notes}</span> }] : []),
     ];
 
     return (
         <AppLayout
             title={kit.name}
-            breadcrumbs={[{ label: 'Kits', href: '/app/kits' }, { label: kit.name }]}
+            breadcrumbs={[{ label: t('nav.item.kits'), href: '/app/kits' }, { label: kit.name }]}
             actions={(
                 <>
                     {can('kits.checkout') && (
-                        <Button asChild variant="outline"><Link href={`/app/kits/${kit.id}/checkout`}><PackageCheck className="h-4 w-4" /> Check out</Link></Button>
+                        <Button asChild variant="outline"><Link href={`/app/kits/${kit.id}/checkout`}><PackageCheck className="h-4 w-4" /> {t('kits.checkout')}</Link></Button>
                     )}
-                    {can('kits.edit') && <Button asChild><Link href={`/app/kits/${kit.id}/edit`}>Edit</Link></Button>}
+                    {can('kits.edit') && <Button asChild><Link href={`/app/kits/${kit.id}/edit`}>{t('common.edit')}</Link></Button>}
                 </>
             )}
         >
@@ -53,14 +54,14 @@ export default function ShowKit({ kit, lines }: Props) {
                 </Card>
             )}>
                 <Card>
-                    <CardHeader><CardTitle>Contents</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>{t('kits.contents')}</CardTitle></CardHeader>
                     <CardContent>
                         {lines.length === 0 ? (
-                            <EmptyState size="block" title="The kit is empty." />
+                            <EmptyState size="block" title={t('kits.empty')} />
                         ) : (
                             <Table>
                                 <TableHeader>
-                                    <TableRow><TableHead>Type</TableHead><TableHead>Item</TableHead><TableHead>Quantity</TableHead><TableHead>Status</TableHead></TableRow>
+                                    <TableRow><TableHead>{t('common.type')}</TableHead><TableHead>{t('common.item')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('common.status')}</TableHead></TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {lines.map((l) => (
@@ -69,7 +70,7 @@ export default function ShowKit({ kit, lines }: Props) {
                                             <TableCell>{l.url ? <Link href={l.url} className="hover:underline">{l.name}</Link> : (l.name ?? '—')}</TableCell>
                                             <TableCell>{l.qty}</TableCell>
                                             <TableCell>
-                                                <Badge tone={l.available ? 'success' : 'danger'}>{l.available ? 'Available' : 'Deleted'}</Badge>
+                                                <Badge tone={l.available ? 'success' : 'danger'}>{l.available ? t('kits.available') : t('common.deleted')}</Badge>
                                             </TableCell>
                                         </TableRow>
                                     ))}

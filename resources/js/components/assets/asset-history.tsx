@@ -1,4 +1,5 @@
 import { Badge, EmptyState, Timeline, type StateTone, type TimelineItem } from '@noix-dev/brix-react';
+import { t } from '@/lib/i18n';
 
 export interface HistoryChange { field: string; label: string; old: string | null; new: string | null; }
 export interface HistoryEntry {
@@ -26,8 +27,8 @@ export function AssetHistory({ history }: { history: HistoryEntry[] }) {
         <Timeline
             items={items}
             groupByDay={false}
-            label="History"
-            empty={<EmptyState size="block" title="No history yet." description="Changes, check-outs and check-ins show up here." />}
+            label={t('assets.tab.history')}
+            empty={<EmptyState size="block" title={t('assets.history.empty_title')} description={t('assets.history.empty_desc')} />}
             action={({ item }) => {
                 const e = byId.get(item.id as number)!;
                 return (

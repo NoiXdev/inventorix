@@ -7,15 +7,16 @@ import { NumberField } from '@/components/form/number-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { SelectField } from '@/components/form/select-field';
 import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
+import { t } from '@/lib/i18n';
 
 export type Option = { value: string; label: string };
 export type LineType = 'model' | 'license' | 'accessory' | 'consumable';
 
-export const LINE_TYPES: { value: LineType; label: string }[] = [
-    { value: 'model', label: 'Asset model' },
-    { value: 'license', label: 'License' },
-    { value: 'accessory', label: 'Accessory' },
-    { value: 'consumable', label: 'Consumable' },
+export const lineTypes = (): { value: LineType; label: string }[] => [
+    { value: 'model', label: t('kits.type.model') },
+    { value: 'license', label: t('acceptance.type.license') },
+    { value: 'accessory', label: t('acceptance.type.accessory') },
+    { value: 'consumable', label: t('acceptance.type.consumable') },
 ];
 
 export interface KitOptions {
@@ -62,28 +63,28 @@ export function KitForm({ initial, options, submitUrl, method }: Props) {
     return (
         <form onSubmit={submit} className="space-y-6">
             <FormCard>
-                <FormCardHeader title="General" />
+                <FormCardHeader title={t('kits.general')} />
                 <FormCardContent>
-                    <TextField id="name" label="Name" required autoFocus
+                    <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
-                    <TextareaField id="notes" label="Notes" rows={4}
+                    <TextareaField id="notes" label={t('common.notes')} rows={4}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
                 </FormCardContent>
             </FormCard>
 
             <FormCard>
-                <FormCardHeader title="Contents" description="What is checked out together when this kit is used." />
+                <FormCardHeader title={t('kits.contents')} description={t('kits.contents_desc')} />
                 <FormCardContent>
-                    {form.data.items.length === 0 && <p className="text-sm text-muted-foreground">The kit is empty.</p>}
+                    {form.data.items.length === 0 && <p className="text-sm text-muted-foreground">{t('kits.empty')}</p>}
                     {form.data.items.map((line, i) => (
                         <div key={i} className="grid items-start gap-3 md:grid-cols-[12rem_1fr_7rem_auto]" data-testid="kit-line">
-                            <SelectField id={`items_${i}_type`} label="Type" options={LINE_TYPES}
+                            <SelectField id={`items_${i}_type`} label={t('common.type')} options={lineTypes()}
                                 value={line.type} onChange={(v) => setLine(i, { type: v as LineType, id: '' })} error={errors[`items.${i}.type`]} />
-                            <ComboboxField id={`items_${i}_id`} label="Item" required options={optionsFor(line.type)}
+                            <ComboboxField id={`items_${i}_id`} label={t('common.item')} required options={optionsFor(line.type)}
                                 value={line.id} onChange={(v) => setLine(i, { id: v })} error={errors[`items.${i}.id`]} />
-                            <NumberField id={`items_${i}_qty`} label="Quantity" required step="1" min="1" max="999"
+                            <NumberField id={`items_${i}_qty`} label={t('common.quantity')} required step="1" min="1" max="999"
                                 value={line.qty} onChange={(v) => setLine(i, { qty: v })} error={errors[`items.${i}.qty`]} />
-                            <Button type="button" variant="ghost" size="icon" className="mt-8" aria-label="Remove line"
+                            <Button type="button" variant="ghost" size="icon" className="mt-8" aria-label={t('kits.remove_line')}
                                 onClick={() => form.setData('items', form.data.items.filter((_, n) => n !== i))}>
                                 <Trash2 className="h-4 w-4" />
                             </Button>
@@ -92,15 +93,15 @@ export function KitForm({ initial, options, submitUrl, method }: Props) {
                     <div>
                         <Button type="button" variant="outline"
                             onClick={() => form.setData('items', [...form.data.items, { type: 'model', id: '', qty: '1' }])}>
-                            <Plus className="h-4 w-4" /> Add line
+                            <Plus className="h-4 w-4" /> {t('kits.add_line')}
                         </Button>
                     </div>
                 </FormCardContent>
             </FormCard>
 
             <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>Save</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>Cancel</Button>
+                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
+                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
             </div>
         </form>
     );

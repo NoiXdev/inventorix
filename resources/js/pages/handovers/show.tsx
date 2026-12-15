@@ -3,6 +3,7 @@ import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
+import { t } from '@/lib/i18n';
 
 interface HandoverDetail {
     id: string; type_label: string | null; recipient_name: string; recipient_email: string | null;
@@ -15,36 +16,36 @@ interface AssetRow { id: string; label: string; state_from: string | null; state
 export default function HandoverShow({ handover, assets }: { handover: HandoverDetail; assets: AssetRow[] }) {
     return (
         <AppLayout
-            title="Handover"
-            breadcrumbs={[{ label: 'Handovers', href: '/app/handovers' }, { label: handover.recipient_name }]}
+            title={t('handover.resource.label')}
+            breadcrumbs={[{ label: t('nav.item.handovers'), href: '/app/handovers' }, { label: handover.recipient_name }]}
             badges={handover.type_label ? <Badge>{handover.type_label}</Badge> : undefined}
             actions={handover.pdf_ready && handover.pdf_url
-                ? <Button asChild><a href={handover.pdf_url}>Download PDF</a></Button>
-                : <span className="text-sm text-muted-foreground">PDF is generating…</span>}
+                ? <Button asChild><a href={handover.pdf_url}>{t('handover.page.download_pdf')}</a></Button>
+                : <span className="text-sm text-muted-foreground">{t('handover.page.pdf_generating')}</span>}
         >
             <div className="grid gap-4 md:grid-cols-2">
                 <Card>
-                    <CardHeader><CardTitle>Recipient</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>{t('common.recipient')}</CardTitle></CardHeader>
                     <CardContent>
                         <DescriptionList items={[
                             {
-                                label: 'Recipient',
+                                label: t('common.recipient'),
                                 value: handover.recipient_kind_label ? `${handover.recipient_name} (${handover.recipient_kind_label})` : handover.recipient_name,
                             },
-                            { label: 'Email', value: handover.recipient_email },
-                            { label: 'Signed', value: handover.signed_at },
-                            { label: 'Created by', value: handover.created_by_name },
+                            { label: t('form.email'), value: handover.recipient_email },
+                            { label: t('handover.page.signed'), value: handover.signed_at },
+                            { label: t('handover.page.created_by'), value: handover.created_by_name },
                         ]} />
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
                     <CardContent>
                         {/* Free text: drawn wrapped and in full, not cut to one line. */}
                         <DescriptionList
                             items={[
-                                { label: 'Accessories', value: handover.accessories },
-                                { label: 'Condition', value: handover.condition_notes },
+                                { label: t('handover.form.accessories'), value: handover.accessories },
+                                { label: t('handover.page.condition'), value: handover.condition_notes },
                             ]}
                             value={(item) => (typeof item.value === 'string' && item.value !== ''
                                 ? <span className="min-w-0 break-words whitespace-pre-line">{item.value}</span> : undefined)} />
@@ -53,14 +54,14 @@ export default function HandoverShow({ handover, assets }: { handover: HandoverD
             </div>
 
             <Card>
-                <CardHeader><CardTitle>Assets</CardTitle></CardHeader>
+                <CardHeader><CardTitle>{t('common.assets')}</CardTitle></CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Asset</TableHead>
-                                <TableHead>Status before</TableHead>
-                                <TableHead>Status after</TableHead>
+                                <TableHead>{t('common.asset')}</TableHead>
+                                <TableHead>{t('handover.page.status_before')}</TableHead>
+                                <TableHead>{t('handover.page.status_after')}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>

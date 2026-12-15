@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@noix-dev/brix-react';
+import { t } from '@/lib/i18n';
 
 interface Props { value: string; onChange: (base64: string) => void; width?: number; height?: number; }
 
@@ -54,7 +55,7 @@ export function SignaturePad({ value, onChange, width = 600, height = 200 }: Pro
                 onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerLeave={end}
             />
             <div>
-                <Button type="button" variant="outline" size="sm" onClick={clear}>Clear</Button>
+                <Button type="button" variant="outline" size="sm" onClick={clear}>{t('common.clear')}</Button>
             </div>
         </div>
     );

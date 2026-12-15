@@ -7,6 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { DateField } from '@/components/form/date-field';
 import { TextareaField } from '@/components/form/textarea-field';
+import { t, tc } from '@/lib/i18n';
 
 type Option = { value: string; label: string };
 
@@ -51,11 +52,11 @@ export default function AuditScan({ locationOptions, nextAuditDate }: Props) {
             const { data } = await axios.post('/app/assets/audit/scan', {
                 code: value, location_id, next_audit_date, note: currentNote,
             });
-            setResults((r) => [{ key, code: value, ok: true, message: 'Audited', asset: data }, ...r]);
+            setResults((r) => [{ key, code: value, ok: true, message: t('assets.audit.audited'), asset: data }, ...r]);
         } catch (e) {
             const message = axios.isAxiosError(e)
-                ? (e.response?.data?.message as string | undefined) ?? 'The audit failed.'
-                : 'The audit failed.';
+                ? (e.response?.data?.message as string | undefined) ?? t('assets.audit.failed_message')
+                : t('assets.audit.failed_message');
             setResults((r) => [{ key, code: value, ok: false, message }, ...r]);
         }
     };
@@ -84,29 +85,29 @@ export default function AuditScan({ locationOptions, nextAuditDate }: Props) {
     const audited = results.filter((r) => r.ok).length;
 
     return (
-        <AppLayout title="Audit" breadcrumbs={[{ label: 'Assets', href: '/app/assets' }, { label: 'Audit' }]}>
+        <AppLayout title={t('nav.item.audit')} breadcrumbs={[{ label: t('nav.item.assets'), href: '/app/assets' }, { label: t('nav.item.audit') }]}>
             <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
                 <Card className="h-fit">
                     <CardHeader>
-                        <CardTitle>For every scanned asset</CardTitle>
-                        <CardDescription>The last audit becomes today. An empty location leaves each asset where it is.</CardDescription>
+                        <CardTitle>{t('assets.audit.for_every')}</CardTitle>
+                        <CardDescription>{t('assets.audit.for_every_desc')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <ComboboxField id="scan_location_id" label="Seen at location" nullable options={locationOptions}
+                        <ComboboxField id="scan_location_id" label={t('assets.audit.seen_at')} nullable options={locationOptions}
                             value={locationId} onChange={setLocationId} />
-                        <DateField id="scan_next_audit_date" label="Next audit" value={nextAudit} onChange={setNextAudit} />
-                        <TextareaField id="scan_note" label="Note" rows={3} value={note} onChange={setNote} />
+                        <DateField id="scan_next_audit_date" label={t('assets.field.next_audit')} value={nextAudit} onChange={setNextAudit} />
+                        <TextareaField id="scan_note" label={t('common.note')} rows={3} value={note} onChange={setNote} />
                     </CardContent>
                 </Card>
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Scan</CardTitle>
-                        <CardDescription>Scan or type an asset tag or serial and press Enter.</CardDescription>
+                        <CardTitle>{t('assets.audit.scan')}</CardTitle>
+                        <CardDescription>{t('assets.audit.scan_desc')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="audit_code">Asset tag or serial</Label>
+                            <Label htmlFor="audit_code">{t('assets.audit.code')}</Label>
                             <div className="relative">
                                 <ScanLine className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input id="audit_code" ref={inputRef} autoFocus autoComplete="off" className="pl-9" value={code}
@@ -115,23 +116,23 @@ export default function AuditScan({ locationOptions, nextAuditDate }: Props) {
                             </div>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                            {audited === 1 ? '1 asset audited' : `${audited} assets audited`} in this session.
-                            {pending > 0 && ` ${pending} waiting…`}
+                            {tc('assets.audit.session_count', audited)}
+                            {pending > 0 && ` ${t('assets.audit.waiting', { count: pending })}`}
                         </p>
                         {results.length > 0 && (
-                            <ul className="divide-y rounded-md border text-sm" aria-label="Scan results">
+                            <ul className="divide-y rounded-md border text-sm" aria-label={t('assets.audit.results')}>
                                 {results.map((r) => (
                                     <li key={r.key} className="flex items-start gap-3 px-3 py-2">
                                         {r.ok
-                                            ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label="Audited" />
-                                            : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-label="Failed" />}
+                                            ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label={t('assets.audit.audited')} />
+                                            : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-label={t('assets.audit.failed')} />}
                                         <div className="min-w-0 flex-1">
                                             {r.asset
                                                 ? <Link href={`/app/assets/${r.asset.id}`} className="font-medium hover:underline">{r.asset.name}</Link>
                                                 : <span className="font-medium">{r.code}</span>}
                                             <div className="text-xs text-muted-foreground">
                                                 {r.asset
-                                                    ? [r.asset.location, r.asset.next_audit_date && `next audit ${r.asset.next_audit_date}`].filter(Boolean).join(' · ') || r.message
+                                                    ? [r.asset.location, r.asset.next_audit_date && t('assets.audit.next_audit', { date: r.asset.next_audit_date })].filter(Boolean).join(' · ') || r.message
                                                     : r.message}
                                             </div>
                                         </div>

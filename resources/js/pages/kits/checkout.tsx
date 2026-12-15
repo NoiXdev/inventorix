@@ -8,7 +8,8 @@ import { ComboboxField } from '@/components/form/combobox-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { UserPicker } from '@/components/form/user-picker';
 import { FormError } from '@/components/form/form-error';
-import { LINE_TYPES, type LineType } from './kit-form';
+import { lineTypes, type LineType } from './kit-form';
+import { t } from '@/lib/i18n';
 
 type Option = { value: string; label: string };
 
@@ -62,13 +63,13 @@ export default function KitCheckout({ kit, lines, blocked, userOptions, userCrea
     };
 
     const errors = form.errors as Record<string, string | undefined>;
-    const typeLabel = (type: LineType | null) => LINE_TYPES.find((t) => t.value === type)?.label ?? '—';
+    const typeLabel = (type: LineType | null) => lineTypes().find((o) => o.value === type)?.label ?? '—';
     const complete = form.data.user_id !== '' && chosen.length === modelLines.reduce((n, l) => n + l.qty, 0);
 
     return (
-        <AppLayout title={`Check out ${kit.name}`} breadcrumbs={[{ label: 'Kits', href: '/app/kits' }, { label: kit.name, href: `/app/kits/${kit.id}` }, { label: 'Check out' }]}>
+        <AppLayout title={t('kits.checkout_title', { name: kit.name })} breadcrumbs={[{ label: t('nav.item.kits'), href: '/app/kits' }, { label: kit.name, href: `/app/kits/${kit.id}` }, { label: t('kits.checkout') }]}>
             {blocked.length > 0 && (
-                <Callout role="alert" tone="danger" title="The kit cannot be checked out:" className="mb-4">
+                <Callout role="alert" tone="danger" title={t('kits.blocked')} className="mb-4">
                     <ul className="list-disc pl-5">{blocked.map((b) => <li key={b}>{b}</li>)}</ul>
                 </Callout>
             )}
@@ -80,11 +81,11 @@ export default function KitCheckout({ kit, lines, blocked, userOptions, userCrea
                         <Card key={line.id}>
                             <CardHeader>
                                 <CardTitle>{line.name ?? '—'} × {line.qty}</CardTitle>
-                                <CardDescription>{line.available ? `${line.stock} available` : 'Deleted'}</CardDescription>
+                                <CardDescription>{line.available ? t('kits.stock_available', { stock: line.stock }) : t('common.deleted')}</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-3">
                                 {assets[line.id].map((value, slot) => (
-                                    <ComboboxField key={slot} id={`asset_${line.id}_${slot}`} label={`${line.name ?? 'Asset'} ${slot + 1}`} nullable
+                                    <ComboboxField key={slot} id={`asset_${line.id}_${slot}`} label={`${line.name ?? t('common.asset')} ${slot + 1}`} nullable
                                         options={(line.candidates ?? []).filter((o) => o.value === value || !chosen.includes(o.value))}
                                         value={value} onChange={(v) => setAsset(line.id, slot, v)} />
                                 ))}
@@ -97,7 +98,7 @@ export default function KitCheckout({ kit, lines, blocked, userOptions, userCrea
                             <CardContent>
                                 <Table>
                                     <TableHeader>
-                                        <TableRow><TableHead>Type</TableHead><TableHead>Item</TableHead><TableHead>Quantity</TableHead><TableHead>Stock</TableHead></TableRow>
+                                        <TableRow><TableHead>{t('common.type')}</TableHead><TableHead>{t('common.item')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('kits.stock')}</TableHead></TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {otherLines.map((l) => (
@@ -106,7 +107,7 @@ export default function KitCheckout({ kit, lines, blocked, userOptions, userCrea
                                                 <TableCell>{l.name ?? '—'}</TableCell>
                                                 <TableCell>{l.qty}</TableCell>
                                                 <TableCell>
-                                                    <Badge tone={l.available && l.stock >= l.qty ? 'neutral' : 'danger'}>{l.available ? `${l.stock} in stock` : 'Deleted'}</Badge>
+                                                    <Badge tone={l.available && l.stock >= l.qty ? 'neutral' : 'danger'}>{l.available ? t('kits.in_stock', { stock: l.stock }) : t('common.deleted')}</Badge>
                                                 </TableCell>
                                             </TableRow>
                                         ))}
@@ -119,17 +120,17 @@ export default function KitCheckout({ kit, lines, blocked, userOptions, userCrea
 
                 <Card className="h-fit">
                     <CardHeader>
-                        <CardTitle>Check out</CardTitle>
-                        <CardDescription>Everything is checked out together. If one item fails, nothing is changed.</CardDescription>
+                        <CardTitle>{t('kits.checkout')}</CardTitle>
+                        <CardDescription>{t('kits.checkout_desc')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <UserPicker id="user_id" label="User" options={userOptions} createUrl={userCreateUrl}
+                        <UserPicker id="user_id" label={t('common.user')} options={userOptions} createUrl={userCreateUrl}
                             value={form.data.user_id} onChange={(v) => form.setData('user_id', v)} error={errors.user_id} />
-                        <TextareaField id="note" label="Note" rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
-                            hint={`Recorded on every item as “Kit: ${kit.name}”, followed by this note.`} />
+                        <TextareaField id="note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
+                            hint={t('kits.note_hint', { name: kit.name })} />
                         <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="ghost" asChild><Link href={`/app/kits/${kit.id}`}>Cancel</Link></Button>
-                            <Button type="submit" loading={form.processing} disabled={blocked.length > 0 || !complete}>Check out kit</Button>
+                            <Button type="button" variant="ghost" asChild><Link href={`/app/kits/${kit.id}`}>{t('common.cancel')}</Link></Button>
+                            <Button type="submit" loading={form.processing} disabled={blocked.length > 0 || !complete}>{t('kits.checkout_kit')}</Button>
                         </div>
                     </CardContent>
                 </Card>

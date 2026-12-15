@@ -3,6 +3,7 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } fro
 import AppLayout from '@/layouts/app-layout';
 import { CheckoutFields, checkoutDefaults, type CheckoutData, type CheckoutOptions } from '@/components/assets/checkout-dialogs';
 import { BulkAssetPicker, assetIdsError, type BulkAsset, type SkippedAsset } from '@/components/assets/bulk-asset-picker';
+import { t } from '@/lib/i18n';
 
 export type { BulkAsset };
 
@@ -31,26 +32,26 @@ export default function BulkCheckout({ availableAssets, preselectedIds, skipped,
     };
 
     return (
-        <AppLayout title="Bulk checkout" breadcrumbs={[{ label: 'Assets', href: '/app/assets' }, { label: 'Bulk checkout' }]}>
+        <AppLayout title={t('assets.bulk_checkout')} breadcrumbs={[{ label: t('nav.item.assets'), href: '/app/assets' }, { label: t('assets.bulk_checkout') }]}>
             <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[3fr_2fr]">
                 <BulkAssetPicker
                     assets={availableAssets} value={form.data.asset_ids} onChange={(ids) => form.setData('asset_ids', ids)}
                     skipped={skipped} maxAssets={maxAssets} error={assetIdsError(form.errors)}
-                    description="Search by name, asset tag, serial or model, or scan a tag or serial. Only assets that are not checked out and have a deployable status are offered."
-                    notFoundHint="It may be checked out already or have a status that is not deployable."
+                    description={t('assets.bulk.checkout_description')}
+                    notFoundHint={t('assets.bulk.checkout_not_found')}
                 />
 
                 <Card className="h-fit">
                     <CardHeader>
-                        <CardTitle>Check out to</CardTitle>
-                        <CardDescription>All selected assets go to the same user, location or asset. If one of them cannot be checked out, none are.</CardDescription>
+                        <CardTitle>{t('assets.field.check_out_to')}</CardTitle>
+                        <CardDescription>{t('assets.bulk.checkout_card')}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <CheckoutFields data={form.data} setData={form.setData} errors={form.errors} options={checkoutOptions} />
                         <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="ghost" asChild><Link href="/app/assets">Cancel</Link></Button>
+                            <Button type="button" variant="ghost" asChild><Link href="/app/assets">{t('common.cancel')}</Link></Button>
                             <Button type="submit" loading={form.processing} disabled={count === 0 || tooMany}>
-                                Check out {count || ''}
+                                {t('assets.checkout')} {count || ''}
                             </Button>
                         </div>
                     </CardContent>

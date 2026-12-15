@@ -5,6 +5,7 @@ import { MaintenanceRowActions } from '@/components/maintenances/maintenance-row
 import { MaintenanceDialog } from '@/components/maintenances/maintenance-dialog';
 import { formatMoney } from '@/components/maintenances/format-money';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
+import { t } from '@/lib/i18n';
 
 interface Props {
     assetId: string;
@@ -25,12 +26,12 @@ export function AssetMaintenances({ assetId, maintenances, totalCost, typeOption
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <div className="text-sm font-medium">Total cost: {formatMoney(totalCost)}</div>
-                {can('maintenances.create') && <Button onClick={openCreate}>Add maintenance</Button>}
+                <div className="text-sm font-medium">{t('maintenances.total_cost', { cost: formatMoney(totalCost) })}</div>
+                {can('maintenances.create') && <Button onClick={openCreate}>{t('maintenances.add')}</Button>}
             </div>
 
             {maintenances.length === 0 ? (
-                <EmptyState size="block" title="No maintenances." description="Repairs, upgrades and other work on this asset show up here." />
+                <EmptyState size="block" title={t('maintenances.empty_title')} description={t('maintenances.empty_asset_desc')} />
             ) : (
                 <div className="divide-y rounded-md border">
                     {maintenances.map((m) => (
@@ -39,14 +40,14 @@ export function AssetMaintenances({ assetId, maintenances, totalCost, typeOption
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-medium">{m.title}</span>
-                                    {m.is_warranty && <Badge hue="teal">Warranty</Badge>}
+                                    {m.is_warranty && <Badge hue="teal">{t('common.warranty')}</Badge>}
                                 </div>
                                 <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                                     {m.supplier_name && <span>{m.supplier_name}</span>}
-                                    <span>Start: {m.start_date}</span>
-                                    {m.completion_date && <span>Completed: {m.completion_date}</span>}
-                                    <span>Days: {m.days}</span>
-                                    {m.cost !== null && <span>Cost: {formatMoney(m.cost)}</span>}
+                                    <span>{t('maintenances.start', { date: m.start_date })}</span>
+                                    {m.completion_date && <span>{t('maintenances.completed', { date: m.completion_date })}</span>}
+                                    <span>{t('maintenances.days_value', { days: m.days })}</span>
+                                    {m.cost !== null && <span>{t('maintenances.cost_value', { cost: formatMoney(m.cost) })}</span>}
                                 </div>
                                 {m.notes && <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">{m.notes}</div>}
                             </div>

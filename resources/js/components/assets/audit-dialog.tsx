@@ -5,6 +5,7 @@ import { Button, Dialog } from '@noix-dev/brix-react';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { DateField } from '@/components/form/date-field';
 import { TextareaField } from '@/components/form/textarea-field';
+import { t } from '@/lib/i18n';
 
 export interface AuditOptions {
     locationOptions: { value: string; label: string }[];
@@ -30,11 +31,11 @@ export function AuditDialog({ assetId, locationName, options }: Props) {
 
     return (
         <>
-            <Button variant="outline" onClick={openDialog}><ClipboardCheck className="h-4 w-4" /> Audit</Button>
-            <Dialog open={open} onOpenChange={setOpen} title="Audit" aria-describedby="audit-dialog-description">
+            <Button variant="outline" onClick={openDialog}><ClipboardCheck className="h-4 w-4" /> {t('nav.item.audit')}</Button>
+            <Dialog open={open} onOpenChange={setOpen} title={t('nav.item.audit')} aria-describedby="audit-dialog-description">
                 <div className="space-y-4">
                     <p id="audit-dialog-description" className="text-sm text-muted-foreground">
-                        {options ? 'Confirm the asset was seen. The last audit becomes today.' : 'Loading…'}
+                        {options ? t('assets.audit.dialog_desc') : t('common.loading')}
                     </p>
                     {options && <AuditForm assetId={assetId} locationName={locationName} options={options} onDone={() => setOpen(false)} />}
                 </div>
@@ -52,16 +53,16 @@ function AuditForm({ assetId, locationName, options, onDone }: { assetId: string
 
     return (
         <form onSubmit={submit} className="space-y-4">
-            <ComboboxField id="audit_location_id" label="Seen at location" nullable options={options.locationOptions}
+            <ComboboxField id="audit_location_id" label={t('assets.audit.seen_at')} nullable options={options.locationOptions}
                 value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id}
-                hint={locationName ? `Empty: the asset stays at ${locationName}.` : 'Empty: the location is left as it is.'} />
-            <DateField id="next_audit_date" label="Next audit" value={form.data.next_audit_date}
+                hint={locationName ? t('assets.audit.hint_stays', { location: locationName }) : t('assets.audit.hint_unchanged')} />
+            <DateField id="next_audit_date" label={t('assets.field.next_audit')} value={form.data.next_audit_date}
                 onChange={(v) => form.setData('next_audit_date', v)} error={form.errors.next_audit_date} />
-            <TextareaField id="audit_note" label="Note" rows={3} value={form.data.note}
+            <TextareaField id="audit_note" label={t('common.note')} rows={3} value={form.data.note}
                 onChange={(v) => form.setData('note', v)} error={form.errors.note} />
             <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
-                <Button type="submit" loading={form.processing}>Audit</Button>
+                <Button type="button" variant="ghost" onClick={onDone}>{t('common.cancel')}</Button>
+                <Button type="submit" loading={form.processing}>{t('nav.item.audit')}</Button>
             </div>
         </form>
     );
