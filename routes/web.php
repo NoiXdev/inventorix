@@ -63,6 +63,7 @@ Route::prefix('app')->name('app.')->group(function () {
         Route::post('login', [AuthController::class, 'attempt'])->middleware('throttle:6,1')->name('login.attempt');
         Route::get('reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
         Route::post('reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
+        Route::put('guest-locale', [LocaleController::class, 'guest'])->middleware('throttle:30,1')->name('guest-locale.update');
     });
 
     // Authenticated area: the rest of the app behind the web session guard.

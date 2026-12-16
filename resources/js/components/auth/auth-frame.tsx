@@ -1,6 +1,26 @@
 import type { ReactNode } from 'react';
-import { FrameSplit } from '@noix-dev/brix-react';
-import { t } from '@/lib/i18n';
+import { router } from '@inertiajs/react';
+import { FrameSplit, SegmentedChoice } from '@noix-dev/brix-react';
+import { currentLocale, isLocale, t } from '@/lib/i18n';
+
+/** Each language is named in its own language, so it can be found whichever one is active. */
+const LANGUAGES = [{ value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }];
+
+/** The guest's language choice; saved in the session and applied by a full reload. */
+function LanguageChoice() {
+    const active = currentLocale();
+    return (
+        <SegmentedChoice
+            groupLabel={t('nav.language')}
+            options={LANGUAGES}
+            value={active}
+            onValueChange={(value) => {
+                if (value === active || !isLocale(value)) return;
+                router.put('/app/guest-locale', { locale: value }, { onSuccess: () => window.location.reload() });
+            }}
+        />
+    );
+}
 
 /** The Inventorix mark: an isometric box, drawn inline like the Brix icons. */
 export function InventorixMark({ className }: { className?: string }) {
@@ -54,6 +74,9 @@ export function AuthFrame({ title, description, children }: AuthFrameProps) {
             brand={<BrandPanel />}
             form={
                 <div className="grid w-full max-w-[360px] gap-6">
+                    <div className="flex justify-end">
+                        <LanguageChoice />
+                    </div>
                     <div>
                         <h1 className="font-heading text-2xl leading-tight font-bold">{title}</h1>
                         {description && <p className="mt-2 text-muted-foreground">{description}</p>}

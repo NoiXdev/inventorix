@@ -13,6 +13,9 @@ final class Locales
 {
     public const SUPPORTED = ['de', 'en'];
 
+    /** Session key for a guest's language choice on the sign-in pages. */
+    public const GUEST_SESSION_KEY = 'guest_locale';
+
     /** BCP 47 tags for number and date formatting. */
     private const INTL_TAGS = ['de' => 'de-DE', 'en' => 'en-GB'];
 

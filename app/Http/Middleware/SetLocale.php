@@ -10,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Picks the interface language for the request: the signed-in user's own choice (or the
- * default), and for guests the browser's Accept-Language when it names a supported language.
+ * default), and for guests their choice on the sign-in page, else the browser's Accept-Language
+ * when it names a supported language.
  */
 class SetLocale
 {
@@ -25,6 +26,11 @@ class SetLocale
 
     private function forGuest(Request $request): string
     {
+        $chosen = $request->hasSession() ? $request->session()->get(Locales::GUEST_SESSION_KEY) : null;
+        if (is_string($chosen) && Locales::isSupported($chosen)) {
+            return $chosen;
+        }
+
         // Only trust the header when one of its languages is ours by primary subtag;
         // getPreferredLanguage() would otherwise fall back to the first supported entry.
         $primaries = array_map(

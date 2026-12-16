@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Listeners\AdoptGuestLocale;
 use App\Listeners\ApplySettingsToJob;
 use App\Models\User;
 use App\Support\Import\ImportRegistry;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Queue\Events\JobProcessing;
@@ -49,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
             && $user->hasAccess(ImportRegistry::permission($area)));
 
         Event::listen(JobProcessing::class, ApplySettingsToJob::class);
+        Event::listen(Login::class, AdoptGuestLocale::class);
 
         ResetPassword::createUrlUsing(fn (object $notifiable, string $token) => url(
             '/app/reset-password/'.$token.'?email='.urlencode($notifiable->getEmailForPasswordReset()),
