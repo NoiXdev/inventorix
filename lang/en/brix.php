@@ -1,6 +1,6 @@
 <?php
 
-// Brix (@noix-dev/brix-core 1.2.0) UI labels: English defaults copied verbatim from DEFAULT_UI_LABELS in brix-core/src/labels.ts.
+// Brix (@noix-dev/brix-core 1.3.0) UI labels: English defaults copied verbatim from DEFAULT_UI_LABELS in brix-core/src/labels.ts.
 // Brix placeholders {name} are written as Laravel :name here; resources/js/lib/brix-labels.ts turns
 // them back into {name} for Brix. Keep the keys identical to brix-core's UiLabels.
 
@@ -652,4 +652,16 @@ return [
     'cronFieldApply' => 'Apply',
     'cronFieldNextRuns' => 'Next runs (:zone)',
     'cronFieldNoRuns' => 'No run in the next :years years.',
+    'uploadRequired' => 'Required',
+    'dialogDiscardTitle' => 'Discard changes?',
+    'dialogDiscardKeep' => 'Keep editing',
+    'dialogDiscardConfirm' => 'Discard',
+    'appearanceDensityComfortable' => 'Comfortable',
+    'notificationsUnreadOne' => 'Mark as unread',
+    'notificationsDismissOne' => 'Dismiss',
+    'notificationsError' => 'Notifications could not be loaded.',
+    'notificationsRetry' => 'Try again',
+    'qrCodeLoading' => 'Loading the code',
+    'qrCodeTooLong' => 'Too long to draw as a code.',
+    'qrCodeFailed' => 'The code could not be drawn.',
 ];

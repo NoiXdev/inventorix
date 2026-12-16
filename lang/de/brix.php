@@ -1,6 +1,6 @@
 <?php
 
-// Brix (@noix-dev/brix-core 1.2.0) UI labels: German set taken from brix-core/src/catalogues/de.json.
+// Brix (@noix-dev/brix-core 1.3.0) UI labels: German set taken from brix-core/src/catalogues/de.json.
 // Brix placeholders {name} are written as Laravel :name here; resources/js/lib/brix-labels.ts turns
 // them back into {name} for Brix. Keep the keys identical to brix-core's UiLabels.
 
@@ -652,4 +652,16 @@ return [
     'cronFieldApply' => 'Übernehmen',
     'cronFieldNextRuns' => 'Nächste Läufe (:zone)',
     'cronFieldNoRuns' => 'Kein Lauf in den nächsten :years Jahren.',
+    'uploadRequired' => 'Erforderlich',
+    'dialogDiscardTitle' => 'Änderungen verwerfen?',
+    'dialogDiscardKeep' => 'Weiter bearbeiten',
+    'dialogDiscardConfirm' => 'Verwerfen',
+    'appearanceDensityComfortable' => 'Komfortabel',
+    'notificationsUnreadOne' => 'Als ungelesen markieren',
+    'notificationsDismissOne' => 'Verwerfen',
+    'notificationsError' => 'Benachrichtigungen konnten nicht geladen werden.',
+    'notificationsRetry' => 'Erneut versuchen',
+    'qrCodeLoading' => 'Code wird geladen',
+    'qrCodeTooLong' => 'Zu lang für einen QR-Code.',
+    'qrCodeFailed' => 'Der Code konnte nicht gezeichnet werden.',
 ];
