@@ -28,6 +28,25 @@ class AuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_remember_me_sets_the_recaller_cookie(): void
+    {
+        $user = User::factory()->create(['password' => bcrypt('secret-password'), 'login_enabled' => true]);
+
+        $response = $this->post('/app/login', ['email' => $user->email, 'password' => 'secret-password', 'remember' => true]);
+
+        $response->assertRedirect('/app')->assertCookie(auth()->guard('web')->getRecallerName());
+        $this->assertNotNull($user->fresh()->remember_token);
+    }
+
+    public function test_without_remember_me_no_recaller_cookie_is_set(): void
+    {
+        $user = User::factory()->create(['password' => bcrypt('secret-password'), 'login_enabled' => true]);
+
+        $this->post('/app/login', ['email' => $user->email, 'password' => 'secret-password', 'remember' => false])
+            ->assertRedirect('/app')
+            ->assertCookieMissing(auth()->guard('web')->getRecallerName());
+    }
+
     public function test_rejects_a_disabled_account(): void
     {
         $user = User::factory()->create(['password' => bcrypt('secret-password'), 'login_enabled' => false]);

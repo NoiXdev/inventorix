@@ -21,6 +21,7 @@ return [
         'password' => 'Password',
         'or' => 'or',
         'microsoft' => 'Sign in with Microsoft',
+        'remember' => 'Remember me',
     ],
     'reset' => [
         'title' => 'Set your password',

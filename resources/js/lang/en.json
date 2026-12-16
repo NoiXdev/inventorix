@@ -317,6 +317,7 @@
     "auth.login.microsoft": "Sign in with Microsoft",
     "auth.login.or": "or",
     "auth.login.password": "Password",
+    "auth.login.remember": "Remember me",
     "auth.login.title": "Sign in",
     "auth.password": "The provided password is incorrect.",
     "auth.reset.confirm": "Confirm password",

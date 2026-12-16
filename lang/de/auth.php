@@ -21,6 +21,7 @@ return [
         'password' => 'Passwort',
         'or' => 'oder',
         'microsoft' => 'Mit Microsoft anmelden',
+        'remember' => 'Angemeldet bleiben',
     ],
     'reset' => [
         'title' => 'Passwort festlegen',

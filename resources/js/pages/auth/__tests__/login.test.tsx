@@ -34,6 +34,15 @@ describe('Login page', () => {
         expect(screen.queryByRole('link', { name: 'Sign in with Microsoft' })).not.toBeInTheDocument();
     });
 
+    it('sends remember me when ticked', () => {
+        render(<Login entraEnabled={false} />);
+        const remember = screen.getByRole('checkbox', { name: 'Remember me' });
+        expect(remember).toHaveAttribute('aria-checked', 'false');
+        fireEvent.click(remember);
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+        expect(post).toHaveBeenCalledWith('/app/login', expect.objectContaining({ remember: true }));
+    });
+
     it('offers Microsoft sign-in and shows a flash error', () => {
         page.props.flash.error = 'Your account is disabled.';
         render(<Login entraEnabled />);

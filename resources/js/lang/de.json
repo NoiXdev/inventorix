@@ -317,6 +317,7 @@
     "auth.login.microsoft": "Mit Microsoft anmelden",
     "auth.login.or": "oder",
     "auth.login.password": "Passwort",
+    "auth.login.remember": "Angemeldet bleiben",
     "auth.login.title": "Anmelden",
     "auth.password": "Das Passwort ist falsch.",
     "auth.reset.confirm": "Passwort bestätigen",
