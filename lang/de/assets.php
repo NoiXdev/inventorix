@@ -5,6 +5,11 @@ return [
     'active' => 'Aktiv',
     'item_fallback' => 'Asset',
     'delete_title' => 'Dieses Asset löschen?',
+    'qr' => [
+        'title' => 'QR-Code',
+        'image' => 'QR-Code für :id',
+        'print' => 'Etikett drucken',
+    ],
     'print_qr_for' => 'QR für :name drucken',
     'view_name' => ':name anzeigen',
     'edit_name' => ':name bearbeiten',

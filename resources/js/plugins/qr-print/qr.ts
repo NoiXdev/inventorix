@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 
-export async function generateQrMatrix(data: string): Promise<boolean[][]> {
+/** The QR modules for `data`, row by row; the same encoding the printed labels use. */
+export function qrMatrix(data: string): boolean[][] {
     const qr = QRCode.create(data, { errorCorrectionLevel: 'M' });
     const size = qr.modules.size;
     const matrix: boolean[][] = [];
@@ -12,4 +13,8 @@ export async function generateQrMatrix(data: string): Promise<boolean[][]> {
         matrix.push(row);
     }
     return matrix;
+}
+
+export async function generateQrMatrix(data: string): Promise<boolean[][]> {
+    return qrMatrix(data);
 }

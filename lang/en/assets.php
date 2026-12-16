@@ -5,6 +5,11 @@ return [
     'active' => 'Active',
     'item_fallback' => 'asset',
     'delete_title' => 'Delete this asset?',
+    'qr' => [
+        'title' => 'QR code',
+        'image' => 'QR code for :id',
+        'print' => 'Print label',
+    ],
     'print_qr_for' => 'Print QR for :name',
     'view_name' => 'View :name',
     'edit_name' => 'Edit :name',

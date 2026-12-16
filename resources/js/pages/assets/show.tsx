@@ -7,6 +7,8 @@ import {
 } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
+import { AssetQrCard } from '@/components/assets/asset-qr-card';
+import { formatDate } from '@/lib/format';
 import { AssetAttachments, type AttachmentItem } from '@/components/assets/asset-attachments';
 import { AssetMaintenances } from '@/components/assets/asset-maintenances';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
@@ -99,7 +101,18 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
     ) : undefined;
     const acceptance = asset.accepted ? acceptanceFor(asset.accepted) : null;
 
+    const qrItem = {
+        uuid: asset.id,
+        ...(asset.model_name ? { metadata: {
+            modelName: asset.model_name,
+            ...(asset.serial ? { serial: asset.serial } : {}),
+            ...(asset.manufacturer_name ? { manufacturer: asset.manufacturer_name } : {}),
+            ...(asset.created_at ? { createdAt: formatDate(asset.created_at.slice(0, 10)) } : {}),
+        } } : {}),
+    };
+
     const summary = (
+        <div className="space-y-4">
         <Card>
             <CardContent className="space-y-4">
                 {asset.image_url && <img src={asset.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
@@ -115,6 +128,8 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
                 />
             </CardContent>
         </Card>
+        <AssetQrCard item={qrItem} />
+        </div>
     );
 
     const general = (

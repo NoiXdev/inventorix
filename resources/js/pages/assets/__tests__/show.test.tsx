@@ -14,6 +14,9 @@ vi.mock('@/layouts/app-layout', () => ({
     ),
 }));
 
+// The print dialog draws a canvas preview, which happy-dom cannot render.
+vi.mock('@/plugins/qr-print/layout', () => ({ composeLabel: vi.fn().mockResolvedValue({ width: 1, height: 1, data: new Uint8ClampedArray(4) }) }));
+
 import ShowAsset from '../show';
 
 const asset = {
@@ -89,5 +92,17 @@ describe('ShowAsset detail layout', () => {
         expect(within(entries[0]).getByText('Cara Causer')).toBeInTheDocument();
         expect(within(entries[0]).getByText('For the trip')).toBeInTheDocument();
         expect(within(entries[1]).getByText('System')).toBeInTheDocument();
+    });
+});
+
+describe('Asset QR card', () => {
+    it('shows the label QR code with the asset id below the summary and opens the print dialog', () => {
+        render(<ShowAsset {...(props as any)} />);
+        const card = screen.getByRole('region', { name: 'QR code' });
+        const qr = within(card).getByRole('img', { name: 'QR code for a1' });
+        expect(qr.querySelectorAll('rect').length).toBeGreaterThan(10);
+        expect(within(card).getByText('a1')).toBeInTheDocument();
+        fireEvent.click(within(card).getByRole('button', { name: 'Print label' }));
+        expect(screen.getByRole('dialog', { name: 'Print QR (1)' })).toBeInTheDocument();
     });
 });
