@@ -13,6 +13,8 @@ import type { Option } from './location-form';
 
 interface Row {
     id: string; name: string | null; image_url: string | null; parent_path: string | null;
+    /** Nesting level in the default (hierarchy) order; 0 when the list is sorted by a column. */
+    depth: number;
     city: string | null; country: string | null; country_name: string | null;
     manager_name: string | null; assets_count: number;
 }
@@ -24,7 +26,8 @@ const columns = (): TableColumn<Row>[] => [
         key: 'name',
         label: t('common.name'), sortable: true,
         cell: (row) => (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" data-depth={row.depth}
+                style={row.depth > 0 ? { paddingLeft: `${row.depth * 16}px` } : undefined}>
                 {row.image_url
                     ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}

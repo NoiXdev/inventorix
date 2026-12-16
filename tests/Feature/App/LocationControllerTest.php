@@ -71,6 +71,48 @@ class LocationControllerTest extends TestCase
                 ->where('locations.data.0.manager_name', $this->user->name));
     }
 
+    public function test_index_lists_children_under_their_parent_with_depth_by_default(): void
+    {
+        $hq = Location::factory()->create(['name' => 'HQ']);
+        $floor2 = Location::factory()->create(['name' => 'Floor 2', 'parent_id' => $hq->id]);
+        Location::factory()->create(['name' => 'Annex']);
+        $floor1 = Location::factory()->create(['name' => 'Floor 1', 'parent_id' => $hq->id]);
+        Location::factory()->create(['name' => 'Room 101', 'parent_id' => $floor1->id]);
+        Location::factory()->create(['name' => 'Room 201', 'parent_id' => $floor2->id]);
+
+        $rows = fn (Assert $p) => $p->component('locations/index');
+        $response = $this->actingAs($this->user)->get('/app/locations')->assertOk()->assertInertia($rows);
+        $data = collect($response->viewData('page')['props']['locations']['data']);
+
+        $this->assertSame(
+            [['Annex', 0], ['HQ', 0], ['Floor 1', 1], ['Room 101', 2], ['Floor 2', 1], ['Room 201', 2]],
+            $data->map(fn (array $r) => [$r['name'], $r['depth']])->all(),
+        );
+    }
+
+    public function test_tree_order_continues_across_pages(): void
+    {
+        $hq = Location::factory()->create(['name' => 'HQ']);
+        Location::factory()->create(['name' => 'Annex']);
+        Location::factory()->create(['name' => 'Floor 1', 'parent_id' => $hq->id]);
+
+        $this->actingAs($this->user)->get('/app/locations?perPage=2&page=2')
+            ->assertInertia(fn (Assert $p) => $p->has('locations.data', 1)
+                ->where('locations.data.0.name', 'Floor 1')
+                ->where('locations.data.0.depth', 1));
+    }
+
+    public function test_choosing_a_sort_lists_flat_without_indent(): void
+    {
+        $hq = Location::factory()->create(['name' => 'HQ']);
+        Location::factory()->create(['name' => 'Annex', 'parent_id' => $hq->id]);
+
+        $this->actingAs($this->user)->get('/app/locations?sort=name')
+            ->assertInertia(fn (Assert $p) => $p->where('locations.data.0.name', 'Annex')
+                ->where('locations.data.0.depth', 0)
+                ->where('locations.data.1.name', 'HQ'));
+    }
+
     public function test_index_requires_auth(): void
     {
         $this->get('/app/locations')->assertRedirect();

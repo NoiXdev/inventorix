@@ -83,6 +83,41 @@ class Location extends Model
         });
     }
 
+    /**
+     * Every live location in list order (each parent followed by its children, names sorted
+     * naturally within a level), keyed by id with its nesting depth. A location whose parent is
+     * trashed or missing, or that sits in a cycle, starts a new top level.
+     *
+     * @return Collection<string, int> id => depth, in tree order
+     */
+    public static function treeOrder(): Collection
+    {
+        $all = self::query()->get(['id', 'name', 'parent_id']);
+        $byParent = $all->groupBy(fn (Location $l) => $all->contains('id', $l->parent_id) ? $l->parent_id : '');
+        $sorted = fn (Collection $nodes) => $nodes->sort(fn (Location $a, Location $b) => strnatcasecmp($a->name ?? '', $b->name ?? ''));
+
+        $order = collect();
+        $walk = function (Location $node, int $depth) use (&$walk, &$order, $byParent, $sorted): void {
+            if ($order->has($node->id)) {
+                return;
+            }
+            $order->put($node->id, $depth);
+            foreach ($sorted($byParent->get($node->id, collect())) as $child) {
+                $walk($child, $depth + 1);
+            }
+        };
+
+        foreach ($sorted($byParent->get('', collect())) as $root) {
+            $walk($root, 0);
+        }
+        // Cycles have no root: list what is left as top-level entries.
+        foreach ($sorted($all->reject(fn (Location $l) => $order->has($l->id))) as $rest) {
+            $walk($rest, 0);
+        }
+
+        return $order;
+    }
+
     /** @return list<array{value: string, label: string}> sorted by path */
     public static function options(?string $except = null): array
     {

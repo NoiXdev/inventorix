@@ -22,9 +22,22 @@ class LocationController extends Controller
 {
     public function index(Request $request): Response
     {
-        $locations = TableQuery::for(Location::query()->with('manager')->withCount('assets'), $request)
+        $sortable = ['name', 'city', 'country', 'assets_count'];
+        $query = Location::query()->with('manager')->withCount('assets');
+
+        // Without a chosen sort the list follows the hierarchy: each parent, then its children.
+        $tree = ! in_array(ltrim((string) $request->string('sort', ''), '-'), $sortable, true);
+        $depths = $tree ? Location::treeOrder() : collect();
+        if ($tree && $depths->isNotEmpty()) {
+            $ids = $depths->keys()->all();
+            $cases = implode(' ', array_fill(0, count($ids), 'WHEN ? THEN ?'));
+            $bindings = collect($ids)->flatMap(fn (string $id, int $i) => [$id, $i])->all();
+            $query->orderByRaw("CASE id {$cases} ELSE ? END", [...$bindings, count($ids)]);
+        }
+
+        $locations = TableQuery::for($query, $request)
             ->searchable(['name', 'city', 'address'])
-            ->sortable(['name', 'city', 'country', 'assets_count'])
+            ->sortable($sortable)
             ->filterable(['country', 'parent_id'])
             ->paginate();
 
@@ -33,6 +46,7 @@ class LocationController extends Controller
         $locations->getCollection()->transform(fn (Location $l) => [
             'id' => $l->id,
             'name' => $l->name,
+            'depth' => $depths->get($l->id, 0),
             'image_url' => $this->imageUrl($l),
             'parent_path' => $l->parent_id ? $paths->get($l->parent_id) : null,
             'city' => $l->city,
