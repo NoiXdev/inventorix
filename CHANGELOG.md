@@ -1,4 +1,6 @@
-## [3.0.0](https://github.com/NoiXdev/inventorix/compare/v2.0.1...v) (2026-12-16)
+## [3.0.1](https://github.com/NoiXdev/inventorix/compare/v3.0.0...v) (2026-12-17)
+
+## [3.0.0](https://github.com/NoiXdev/inventorix/compare/v2.0.1...v3.0.0) (2026-12-16)
 
 
 ### Features
