@@ -32,7 +32,7 @@ WORKDIR /app
 # `apt-get upgrade` below cannot patch it; only a rebuilt base image can.
 # Fail the build rather than ship a vulnerable runtime; the guard clears
 # itself as soon as the build pulls a base image with a patched PHP.
-ARG MIN_PHP_VERSION=8.4.27
+ARG MIN_PHP_VERSION=8.4.29
 
 RUN set -eu; \
     actual="$(php -r 'echo PHP_VERSION;')"; \
