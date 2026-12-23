@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="de" data-brix-theme="noix">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventorix – GUI-Überarbeitung (Mock)</title>
+<!-- The noix theme exactly as released in Brix v1.7.0. Everything below is written against its role tokens only. -->
+<link rel="stylesheet" href="noix.css">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:light}
+html.dark{color-scheme:dark}
+:root{--canvas:var(--muted)}
+.dark{--canvas:var(--background)}
+.dark .card,.dark .side{--_lift:1}
+body{margin:0;font-family:var(--font-sans);font-size:14px;line-height:1.5;background:var(--canvas);color:var(--foreground);padding-top:44px}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-decoration:none}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted-foreground)}
+
+/* ---- switcher bar: deliberately NOT themed ---- */
+.bar{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:8px 16px;background:#f2f2f0;color:#222;border-bottom:1px solid #c9c9c4;font:13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar b{font-weight:600;margin-right:4px}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar .grp>span{color:#666}
+.bar .opts{display:inline-flex;border:1px solid #aaa;border-radius:4px;overflow:hidden}
+.bar button{font:inherit;border:0;border-right:1px solid #aaa;background:#fff;color:#222;padding:4px 10px;cursor:pointer}
+.bar button:last-child{border-right:0}
+.bar button[aria-pressed=true]{background:#222;color:#fff}
+.bar .tag{margin-left:auto;color:#666}
+body.embed{padding-top:0}
+body.embed .bar{display:none}
+body.embed .shell{min-height:100vh}
+body.embed .side{top:0;height:100vh}
+body.embed .top{top:0}
+body.embed .notes{display:none}
+
+/* ---- shell ---- */
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:calc(100vh - 44px)}
+.side{background:var(--sidebar);color:var(--sidebar-foreground);border-right:1px solid var(--sidebar-border);display:flex;flex-direction:column;position:sticky;top:44px;height:calc(100vh - 44px);overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--sidebar-border);font-weight:800;letter-spacing:-.01em;font-size:15px}
+.brand .logo{width:26px;height:26px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center}
+.brand .logo svg{width:15px;height:15px}
+.nav{padding:8px 8px 16px}
+.nsec{margin-top:10px}
+.nsec>button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;padding:6px 8px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);cursor:pointer;border-radius:6px}
+.nsec>button svg{width:12px;height:12px;transition:transform .15s}
+.nsec.closed>button svg{transform:rotate(-90deg)}
+.nsec.closed>.items{display:none}
+.nsec.closed.holds>button{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground)}
+.nitem{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;font-size:13.5px;color:var(--sidebar-foreground);cursor:pointer}
+.nitem:hover{background:var(--sidebar-accent)}
+.nitem svg{color:var(--muted-foreground)}
+.nitem[aria-current]{background:var(--sidebar-accent);font-weight:600;box-shadow:inset 3px 0 0 var(--accent-base)}
+.nitem[aria-current] svg{color:var(--primary)}
+.nitem .ct{margin-left:auto;font-size:11.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.nsub{padding-left:34px;font-size:12.5px}
+.nsub .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.side-foot{margin-top:auto;padding:10px 16px;border-top:1px solid var(--sidebar-border);font-size:11px;color:var(--muted-foreground)}
+.new{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:.04em;background:var(--brand-alt);color:#fff;vertical-align:1px}
+
+.top{display:flex;align-items:center;gap:12px;height:52px;padding:0 24px;background:var(--canvas);position:sticky;top:44px;z-index:5}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted-foreground)}
+.crumbs svg{width:13px;height:13px}
+.crumbs b{color:var(--foreground);font-weight:600}
+.top .end{margin-left:auto;display:flex;align-items:center;gap:6px}
+.gsearch{display:flex;align-items:center;gap:8px;width:260px;height:34px;padding:0 10px;border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);background:var(--card);color:var(--muted-foreground);font-size:13px}
+.kbd{margin-left:auto;font-size:11px;padding:0 5px;border:1px solid var(--border);border-radius:4px}
+.icon-btn{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);cursor:pointer}
+.icon-btn:hover{background:var(--accent);color:var(--accent-foreground)}
+.me{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent-tint);color:var(--primary-on-wash);font-size:11.5px;font-weight:700;margin-left:4px}
+
+.main{padding:4px 24px 40px;min-width:0}
+.view{display:none}
+.view.on{display:block}
+
+/* ---- the one card ---- */
+.card{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:0 1px 2px color-mix(in oklab,var(--foreground) 6%,transparent);overflow:hidden}
+.head{display:flex;align-items:center;gap:14px;padding:16px 16px 14px}
+.tile{width:44px;height:44px;border-radius:var(--radius);background:var(--accent-tint);color:var(--primary-on-wash);display:grid;place-items:center;flex:none}
+.tile svg{width:20px;height:20px}
+.avatar{width:44px;height:44px;border-radius:var(--radius);display:grid;place-items:center;flex:none;font-weight:700;font-size:14px;color:var(--primary-on-wash);background:var(--accent-tint);border:1px solid var(--border)}
+.ident{min-width:0}
+.eyebrow{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--primary);display:inline-flex;align-items:center;gap:4px}
+a.eyebrow:hover{text-decoration:underline}
+.eyebrow svg{width:12px;height:12px}
+.title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:1px}
+.title h1{font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.count{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.acts{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);background:var(--card);color:var(--foreground);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--accent)}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--destructive);border-color:color-mix(in oklab,var(--destructive) 35%,var(--input))}
+.btn.danger:hover{background:color-mix(in oklab,var(--destructive) 8%,transparent)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn .chev{width:14px;height:14px;color:var(--muted-foreground)}
+
+/* ---- filter bar ---- */
+.filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 16px 10px}
+.search{display:flex;align-items:center;gap:8px;width:240px;height:32px;padding:0 10px;border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);color:var(--muted-foreground);font-size:13px;background:var(--card)}
+.fbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px dashed var(--input);border-radius:calc(var(--radius) - 2px);background:transparent;font-size:13px;cursor:pointer;color:var(--foreground)}
+.fbtn.on{border-style:solid;border-color:color-mix(in oklab,var(--primary) 45%,var(--input));background:color-mix(in oklab,var(--primary) 8%,transparent);color:var(--primary-on-wash);font-weight:600}
+.fbtn svg{width:14px;height:14px}
+.fend{margin-left:auto;display:flex;gap:6px}
+.active{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 16px 12px;font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 10px;border-radius:999px;background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash);font-weight:600}
+.pill svg{width:12px;height:12px}
+.link{color:var(--primary);font-weight:600;cursor:pointer;background:none;border:0;padding:0 4px;font-size:12.5px}
+
+/* ---- bulk bar ---- */
+.bulk{display:flex;align-items:center;gap:8px;padding:8px 16px;background:color-mix(in oklab,var(--primary) 8%,var(--card));border-top:1px solid var(--border);font-size:13px}
+.bulk b{color:var(--primary-on-wash)}
+
+/* ---- the table, edge to edge ---- */
+.tscroll{overflow-x:auto;border-top:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{height:34px;padding:0 10px;text-align:left;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground);background:var(--accent-tint);border-bottom:1px solid var(--border);white-space:nowrap}
+th .s{display:inline-block;margin-left:3px;opacity:.6}
+td{padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in oklab,var(--muted) 60%,transparent)}
+tbody tr.sel td{background:color-mix(in oklab,var(--primary) 6%,transparent)}
+th:first-child,td:first-child{padding-left:16px;width:36px}
+th:last-child,td:last-child{padding-right:12px;width:40px;text-align:right;position:sticky;right:0;background:inherit}
+td:last-child{background:var(--card)}
+th:last-child{background:var(--accent-tint)}
+.cb{width:15px;height:15px;border:1.5px solid var(--input);border-radius:4px;display:inline-grid;place-items:center;vertical-align:middle;background:var(--card)}
+.cb.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.cb svg{width:11px;height:11px;stroke-width:3}
+.rname{font-weight:600}
+.rsub{font-size:12px;color:var(--muted-foreground)}
+.kebab{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;color:var(--muted-foreground);cursor:pointer}
+.kebab:hover{background:var(--accent)}
+.tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--primary);font-weight:600}
+
+/* status badges: colour is meaning, so they read the theme's state roles */
+.st{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600}
+.st i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.ok{background:color-mix(in oklab,var(--success) 12%,transparent);color:var(--success-on-wash)}
+.st.out{background:color-mix(in oklab,var(--primary) 12%,transparent);color:var(--primary-on-wash)}
+.st.pend{background:color-mix(in oklab,var(--warning) 14%,transparent);color:var(--warning-on-wash)}
+.st.bad{background:color-mix(in oklab,var(--destructive) 12%,transparent);color:var(--destructive-on-wash)}
+.st.arch{background:var(--muted);color:var(--muted-foreground)}
+.due{font-size:12px;font-weight:600}
+.due.late{color:var(--destructive)}
+.due.soon{color:var(--warning-on-wash)}
+
+/* ---- paging, inside the card ---- */
+.paging{display:flex;align-items:center;gap:12px;padding:8px 16px 10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted-foreground)}
+.paging .end{margin-left:auto;display:flex;align-items:center;gap:4px}
+.pg{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:6px;border:1px solid var(--input);background:var(--card);color:var(--foreground);font-size:12.5px;cursor:pointer}
+.pg.on{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary);font-weight:700}
+
+/* ---- detail ---- */
+.band{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 16px 14px;font-size:13px}
+.band .lbl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin-right:2px}
+.band .sep{color:var(--muted-foreground)}
+.signal{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 16px;border-top:1px solid var(--border);background:color-mix(in oklab,var(--warning) 7%,var(--card));font-size:12.5px}
+.signal span{display:inline-flex;align-items:center;gap:6px}
+.signal svg{width:14px;height:14px}
+.signal .w{color:var(--warning-on-wash);font-weight:600}
+.tabs{display:flex;gap:2px;padding:0 12px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tab{display:inline-flex;align-items:center;gap:6px;padding:10px 10px 9px;font-size:13.5px;color:var(--muted-foreground);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--foreground);font-weight:600;border-bottom-color:var(--primary)}
+.tab .n{font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;background:var(--muted);color:var(--muted-foreground)}
+.panel{padding:16px}
+.dlgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}
+.grp h3{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-ink);margin-bottom:8px}
+dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:5px 12px;margin:0;font-size:13px}
+dt{color:var(--muted-foreground)}
+dd{margin:0}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:11.5px;padding:0 7px;border-radius:999px;border:1px solid var(--border);color:var(--muted-foreground)}
+.collab{border-top:8px solid var(--muted)}
+.collab .lbl{padding:12px 16px 8px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.pills{display:flex;gap:6px;padding:0 16px 12px;flex-wrap:wrap}
+.ptab{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:var(--muted);color:var(--foreground);font-size:12.5px;font-weight:500;cursor:pointer}
+.ptab[aria-selected=true]{background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.ptab .n{font-size:11px;opacity:.8}
+.tl{list-style:none;margin:0;padding:0 16px 16px}
+.tl li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
+.tl li:first-child{border-top:0}
+.tl .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--muted);color:var(--muted-foreground)}
+.tl .ic svg{width:14px;height:14px}
+.tl time{font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+
+/* ---- form ---- */
+.fsec{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding:18px 16px;border-top:1px solid var(--border)}
+.fsec h2{font-size:14px;font-weight:700}
+.fsec .hint{font-size:12.5px;color:var(--muted-foreground);margin-top:2px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.fgrid .wide{grid-column:1/-1}
+.field{display:grid;gap:5px}
+.field label{font-size:13px;font-weight:600}
+.field label .req{color:var(--destructive);margin-left:2px}
+.ctl{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);background:var(--card);font-size:13.5px}
+.ctl.ta{height:76px;align-items:flex-start;padding-top:8px}
+.ctl.focus{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 25%,transparent)}
+.ctl .chev{margin-left:auto;width:14px;height:14px;color:var(--muted-foreground)}
+.ctl .ph{color:var(--muted-foreground)}
+.field .help{font-size:12px;color:var(--muted-foreground)}
+.sw{width:34px;height:20px;border-radius:999px;background:var(--input);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.2)}
+.sw.on{background:var(--primary)}
+.sw.on::after{left:16px}
+.swrow{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.savebar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--border);background:color-mix(in oklab,var(--card) 92%,transparent);backdrop-filter:blur(6px)}
+.savebar .msg{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--warning-on-wash)}
+.savebar .msg i{width:8px;height:8px;border-radius:50%;background:var(--warning)}
+.savebar .end{margin-left:auto;display:flex;gap:6px}
+
+/* ---- dashboard ---- */
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat{padding:14px 16px}
+.stat .k{font-size:12px;color:var(--muted-foreground);display:flex;align-items:center;gap:6px}
+.stat .k svg{width:14px;height:14px}
+.stat .v{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .d{font-size:12px;margin-top:2px}
+.stat.warn{box-shadow:inset 3px 0 0 var(--warning)}
+.stat.alert{box-shadow:inset 3px 0 0 var(--destructive)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.chead{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.chead h2{font-size:14px;font-weight:700}
+.chead .acts{margin-left:auto}
+.bars{display:grid;gap:8px;padding:4px 16px 16px}
+.barrow{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:12.5px}
+.track{height:8px;border-radius:999px;background:var(--muted);overflow:hidden}
+.fill{height:100%;border-radius:999px}
+
+/* ---- notes below each view ---- */
+.notes{margin-top:20px;padding:14px 16px;border:1px dashed var(--border);border-radius:var(--radius);font-size:12.5px;color:var(--muted-foreground);max-width:980px}
+.notes b{color:var(--foreground)}
+.notes ol{margin:6px 0 0;padding-left:18px}
+.notes li{margin:3px 0}
+
+/* ---- page density (Brix 1.7 offers both axes as a per-user preference) ---- */
+html[data-density=compact] td{padding-top:4px;padding-bottom:4px;font-size:12.5px}
+html[data-density=compact] th{height:28px}
+html[data-density=compact] .head{padding:10px 14px 8px;gap:10px}
+html[data-density=compact] .tile,html[data-density=compact] .avatar{width:34px;height:34px}
+html[data-density=compact] .title h1{font-size:16px}
+html[data-density=compact] .fsec{padding:12px 14px}
+html[data-density=compact] .ctl{height:30px}
+html[data-density=compact] dl{gap:3px 12px}
+html[data-density=compact] .tab{padding:6px 10px 5px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.29 7 12 12l8.71-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-kit" viewBox="0 0 24 24"><path d="M16 16h6M19 13v6"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="M3.29 7 12 12l8.71-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><path d="M4 9a2 2 0 0 1-2-2V5h6v2a2 2 0 0 1-2 2Z"/><path d="M3 5V3M7 5V3"/><path d="M19 15V6.5a3.5 3.5 0 0 0-7 0v11a3.5 3.5 0 0 1-7 0V9"/><path d="M17 21v-2M21 21v-2"/><path d="M22 19h-6v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2Z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10h8M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-audit" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-sign" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 18c1.5-2 3-2 4 0s2.5 2 4 0"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-rail" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-factory" viewBox="0 0 24 24"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1M12 18h1M7 18h1"/></symbol>
+  <symbol id="i-badge" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
+
+<div class="bar" role="toolbar" aria-label="Mock-Steuerung">
+  <div class="grp"><b>Seite</b><div class="opts" data-set="view">
+    <button aria-pressed="true" data-v="list">Liste</button><button aria-pressed="false" data-v="detail">Detail</button><button aria-pressed="false" data-v="form">Formular</button><button aria-pressed="false" data-v="dash">Dashboard</button>
+  </div></div>
+  <div class="grp"><b>Modus</b><div class="opts" data-set="mode">
+    <button aria-pressed="true" data-v="light">Hell</button><button aria-pressed="false" data-v="dark">Dunkel</button>
+  </div></div>
+  <div class="grp"><b>Dichte</b><div class="opts" data-set="density">
+    <button aria-pressed="true" data-v="normal">Normal</button><button aria-pressed="false" data-v="compact">Kompakt</button>
+  </div></div>
+  <span class="tag">Mock · Brix 1.7 · Theme „noix“ · Stand 23.12.2026</span>
+</div>
+
+<div class="shell">
+  <aside class="side" aria-label="Hauptnavigation">
+    <div class="brand"><span class="logo"><svg class="i"><use href="#i-package"/></svg></span>Inventorix</div>
+    <nav class="nav">
+      <div class="nsec"><button>Übersicht <svg class="i"><use href="#i-down"/></svg></button><div class="items">
+        <a class="nitem" data-nav="dash"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a>
+        <a class="nitem"><svg class="i"><use href="#i-bag"/></svg>Meine Gegenstände</a>
+      </div></div>
+      <div class="nsec"><button>Inventar <svg class="i"><use href="#i-down"/></svg></button><div class="items">
+        <a class="nitem" data-nav="list"><svg class="i"><use href="#i-package"/></svg>Assets<span class="ct">1.284</span></a>
+        <a class="nitem nsub"><span class="dot" style="background:var(--success)"></span>Bereit<span class="ct">214</span></a>
+        <a class="nitem nsub"><span class="dot" style="background:var(--brand)"></span>Ausgegeben<span class="ct">912</span></a>
+        <a class="nitem nsub"><span class="dot" style="background:var(--warning)"></span>Ausstehend<span class="ct">38</span></a>
+        <a class="nitem nsub"><span class="dot" style="background:var(--destructive)"></span>Defekt<span class="ct">12</span></a>
+        <a class="nitem nsub"><span class="dot" style="background:var(--muted-foreground)"></span>Archiviert<span class="ct">108</span></a>
+        <a class="nitem"><svg class="i"><use href="#i-wrench"/></svg>Wartungen</a>
+        <a class="nitem"><svg class="i"><use href="#i-key"/></svg>Lizenzen</a>
+        <a class="nitem"><svg class="i"><use href="#i-cable"/></svg>Zubehör</a>
+        <a class="nitem"><svg class="i"><use href="#i-drop"/></svg>Verbrauchsmaterial</a>
+        <a class="nitem"><svg class="i"><use href="#i-cpu"/></svg>Komponenten</a>
+        <a class="nitem"><svg class="i"><use href="#i-kit"/></svg>Kits</a>
+      </div></div>
+      <div class="nsec closed"><button>Stammdaten<span class="new">NEU</span> <svg class="i"><use href="#i-down"/></svg></button><div class="items">
+        <a class="nitem"><svg class="i"><use href="#i-factory"/></svg>Hersteller</a>
+        <a class="nitem"><svg class="i"><use href="#i-pin"/></svg>Standorte</a>
+      </div></div>
+      <div class="nsec closed"><button>Betrieb <svg class="i"><use href="#i-down"/></svg></button><div class="items">
+        <a class="nitem"><svg class="i"><use href="#i-audit"/></svg>Audit</a>
+        <a class="nitem"><svg class="i"><use href="#i-sign"/></svg>Übergaben</a>
+      </div></div>
+      <div class="nsec closed"><button>Berichte <svg class="i"><use href="#i-down"/></svg></button><div class="items">
+        <a class="nitem"><svg class="i"><use href="#i-badge"/></svg>Bestätigungen</a>
+        <a class="nitem"><svg class="i"><use href="#i-chart"/></svg>Berichte</a>
+      </div></div>
+      <div class="nsec closed"><button>Verwaltung <svg class="i"><use href="#i-down"/></svg></button><div class="items">
+        <a class="nitem"><svg class="i"><use href="#i-users"/></svg>Benutzer</a>
+      </div></div>
+      <div class="nsec closed"><button>Werkzeuge <svg class="i"><use href="#i-down"/></svg></button><div class="items">
+        <a class="nitem"><svg class="i"><use href="#i-qr"/></svg>QR-Generator</a>
+      </div></div>
+    </nav>
+    <div class="side-foot">v3.1.0 · Einstellungen</div>
+  </aside>
+
+  <div>
+    <header class="top">
+      <button class="icon-btn" aria-label="Navigation einklappen"><svg class="i"><use href="#i-rail"/></svg></button>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="end">
+        <div class="gsearch"><svg class="i"><use href="#i-search"/></svg><span style="white-space:nowrap">Suchen: Tag, Seriennr., Name</span><span class="kbd">⌘K</span></div>
+        <button class="icon-btn" aria-label="QR-Code scannen"><svg class="i"><use href="#i-scan"/></svg></button>
+        <button class="icon-btn" aria-label="Darstellung"><svg class="i"><use href="#i-moon"/></svg></button>
+        <span class="me">AK</span>
+      </div>
+    </header>
+
+    <main class="main">
+
+<!-- ======================= LISTE ======================= -->
+<section class="view on" id="v-list" data-crumbs="Inventar|Assets">
+  <div class="card">
+    <div class="head">
+      <span class="tile"><svg class="i"><use href="#i-package"/></svg></span>
+      <div class="ident">
+        <div class="eyebrow">Inventar</div>
+        <div class="title"><h1>Assets</h1><span class="count">312</span></div>
+      </div>
+      <div class="acts">
+        <button class="btn">Exportieren</button>
+        <button class="btn"><svg class="i"><use href="#i-upload"/></svg>Importieren</button>
+        <button class="btn">Massenaktionen <svg class="i chev"><use href="#i-down"/></svg></button>
+        <button class="btn primary"><svg class="i"><use href="#i-plus"/></svg>Asset erstellen</button>
+      </div>
+    </div>
+
+    <div class="filters">
+      <div class="search"><svg class="i"><use href="#i-search"/></svg>Suchen…</div>
+      <button class="fbtn on">Status: Ausgegeben <svg class="i"><use href="#i-down"/></svg></button>
+      <button class="fbtn"><svg class="i"><use href="#i-plus"/></svg>Kategorie</button>
+      <button class="fbtn"><svg class="i"><use href="#i-plus"/></svg>Standort</button>
+      <button class="fbtn"><svg class="i"><use href="#i-plus"/></svg>Zugewiesen an</button>
+      <button class="fbtn"><svg class="i"><use href="#i-plus"/></svg>Hersteller</button>
+      <div class="fend"><button class="btn"><svg class="i"><use href="#i-cols"/></svg>Spalten</button></div>
+    </div>
+    <div class="active">
+      <span class="muted">Aktiv:</span>
+      <span class="pill">Status: Ausgegeben <svg class="i"><use href="#i-x"/></svg></span>
+      <span class="pill">Standort: Berlin HQ <svg class="i"><use href="#i-x"/></svg></span>
+      <button class="link">Alle zurücksetzen</button>
+    </div>
+
+    <div class="bulk">
+      <b>2 ausgewählt</b>
+      <button class="btn sm"><svg class="i"><use href="#i-in"/></svg>Zurücknehmen</button>
+      <button class="btn sm"><svg class="i"><use href="#i-pencil"/></svg>Bearbeiten</button>
+      <button class="btn sm"><svg class="i"><use href="#i-qr"/></svg>QR-Etiketten drucken</button>
+      <button class="link" style="margin-left:auto">Auswahl aufheben</button>
+    </div>
+
+    <div class="tscroll">
+      <table>
+        <thead><tr>
+          <th><span class="cb"></span></th>
+          <th>Asset-Tag <span class="s">↓</span></th>
+          <th>Name / Modell</th>
+          <th>Status</th>
+          <th>Zugewiesen an</th>
+          <th>Standort</th>
+          <th>Kategorie</th>
+          <th>Garantie bis</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          <tr class="sel"><td><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span></td><td class="tag">INV-00421</td><td><div class="rname">MacBook Pro 14″ M3</div><div class="rsub">Apple · C02XK3JHMD6T</div></td><td><span class="st out"><i></i>Ausgegeben</span></td><td>Lena Fischer</td><td>Berlin HQ · 3. OG</td><td>Laptops</td><td class="num">14.02.2027</td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr class="sel"><td><span class="cb on"><svg class="i"><use href="#i-check"/></svg></span></td><td class="tag">INV-00415</td><td><div class="rname">Dell UltraSharp U2723QE</div><div class="rsub">Dell · CN0H7RJ2</div></td><td><span class="st out"><i></i>Ausgegeben</span></td><td>Jonas Becker</td><td>Berlin HQ · 3. OG</td><td>Monitore</td><td class="num">30.06.2027</td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td><span class="cb"></span></td><td class="tag">INV-00397</td><td><div class="rname">Surface Pro 9</div><div class="rsub">Microsoft · 0F3K22Y</div></td><td><span class="st out"><i></i>Ausgegeben</span></td><td>Mira Wolf</td><td>Berlin HQ · Homeoffice</td><td>Tablets</td><td class="num">19.01.2027</td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td><span class="cb"></span></td><td class="tag">INV-00391</td><td><div class="rname">ThinkPad X1 Carbon Gen 12</div><div class="rsub">Lenovo · PF4Z8M1Q</div></td><td><span class="st out"><i></i>Ausgegeben</span></td><td>Deniz Yilmaz</td><td>Berlin HQ · 2. OG</td><td>Laptops</td><td><span class="due soon">31.12.2026 · in 8 Tagen</span></td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td><span class="cb"></span></td><td class="tag">INV-00384</td><td><div class="rname">iPhone 15</div><div class="rsub">Apple · F2LXQ0N7PQ</div></td><td><span class="st out"><i></i>Ausgegeben</span></td><td>Paul Schneider</td><td>Berlin HQ · 1. OG</td><td>Smartphones</td><td><span class="due late">11.10.2026 · abgelaufen</span></td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td><span class="cb"></span></td><td class="tag">INV-00377</td><td><div class="rname">Logitech Rally Bar</div><div class="rsub">Logitech · 2219LZ0A</div></td><td><span class="st out"><i></i>Ausgegeben</span></td><td>Besprechung 2.04</td><td>Berlin HQ · 2. OG</td><td>Konferenztechnik</td><td class="num">05.03.2027</td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td><span class="cb"></span></td><td class="tag">INV-00362</td><td><div class="rname">EliteBook 840 G10</div><div class="rsub">HP · 5CG3341K2B</div></td><td><span class="st out"><i></i>Ausgegeben</span></td><td>Sara Klein</td><td>Berlin HQ · 3. OG</td><td>Laptops</td><td class="num">22.08.2027</td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="paging">
+      <span class="num">1–25 von 312</span>
+      <button class="btn sm ghost">25 pro Seite <svg class="i chev"><use href="#i-down"/></svg></button>
+      <div class="end">
+        <span class="pg"><svg class="i" style="width:14px;height:14px"><use href="#i-left"/></svg></span>
+        <span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="muted">…</span><span class="pg">13</span>
+        <span class="pg"><svg class="i" style="width:14px;height:14px"><use href="#i-right"/></svg></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <b>Regel für Listen-Seiten</b>
+    <ol>
+      <li><b>Eine Karte umschließt alles:</b> Kopf, Filter, Tabelle und Seitenwechsel. Heute stehen Kopf und Tabelle getrennt.</li>
+      <li><b>Kopf:</b> links das Symbol aus der Navigation auf einer hellen Fläche, darüber die Rubrik, daneben der Titel mit der Trefferzahl. Rechts die Aktionen, die Hauptaktion zuletzt und gefüllt („＋ Asset erstellen“). Die drei Massen-Seiten (Ausgabe, Rücknahme, Bearbeiten) wandern in ein Menü.</li>
+      <li><b>Filterleiste:</b> zuerst die Suche, dann die Filter, rechts „Spalten“. Darunter die aktiven Filter als Chips mit „Alle zurücksetzen“.</li>
+      <li><b>Tabelle:</b> randlos bis an die Kartenkante, mit hell eingefärbter Kopfzeile. Die Zeilenaktionen (QR, Ansehen, Bearbeiten, Löschen) liegen im ⋯-Menü und per Rechtsklick, statt vier Symbolen pro Zeile. Ein Klick auf die Zeile öffnet das Asset.</li>
+      <li><b>Mehrfachauswahl:</b> Die Leiste erscheint erst, wenn etwas ausgewählt ist.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ======================= DETAIL ======================= -->
+<section class="view" id="v-detail" data-crumbs="Inventar|Assets|INV-00421">
+  <div class="card">
+    <div class="head">
+      <span class="avatar">MB</span>
+      <div class="ident">
+        <a class="eyebrow" href="#"><svg class="i"><use href="#i-up"/></svg>Assets · INV-00421</a>
+        <div class="title"><h1>MacBook Pro 14″ M3</h1><span class="st out"><i></i>Ausgegeben</span><span class="st arch">Verschlüsselt</span></div>
+      </div>
+      <div class="acts">
+        <button class="btn"><svg class="i"><use href="#i-pencil"/></svg>Bearbeiten</button>
+        <button class="btn"><svg class="i"><use href="#i-qr"/></svg>QR drucken</button>
+        <button class="btn"><svg class="i"><use href="#i-copy"/></svg>Duplizieren</button>
+        <button class="btn danger"><svg class="i"><use href="#i-trash"/></svg>Löschen</button>
+      </div>
+    </div>
+
+    <div class="band">
+      <span class="lbl">Status</span>
+      <span>Ausgegeben an <b>Lena Fischer</b> seit 03.11.2026</span><span class="sep">·</span><span class="muted">Rückgabe erwartet 31.01.2027</span>
+      <span style="margin-left:auto;display:flex;gap:6px">
+        <button class="btn sm"><svg class="i"><use href="#i-in"/></svg>Zurücknehmen</button>
+        <button class="btn sm"><svg class="i"><use href="#i-audit"/></svg>Audit erfassen</button>
+      </span>
+    </div>
+
+    <div class="signal">
+      <span class="w"><svg class="i"><use href="#i-warn"/></svg>Audit fällig in 5 Tagen (28.12.2026)</span>
+      <span class="muted"><svg class="i"><use href="#i-shield"/></svg>Garantie bis 14.02.2027</span>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Asset">
+      <span class="tab" aria-selected="true">Übersicht</span>
+      <span class="tab">Zubehör <span class="n">2</span></span>
+      <span class="tab">Lizenzen <span class="n">1</span></span>
+      <span class="tab">Komponenten <span class="n">3</span></span>
+      <span class="tab">Anhänge <span class="n">4</span></span>
+    </div>
+
+    <div class="panel">
+      <div class="dlgrid">
+        <div class="grp"><h3>Allgemein</h3><dl>
+          <dt>Asset-Tag</dt><dd class="mono">INV-00421</dd>
+          <dt>Seriennummer</dt><dd class="mono">C02XK3JHMD6T</dd>
+          <dt>Modell</dt><dd><a class="tag" style="font-family:inherit;font-size:13px">MacBook Pro 14″ M3</a></dd>
+          <dt>Kategorie</dt><dd>Laptops</dd>
+          <dt>Hersteller</dt><dd>Apple</dd>
+          <dt>Tags</dt><dd><span class="chips"><span class="chip">Entwicklung</span><span class="chip">FileVault</span></span></dd>
+        </dl></div>
+        <div class="grp"><h3>Standort &amp; Zuweisung</h3><dl>
+          <dt>Zugewiesen an</dt><dd>Lena Fischer · Engineering</dd>
+          <dt>Standort</dt><dd>Berlin HQ · 3. OG</dd>
+          <dt>Standardstandort</dt><dd>Berlin HQ · IT-Lager</dd>
+          <dt>Letztes Audit</dt><dd>28.06.2026</dd>
+          <dt>Nächstes Audit</dt><dd><span class="due soon">28.12.2026</span></dd>
+        </dl></div>
+        <div class="grp"><h3>Kauf</h3><dl>
+          <dt>Kaufdatum</dt><dd>14.02.2024</dd>
+          <dt>Anschaffungskosten</dt><dd class="num">2.749,00 €</dd>
+          <dt>Bestellnummer</dt><dd class="mono">PO-2024-0187</dd>
+          <dt>Lieferant</dt><dd>Gravis Business</dd>
+          <dt>Abschreibung</dt><dd>Laptops · 36 Monate</dd>
+          <dt>EOL-Datum</dt><dd>14.02.2028</dd>
+        </dl></div>
+        <div class="grp"><h3>Eigene Felder</h3><dl>
+          <dt>Arbeitsspeicher</dt><dd>32 GB</dd>
+          <dt>MAC-Adresse</dt><dd class="mono">3C:22:FB:9A:41:0E</dd>
+          <dt>Ausgaben</dt><dd class="num">7</dd>
+          <dt>Rücknahmen</dt><dd class="num">6</dd>
+        </dl></div>
+      </div>
+    </div>
+
+    <div class="collab">
+      <div class="lbl">Was rund um das Asset passiert ist</div>
+      <div class="pills" role="tablist" aria-label="Aktivität">
+        <span class="ptab" aria-selected="true">Verlauf <span class="n">24</span></span>
+        <span class="ptab">Wartungen <span class="n">2</span></span>
+        <span class="ptab">Bestätigungen <span class="n">1</span></span>
+      </div>
+      <ul class="tl">
+        <li><span class="ic"><svg class="i"><use href="#i-out"/></svg></span><div><b>Ausgegeben</b> an Lena Fischer · Rückgabe erwartet 31.01.2027<div class="rsub">von Anna Koch</div></div><time>03.11.2026, 09:14</time></li>
+        <li><span class="ic"><svg class="i"><use href="#i-badge"/></svg></span><div><b>Übernahme bestätigt</b> von Lena Fischer<div class="rsub">Übergabeprotokoll unterschrieben</div></div><time>03.11.2026, 09:31</time></li>
+        <li><span class="ic"><svg class="i"><use href="#i-wrench"/></svg></span><div><b>Wartung abgeschlossen</b> · Akkutausch<div class="rsub">Gravis Business · 189,00 €</div></div><time>21.10.2026, 15:02</time></li>
+        <li><span class="ic"><svg class="i"><use href="#i-in"/></svg></span><div><b>Zurückgenommen</b> von Jonas Becker<div class="rsub">Standort: Berlin HQ · IT-Lager</div></div><time>14.10.2026, 11:47</time></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="notes">
+    <b>Regel für Detailseiten</b>
+    <ol>
+      <li><b>Kopf:</b> ein eckiges Bild oder Kürzel (ein Datensatz, keine Person). Darüber der Typ als Link zurück zur Liste, daneben der Name mit höchstens drei Badges, die das Handeln ändern. Löschen steht zuletzt, in Rot, und fragt vorher nach.</li>
+      <li><b>Statusleiste:</b> der aktuelle Stand und nur die Aktionen, die gerade erlaubt sind (Ausgeben <i>oder</i> Zurücknehmen, Audit). Assets ohne Ausgabe-Logik lassen die Leiste weg.</li>
+      <li><b>Was man nicht übersehen darf:</b> fällige Audits und ablaufende Garantie stehen als eine Zeile über den Tabs.</li>
+      <li><b>Tabs:</b> Die Übersicht ist der erste Tab, die Daten als Raster. Der Tab steht in der URL, damit ein Link genau dort landet.</li>
+      <li><b>Darunter, mit dickem Trenner:</b> was rund um das Asset passiert ist, in Pill-Tabs (Verlauf, Wartungen, Bestätigungen). Alles in einer Karte. Kommentare oder Notizen gibt es in Inventorix nicht und kommen hier auch nicht dazu.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ======================= FORMULAR ======================= -->
+<section class="view" id="v-form" data-crumbs="Inventar|Assets|INV-00421|Bearbeiten">
+  <div class="card">
+    <div class="head">
+      <span class="tile"><svg class="i"><use href="#i-package"/></svg></span>
+      <div class="ident">
+        <a class="eyebrow" href="#"><svg class="i"><use href="#i-up"/></svg>Assets · INV-00421</a>
+        <div class="title"><h1>Asset bearbeiten</h1></div>
+      </div>
+    </div>
+
+    <div class="fsec">
+      <div><h2>Allgemein</h2><p class="hint">Was das Asset ist und in welchem Zustand.</p></div>
+      <div class="fgrid">
+        <div class="field"><label>Asset-Tag<span class="req">*</span></label><div class="ctl mono">INV-00421</div></div>
+        <div class="field"><label>Seriennummer</label><div class="ctl mono">C02XK3JHMD6T</div></div>
+        <div class="field"><label>Modell<span class="req">*</span></label><div class="ctl focus">MacBook Pro 14″ M3 <svg class="i chev"><use href="#i-down"/></svg></div></div>
+        <div class="field"><label>Status<span class="req">*</span></label><div class="ctl"><span class="st out" style="height:20px"><i></i>Ausgegeben</span><svg class="i chev"><use href="#i-down"/></svg></div></div>
+        <div class="field wide"><label>Name</label><div class="ctl"><span class="ph">Leer: der Name des Modells</span></div></div>
+        <div class="field wide"><label>Tags</label><div class="ctl"><span class="chips"><span class="chip">Entwicklung</span><span class="chip">FileVault</span></span></div></div>
+      </div>
+    </div>
+
+    <div class="fsec">
+      <div><h2>Standort</h2><p class="hint">Wo das Asset steht, wenn es nicht ausgegeben ist.</p></div>
+      <div class="fgrid">
+        <div class="field"><label>Standardstandort</label><div class="ctl">Berlin HQ · IT-Lager <svg class="i chev"><use href="#i-down"/></svg></div></div>
+        <div class="field"><label>Nächstes Audit</label><div class="ctl">28.12.2026 <svg class="i chev"><use href="#i-cal"/></svg></div></div>
+        <div class="field wide"><div class="swrow"><span class="sw on"></span>Anforderbar <span class="muted">· Benutzer dürfen dieses Asset anfragen</span></div></div>
+      </div>
+    </div>
+
+    <div class="fsec">
+      <div><h2>Kauf</h2><p class="hint">Für Abschreibung und Garantie.</p></div>
+      <div class="fgrid">
+        <div class="field"><label>Kaufdatum</label><div class="ctl">14.02.2024 <svg class="i chev"><use href="#i-cal"/></svg></div></div>
+        <div class="field"><label>Anschaffungskosten</label><div class="ctl num">2.749,00 <span class="muted" style="margin-left:auto">€</span></div></div>
+        <div class="field"><label>Lieferant</label><div class="ctl">Gravis Business <svg class="i chev"><use href="#i-down"/></svg></div></div>
+        <div class="field"><label>Bestellnummer</label><div class="ctl mono">PO-2024-0187</div></div>
+        <div class="field"><label>Garantie (Monate)</label><div class="ctl num">36</div><span class="help">Endet am 14.02.2027</span></div>
+        <div class="field"><label>EOL-Datum</label><div class="ctl">14.02.2028 <svg class="i chev"><use href="#i-cal"/></svg></div></div>
+      </div>
+    </div>
+
+    <div class="fsec">
+      <div><h2>Eigene Felder</h2><p class="hint">Aus dem Feldsatz des Modells „Laptops“.</p></div>
+      <div class="fgrid">
+        <div class="field"><label>Arbeitsspeicher</label><div class="ctl">32 GB <svg class="i chev"><use href="#i-down"/></svg></div></div>
+        <div class="field"><label>MAC-Adresse</label><div class="ctl mono">3C:22:FB:9A:41:0E</div></div>
+        <div class="field wide"><label>Notizen</label><div class="ctl ta"><span class="ph">Interne Notiz…</span></div></div>
+      </div>
+    </div>
+
+    <div class="savebar">
+      <button class="btn ghost">Abbrechen</button>
+      <span class="msg" style="margin-left:8px"><i></i>Ungespeicherte Änderungen</span>
+      <div class="end">
+        <button class="btn">Verwerfen</button>
+        <button class="btn primary">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <b>Regel für Formulare (Anlegen und Bearbeiten)</b>
+    <ol>
+      <li><b>Gleicher Kopf wie die Detailseite:</b> Typ als Link zurück, darunter, was man gerade tut.</li>
+      <li><b>Abschnitte statt einer langen Feldliste:</b> Überschrift und Erklärung links, Felder rechts in zwei Spalten. Unter 1024px stehen die Überschriften über den Feldern.</li>
+      <li><b>Speicherleiste aus Brix 1.7:</b> klebt unten in der Karte, zeigt den Zustand (ungespeichert, speichert, Fehler). Ein „Speichern“ speichert und verlässt das Formular, wie heute. Abbrechen steht links und getrennt.</li>
+      <li><b>Bulk-Ausgabe, Bulk-Rücknahme und Bulk-Bearbeitung</b> folgen derselben Form.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ======================= DASHBOARD ======================= -->
+<section class="view" id="v-dash" data-crumbs="Übersicht|Dashboard">
+  <div class="card">
+    <div class="head">
+      <span class="tile"><svg class="i"><use href="#i-dash"/></svg></span>
+      <div class="ident">
+        <div class="eyebrow">Übersicht</div>
+        <div class="title"><h1>Dashboard</h1></div>
+      </div>
+      <div class="acts">
+        <button class="btn"><svg class="i"><use href="#i-audit"/></svg>Audit starten</button>
+        <button class="btn primary"><svg class="i"><use href="#i-out"/></svg>Asset ausgeben</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="card stat"><div class="k"><svg class="i"><use href="#i-package"/></svg>Assets</div><div class="v">1.284</div><div class="d muted">+18 diesen Monat</div></div>
+    <div class="card stat"><div class="k"><svg class="i"><use href="#i-out"/></svg>Ausgegeben</div><div class="v">912</div><div class="d muted">71 % des Bestands</div></div>
+    <div class="card stat warn"><div class="k"><svg class="i"><use href="#i-audit"/></svg>Audits fällig</div><div class="v">23</div><div class="d" style="color:var(--destructive);font-weight:600">7 überfällig</div></div>
+    <div class="card stat alert"><div class="k"><svg class="i"><use href="#i-in"/></svg>Rückgaben überfällig</div><div class="v">3</div><div class="d muted">älteste seit 12 Tagen</div></div>
+    <div class="card stat"><div class="k"><svg class="i"><use href="#i-wrench"/></svg>Offene Wartungen</div><div class="v">5</div><div class="d muted">Ø 4 Tage offen</div></div>
+  </div>
+
+  <div class="dgrid">
+    <div class="card">
+      <div class="chead"><h2>Fällig &amp; überfällig</h2><span class="count">10</span><div class="acts"><button class="link">Alle anzeigen</button></div></div>
+      <div class="tscroll"><table>
+        <thead><tr><th style="padding-left:16px">Asset</th><th>Was</th><th>Zugewiesen an</th><th>Fällig</th><th></th></tr></thead>
+        <tbody>
+          <tr><td style="width:auto"><span class="tag">INV-00384</span> <span class="rsub">iPhone 15</span></td><td>Rückgabe</td><td>Paul Schneider</td><td><span class="st bad">seit 12 Tagen</span></td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td style="width:auto"><span class="tag">INV-00288</span> <span class="rsub">ThinkPad T14s</span></td><td>Audit</td><td>—</td><td><span class="st bad">seit 4 Tagen</span></td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td style="width:auto"><span class="tag">INV-00421</span> <span class="rsub">MacBook Pro 14″</span></td><td>Audit</td><td>Lena Fischer</td><td><span class="st pend">in 5 Tagen</span></td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td style="width:auto"><span class="tag">INV-00397</span> <span class="rsub">Surface Pro 9</span></td><td>Rückgabe</td><td>Mira Wolf</td><td><span class="st pend">in 9 Tagen</span></td><td><span class="kebab"><svg class="i"><use href="#i-more"/></svg></span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="chead"><h2>Assets nach Status</h2></div>
+      <div class="bars">
+        <div class="barrow"><span>Ausgegeben</span><span class="track"><span class="fill" style="width:71%;background:var(--chart-1);display:block"></span></span><span class="num muted">912</span></div>
+        <div class="barrow"><span>Bereit</span><span class="track"><span class="fill" style="width:17%;background:var(--chart-2);display:block"></span></span><span class="num muted">214</span></div>
+        <div class="barrow"><span>Archiviert</span><span class="track"><span class="fill" style="width:8%;background:var(--chart-5);display:block"></span></span><span class="num muted">108</span></div>
+        <div class="barrow"><span>Ausstehend</span><span class="track"><span class="fill" style="width:3%;background:var(--chart-3);display:block"></span></span><span class="num muted">38</span></div>
+        <div class="barrow"><span>Defekt</span><span class="track"><span class="fill" style="width:1%;background:var(--chart-4);display:block"></span></span><span class="num muted">12</span></div>
+      </div>
+      <div class="chead" style="border-top:1px solid var(--border)"><h2>Garantie läuft ab</h2><div class="acts"><button class="link">Alle</button></div></div>
+      <ul class="tl">
+        <li><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span><div><span class="tag">INV-00391</span> ThinkPad X1 Carbon<div class="rsub">Deniz Yilmaz</div></div><time class="due soon">in 8 Tagen</time></li>
+        <li><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span><div><span class="tag">INV-00397</span> Surface Pro 9<div class="rsub">Mira Wolf</div></div><time>in 27 Tagen</time></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="notes">
+    <b>Dashboard</b>
+    <ol>
+      <li>Das Dashboard ist eine Übersicht und keine Liste. Es bleibt deshalb ein Raster aus Kacheln und Karten, im selben Kopf-Stil wie die anderen Seiten.</li>
+      <li>Kennzahlen oben. Ein farbiger Rand nur dort, wo etwas zu tun ist (Audits, Rückgaben).</li>
+      <li>Die heutigen Blöcke bleiben inhaltlich gleich (Fälliges, Garantie, offene Wartungen, neueste Dokumente). Sie bekommen nur die neue Form.</li>
+    </ol>
+  </div>
+</section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+const root = document.documentElement;
+function setCrumbs(view) {
+  const parts = document.getElementById('v-' + view).dataset.crumbs.split('|');
+  document.getElementById('crumbs').innerHTML = parts.map((p, i) =>
+    i === parts.length - 1 ? `<b>${p}</b>` : `<span>${p}</span><svg class="i"><use href="#i-right"/></svg>`).join('');
+  document.querySelectorAll('.nitem[data-nav]').forEach((n) => {
+    const on = n.dataset.nav === view || (n.dataset.nav === 'list' && view !== 'dash');
+    n.toggleAttribute('aria-current', on);
+  });
+}
+document.querySelectorAll('.bar .opts').forEach((grp) => {
+  grp.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    grp.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const v = b.dataset.v, set = grp.dataset.set;
+    if (set === 'view') {
+      document.querySelectorAll('.view').forEach((s) => s.classList.toggle('on', s.id === 'v-' + v));
+      setCrumbs(v); window.scrollTo(0, 0);
+    }
+    if (set === 'mode') root.classList.toggle('dark', v === 'dark');
+    if (set === 'density') v === 'normal' ? root.removeAttribute('data-density') : root.setAttribute('data-density', v);
+  });
+});
+document.querySelectorAll('.nsec>button').forEach((b) => b.addEventListener('click', () => b.parentElement.classList.toggle('closed')));
+// Embedded by compare.html: mockup.html#view=detail&mode=dark&embed hides the bar and picks the state.
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.has('embed')) document.body.classList.add('embed');
+const pick = (set, v) => { const b = document.querySelector(`.opts[data-set="${set}"] button[data-v="${v}"]`); if (b) b.click(); };
+if (hash.get('mode')) pick('mode', hash.get('mode'));
+if (hash.get('density')) pick('density', hash.get('density'));
+setCrumbs('list');
+if (hash.get('view')) pick('view', hash.get('view'));
+</script>
+</body>
+</html>
