@@ -15,6 +15,8 @@ interface Props {
     /** Status badges beside the title (a record's state, "Archived"). */
     badges?: ReactNode;
     actions?: ReactNode;
+    /** False when a page scaffold draws its own head and the import result. */
+    pageHeader?: boolean;
     children: ReactNode;
 }
 
@@ -28,7 +30,7 @@ export function FeedbackHosts() {
     );
 }
 
-export default function AppLayout({ title, breadcrumbs, description, badges, actions, children }: Props) {
+export default function AppLayout({ title, breadcrumbs, description, badges, actions, pageHeader = true, children }: Props) {
     const { url, props } = usePage<PageProps>();
     const flash = props.flash;
 
@@ -49,8 +51,8 @@ export default function AppLayout({ title, breadcrumbs, description, badges, act
                 scrollKey={url.split('?')[0]}
             >
                 <main className="space-y-6">
-                    <PageHeader title={title} description={description} badges={badges} actions={actions} />
-                    {props.importResult && <ImportResult result={props.importResult} />}
+                    {pageHeader && <PageHeader title={title} description={description} badges={badges} actions={actions} />}
+                    {pageHeader && props.importResult && <ImportResult result={props.importResult} />}
                     {children}
                 </main>
             </FrameSidebar>

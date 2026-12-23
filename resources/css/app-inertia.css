@@ -18,3 +18,20 @@
 .dark {
     color-scheme: dark;
 }
+
+/* The canvas the page card sits on: Brix's frame content region. */
+[data-slot='frame-content'] {
+    background: var(--muted);
+}
+
+.dark [data-slot='frame-content'] {
+    background: var(--background);
+}
+
+[data-slot='page-card'] {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 4px);
+    overflow: hidden;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 6%, transparent);
+}

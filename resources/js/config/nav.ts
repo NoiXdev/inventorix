@@ -18,7 +18,10 @@ export interface NavItem {
 /** The path is the entry's own page or one below it (not a sibling sharing its prefix, like /app/custom-fieldsets for /app/custom-fields). */
 const under = (base: string) => (path: string) => path === base || path.startsWith(`${base}/`);
 
+export type NavGroupId = 'overview' | 'inventory' | 'master_data' | 'administration' | 'operations' | 'reports' | 'settings' | 'tools';
+
 export interface NavGroup {
+    id: NavGroupId;
     readonly label: string;
     items: NavItem[];
 }
@@ -26,6 +29,7 @@ export interface NavGroup {
 // Only the areas that exist in Spec 1. Later specs append here.
 export const navGroups: NavGroup[] = [
     {
+        id: 'overview',
         get label() { return t('nav.group.overview'); },
         items: [
             { get label() { return t('nav.item.dashboard'); }, href: '/app', icon: LayoutDashboard, match: (p) => p === '/app' },
@@ -33,6 +37,7 @@ export const navGroups: NavGroup[] = [
         ],
     },
     {
+        id: 'inventory',
         get label() { return t('nav.group.inventory'); },
         items: [
             { get label() { return t('nav.item.assets'); }, href: '/app/assets', icon: Package, match: (p) => under('/app/assets')(p) && p !== '/app/assets/audit', permission: 'assets.view' },
@@ -51,6 +56,7 @@ export const navGroups: NavGroup[] = [
         ],
     },
     {
+        id: 'administration',
         get label() { return t('nav.group.administration'); },
         items: [
             { get label() { return t('nav.item.users'); }, href: '/app/users', icon: Users, match: under('/app/users') , permission: 'users.view' },
@@ -62,6 +68,7 @@ export const navGroups: NavGroup[] = [
         ],
     },
     {
+        id: 'operations',
         get label() { return t('nav.group.operations'); },
         items: [
             { get label() { return t('nav.item.audit'); }, href: '/app/assets/audit', icon: ClipboardCheck, match: (p) => p === '/app/assets/audit', permission: ['assets.view', 'assets.audit'] },
@@ -69,6 +76,7 @@ export const navGroups: NavGroup[] = [
         ],
     },
     {
+        id: 'reports',
         get label() { return t('nav.group.reports'); },
         items: [
             { get label() { return t('nav.item.acceptances'); }, href: '/app/acceptances', icon: BadgeCheck, match: under('/app/acceptances'), permission: 'reports.view' },
@@ -76,15 +84,26 @@ export const navGroups: NavGroup[] = [
         ],
     },
     {
+        id: 'settings',
         get label() { return t('nav.group.settings'); },
         items: [
             { get label() { return t('nav.item.settings'); }, href: '/app/settings', icon: SettingsIcon, match: under('/app/settings') , permission: 'superuser' },
         ],
     },
     {
+        id: 'tools',
         get label() { return t('nav.group.tools'); },
         items: [
             { get label() { return t('nav.item.qr_generator'); }, href: '/app/qr-generator', icon: QrCode, match: under('/app/qr-generator') , permission: 'assets.create' },
         ],
     },
 ];
+
+/** The nav entry that owns a path: the first item whose `match` accepts it. */
+export function navEntryFor(path: string): { group: NavGroup; item: NavItem } | null {
+    for (const group of navGroups) {
+        const item = group.items.find((i) => i.match(path));
+        if (item) return { group, item };
+    }
+    return null;
+}

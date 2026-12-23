@@ -32,6 +32,16 @@ describe('AppLayout', () => {
         expect(screen.getByText('body')).toBeInTheDocument();
     });
 
+    it('pageHeader={false} draws no page header', () => {
+        setProps({ 'assets.view': true });
+        page.props.importResult = { imported: 2, failed: [], warnings: [] };
+        render(<AppLayout title="Assets" pageHeader={false}><p>body</p></AppLayout>);
+        expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+        expect(screen.queryByText(/^Imported/)).not.toBeInTheDocument();
+        expect(screen.getByText('body')).toBeInTheDocument();
+        delete page.props.importResult;
+    });
+
     it('shows the flashed import result above the page', () => {
         setProps({ 'assets.view': true });
         page.props.importResult = { imported: 2, failed: [{ row: 4, message: 'Unknown status [x].' }], warnings: [] };
