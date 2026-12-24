@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { PackageCheck } from 'lucide-react';
 import {
-    Badge, Button, DescriptionList, EmptyState, RecordAvatar,
+    Badge, Button, DescriptionList, RecordAvatar,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
 import { DetailPage, StatusBand, type DetailTab } from '@/components/page/detail-page';
@@ -41,9 +41,7 @@ export default function ShowKit({ kit, lines }: Props) {
 
     const overview = (
         <div className="space-y-5">
-            {lines.length === 0 ? (
-                <EmptyState size="block" title={t('kits.empty')} />
-            ) : (
+            {lines.length > 0 && (
                 <Table>
                     <TableHeader>
                         <TableRow><TableHead>{t('common.type')}</TableHead><TableHead>{t('common.item')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('common.status')}</TableHead></TableRow>

@@ -14,7 +14,6 @@ import { TextareaField } from '@/components/form/textarea-field';
 import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-history';
 import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
-import { useConfirm } from '@/hooks/use-confirm';
 import { useRecordEyebrow } from '@/hooks/use-nav-entry';
 import { blockedSignal } from '@/lib/signals';
 import { initialsOf } from '@/lib/text';

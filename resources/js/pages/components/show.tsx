@@ -180,7 +180,7 @@ export default function ShowComponent({ component, checkouts, history, checkoutO
                     <>
                         {can('components.checkout') && <CheckoutDialog component={component} options={checkoutOptions} />}
                         {can('components.edit') && <Button asChild><Link href={`/app/components/${component.id}/edit`}>{t('common.edit')}</Link></Button>}
-                        {can('components.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: title })} url={`/app/components/${component.id}`} />}
+                        {can('components.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: title })} url={`/app/components/${component.id}`} blockedReason={checkouts.length > 0 ? t('components.errors.units_out') : null} />}
                     </>
                 )}
                 signals={can('components.checkout') ? blockedSignal(checkoutBlocker(component)) : undefined}

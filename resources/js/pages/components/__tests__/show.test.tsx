@@ -153,6 +153,17 @@ describe('Component page', () => {
         await vi.waitFor(() => expect(del).toHaveBeenCalledWith('/app/components/x1'));
     });
 
+    it('draws Delete disabled with the reason while units are checked out', () => {
+        setCan({ 'components.delete': true });
+        render(<><ConfirmProvider /><ShowComponent component={component} checkouts={checkouts} history={[]} /></>);
+        const button = within(head()).getByRole('button', { name: 'Delete' });
+        expect(button).toBeDisabled();
+        expect(button).toHaveAccessibleDescription('Check every unit in before deleting the component.');
+        fireEvent.click(button);
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(del).not.toHaveBeenCalled();
+    });
+
     it('draws Delete only with components.delete', () => {
         setCan({ 'components.edit': true });
         render(<ShowComponent component={component} checkouts={[]} history={[]} />);

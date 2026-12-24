@@ -77,6 +77,12 @@ describe('KitForm on the form page', () => {
         renderForm({ initial: undefined, cancelHref: '/app/kits', submitUrl: '/app/kits', method: 'post' });
         expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/kits');
     });
+
+    it('spans the wide controls over both columns', () => {
+        renderForm();
+        expect(screen.getByLabelText(/^Name/).closest('.md\\:col-span-2')).not.toBeNull();
+        expect(screen.getByLabelText(/^Notes/).closest('.md\\:col-span-2')).not.toBeNull();
+    });
 });
 
 describe('Kit edit and create pages', () => {

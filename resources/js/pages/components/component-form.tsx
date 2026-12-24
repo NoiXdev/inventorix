@@ -91,8 +91,10 @@ export function ComponentForm({ initial, options, submitUrl, method, title, brea
             state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
             error={hasErrors ? t('common.form_has_errors') : undefined}>
             <FormSection title={t('common.general')}>
-                <TextField id="name" label={t('common.name')} required autoFocus
-                    value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
+                <div className="md:col-span-2">
+                    <TextField id="name" label={t('common.name')} required autoFocus
+                        value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
+                </div>
                 <ComboboxField id="category_id" label={t('common.category')} nullable options={options.categoryOptions}
                     value={form.data.category_id} onChange={(v) => form.setData('category_id', v)} error={form.errors.category_id} />
                 <ComboboxField id="manufacturer_id" label={t('common.manufacturer')} nullable options={options.manufacturerOptions}

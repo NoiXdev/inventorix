@@ -83,6 +83,11 @@ describe('ComponentForm on the form page', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
         expect(reset).toHaveBeenCalledTimes(1);
     });
+
+    it('spans the wide controls over both columns', () => {
+        renderForm();
+        expect(screen.getByLabelText(/^Name/).closest('.md\\:col-span-2')).not.toBeNull();
+    });
 });
 
 describe('Component edit and create pages', () => {

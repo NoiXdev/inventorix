@@ -208,7 +208,7 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
                 <>
                     {can('accessories.checkout') && <CheckoutDialog accessory={accessory} options={checkoutOptions} />}
                     {can('accessories.edit') && <Button asChild><Link href={`/app/accessories/${accessory.id}/edit`}>{t('common.edit')}</Link></Button>}
-                    {can('accessories.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: title })} url={`/app/accessories/${accessory.id}`} />}
+                    {can('accessories.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: title })} url={`/app/accessories/${accessory.id}`} blockedReason={checkouts.length > 0 ? t('accessories.errors.units_out') : null} />}
                 </>
             )}
             signals={can('accessories.checkout') ? blockedSignal(checkoutBlocker(accessory)) : undefined}

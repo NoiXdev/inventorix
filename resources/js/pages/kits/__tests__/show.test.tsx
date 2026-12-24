@@ -75,6 +75,7 @@ describe('Kit page', () => {
         setCan({ 'kits.checkout': true });
         render(<ShowKit kit={kit} lines={[]} />);
         expect(band()).toHaveTextContent('The kit is empty.');
+        expect(screen.getAllByText('The kit is empty.')).toHaveLength(1);
         expect(screen.queryByRole('link', { name: /Check out/ })).not.toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
     });

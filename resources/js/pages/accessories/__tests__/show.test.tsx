@@ -164,6 +164,17 @@ describe('Accessory page', () => {
         await vi.waitFor(() => expect(del).toHaveBeenCalledWith('/app/accessories/x1'));
     });
 
+    it('draws Delete disabled with the reason while units are checked out', () => {
+        setCan({ 'accessories.delete': true });
+        render(<><ConfirmProvider /><ShowAccessory accessory={accessory} checkouts={checkouts} history={[]} /></>);
+        const button = within(head()).getByRole('button', { name: 'Delete' });
+        expect(button).toBeDisabled();
+        expect(button).toHaveAccessibleDescription('Check every unit in before deleting the accessory.');
+        fireEvent.click(button);
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(del).not.toHaveBeenCalled();
+    });
+
     it('draws Delete only with accessories.delete', () => {
         setCan({ 'accessories.edit': true });
         render(<ShowAccessory accessory={accessory} checkouts={[]} history={[]} />);

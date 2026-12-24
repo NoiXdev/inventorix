@@ -11,7 +11,7 @@ import { t } from '@/lib/i18n';
 interface Row { id: string; name: string; items_count: number }
 
 const columns = (): TableColumn<Row>[] => [
-    { key: 'name', label: t('common.name'), sortable: true, cell: (r) => r.name },
+    { key: 'name', label: t('common.name'), sortable: true, cell: (r) => <span className="font-semibold">{r.name}</span> },
     { key: 'items_count', label: t('kits.lines'), cell: (r) => r.items_count },
 ];
 

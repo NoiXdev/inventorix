@@ -51,6 +51,12 @@ const assetSelect = (n: number) => screen.getByLabelText(`ThinkPad ${n}`);
 describe('Kit check-out page', () => {
     beforeEach(() => post.mockClear());
 
+    it('spans the user and note fields over both columns', () => {
+        render(<KitCheckout {...props} />);
+        expect(screen.getByText('User', { selector: 'label' }).closest('.md\\:col-span-2')).not.toBeNull();
+        expect(screen.getByLabelText(/^Note/).closest('.md\\:col-span-2')).not.toBeNull();
+    });
+
     it('pre-fills the asset selects and lists the other lines', () => {
         render(<KitCheckout {...props} />);
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

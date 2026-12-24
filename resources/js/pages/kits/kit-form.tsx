@@ -73,10 +73,14 @@ export function KitForm({ initial, options, submitUrl, method, title, breadcrumb
             state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
             error={hasErrors ? t('common.form_has_errors') : undefined}>
             <FormSection title={t('kits.general')}>
-                <TextField id="name" label={t('common.name')} required autoFocus
-                    value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
-                <TextareaField id="notes" label={t('common.notes')} rows={4}
-                    value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
+                <div className="md:col-span-2">
+                    <TextField id="name" label={t('common.name')} required autoFocus
+                        value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
+                </div>
+                <div className="md:col-span-2">
+                    <TextareaField id="notes" label={t('common.notes')} rows={4}
+                        value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
+                </div>
             </FormSection>
 
             <FormSection title={t('kits.contents')} description={t('kits.contents_desc')}>

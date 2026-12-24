@@ -112,10 +112,14 @@ export default function KitCheckout({ kit, lines, blocked, userOptions, userCrea
             </FormSection>
 
             <FormSection title={t('kits.checkout')} description={t('kits.checkout_desc')}>
-                <UserPicker id="user_id" label={t('common.user')} options={userOptions} createUrl={userCreateUrl}
-                    value={form.data.user_id} onChange={(v) => form.setData('user_id', v)} error={errors.user_id} />
-                <TextareaField id="note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
-                    hint={t('kits.note_hint', { name: kit.name })} />
+                <div className="md:col-span-2">
+                    <UserPicker id="user_id" label={t('common.user')} options={userOptions} createUrl={userCreateUrl}
+                        value={form.data.user_id} onChange={(v) => form.setData('user_id', v)} error={errors.user_id} />
+                </div>
+                <div className="md:col-span-2">
+                    <TextareaField id="note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
+                        hint={t('kits.note_hint', { name: kit.name })} />
+                </div>
             </FormSection>
         </FormPage>
     );
