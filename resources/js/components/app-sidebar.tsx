@@ -64,31 +64,31 @@ export function AppSidebar({ className }: { className?: string }) {
                 const holdsCurrent = group.items.some((item) => item.match(path));
                 const drawnOpen = !closed.includes(group.id) || (holdsCurrent && !pressedIds.includes(group.id));
                 return (
-                <NavGroup key={group.id} label={group.label} open={drawnOpen} onOpenChange={() => toggle(group.id, drawnOpen)}>
-                    {group.items.map((item) => {
-                        const isAssets = item.href === '/app/assets';
-                        // A status entry below Assets is highlighted instead of Assets itself.
-                        const active = item.match(path) && !(isAssets && path === '/app/assets' && statusNav.some((s) => s.id === statusFilter));
-                        const Icon = item.icon;
-                        return [
-                            <NavItem key={item.href} to={item.href} current={active} label={item.label} icon={<Icon />}>
-                                {item.label}
-                            </NavItem>,
-                            ...(isAssets ? statusNav.map((s) => (
-                                <NavItem key={`status-${s.id}`} to={`/app/assets?filter[status_id]=${s.id}`}
-                                    current={path === '/app/assets' && statusFilter === s.id}
-                                    label={s.name ?? ''} className="ps-9">
-                                    {/* Own count, not NavItem's: that one draws nothing for 0 and feeds the "waiting" total. */}
-                                    <span className="flex items-center gap-2">
-                                        <span data-slot="status-dot" aria-hidden="true" className={`size-2 shrink-0 rounded-full ${DOT_CLASS[s.type] ?? DOT_CLASS.archived}`} />
-                                        <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                                        <span className="text-xs tabular-nums text-muted-foreground">{s.count}</span>
-                                    </span>
-                                </NavItem>
-                            )) : []),
-                        ];
-                    })}
-                </NavGroup>
+                    <NavGroup key={group.id} label={group.label} open={drawnOpen} onOpenChange={() => toggle(group.id, drawnOpen)}>
+                        {group.items.map((item) => {
+                            const isAssets = item.href === '/app/assets';
+                            // A status entry below Assets is highlighted instead of Assets itself.
+                            const active = item.match(path) && !(isAssets && path === '/app/assets' && statusNav.some((s) => s.id === statusFilter));
+                            const Icon = item.icon;
+                            return [
+                                <NavItem key={item.href} to={item.href} current={active} label={item.label} icon={<Icon />}>
+                                    {item.label}
+                                </NavItem>,
+                                ...(isAssets ? statusNav.map((s) => (
+                                    <NavItem key={`status-${s.id}`} to={`/app/assets?filter[status_id]=${s.id}`}
+                                        current={path === '/app/assets' && statusFilter === s.id}
+                                        label={s.name ?? ''} className="ps-9">
+                                        {/* Own count, not NavItem's: that one draws nothing for 0 and feeds the "waiting" total. */}
+                                        <span className="flex items-center gap-2">
+                                            <span data-slot="status-dot" aria-hidden="true" className={`size-2 shrink-0 rounded-full ${DOT_CLASS[s.type] ?? DOT_CLASS.archived}`} />
+                                            <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                                            <span className="text-xs tabular-nums text-muted-foreground">{s.count}</span>
+                                        </span>
+                                    </NavItem>
+                                )) : []),
+                            ];
+                        })}
+                    </NavGroup>
                 );
             })}
         </NavSidebar>

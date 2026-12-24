@@ -50,6 +50,13 @@ describe('FormPage', () => {
         expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 
+    it('does not submit while saving, even on Enter in a field', () => {
+        const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+        render(<FormPage {...base} state="saving" onSubmit={onSubmit}><FormSection title="Basics"><input aria-label="Name" /></FormSection></FormPage>);
+        fireEvent.submit(screen.getByLabelText('Name').closest('form')!);
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
     it('Cancel links to cancelHref', () => {
         render(<FormPage {...base}><FormSection title="Basics">x</FormSection></FormPage>);
         expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/assets/a1');

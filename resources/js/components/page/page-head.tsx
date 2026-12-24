@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import type { LucideIcon } from 'lucide-react';
+import { ArrowUp, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@noix-dev/brix-react';
 import { formatNumber } from '@/lib/format';
@@ -28,7 +28,8 @@ export interface PageHeadProps {
     actions?: ReactNode;
 }
 
-const EYEBROW = 'text-muted-foreground mb-1 block font-mono text-[11.5px] tracking-wide uppercase';
+const EYEBROW = 'text-primary mb-1 inline-flex items-center gap-1 font-mono text-[11.5px]';
+const EYEBROW_LINK = `${EYEBROW} rounded no-underline hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`;
 
 export function PageHead({ title, eyebrow, leading, count, badges, actions }: PageHeadProps) {
     const hasCount = count !== null && count !== undefined;
@@ -41,7 +42,8 @@ export function PageHead({ title, eyebrow, leading, count, badges, actions }: Pa
                 back={
                     eyebrow ? (
                         eyebrow.href ? (
-                            <Link href={eyebrow.href} className={`${EYEBROW} hover:text-foreground hover:underline`}>
+                            <Link href={eyebrow.href} className={EYEBROW_LINK}>
+                                <ArrowUp aria-hidden="true" className="size-3" />
                                 {eyebrow.label}
                             </Link>
                         ) : (

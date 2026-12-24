@@ -21,6 +21,22 @@ describe('PageHead', () => {
         expect(screen.getByRole('link', { name: 'Assets · INV-7' })).toHaveAttribute('href', '/app/assets');
     });
 
+    it('draws a linked eyebrow in the primary colour, not uppercased, with an up arrow', () => {
+        render(<PageHead title="Laptop" eyebrow={{ label: 'Assets · INV-7', href: '/app/assets' }} />);
+        const link = screen.getByRole('link', { name: 'Assets · INV-7' });
+        expect(link).toHaveClass('text-primary', 'focus-visible:ring-2');
+        expect(link).not.toHaveClass('uppercase');
+        expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('draws a plain eyebrow in the primary colour without an arrow', () => {
+        render(<PageHead title="Laptop" eyebrow={{ label: 'Assets' }} />);
+        const text = screen.getByText('Assets');
+        expect(text).toHaveClass('text-primary');
+        expect(text).not.toHaveClass('uppercase');
+        expect(text.querySelector('svg')).toBeNull();
+    });
+
     it('renders an eyebrow without an href as plain text', () => {
         render(<PageHead title="Laptop" eyebrow={{ label: 'Assets' }} />);
         expect(screen.getByText('Assets')).toBeInTheDocument();

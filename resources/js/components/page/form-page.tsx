@@ -61,7 +61,16 @@ export function FormPage({
                     eyebrow={eyebrow}
                     leading={entry ? <IconTile icon={entry.item.icon} /> : undefined}
                 />
-                <form onSubmit={onSubmit}>
+                <form
+                    onSubmit={(e) => {
+                        // Brix only guards the Save button while saving; Enter in a field still submits natively.
+                        if (state === 'saving') {
+                            e.preventDefault();
+                            return;
+                        }
+                        onSubmit(e);
+                    }}
+                >
                     {children}
                     <SaveBar
                         persistent
