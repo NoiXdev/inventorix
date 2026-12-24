@@ -70,6 +70,58 @@ describe('FormPage', () => {
     });
 });
 
+describe('FormPage task bar', () => {
+    const withAction = (props: Record<string, unknown> = {}) => (
+        <FormPage {...base} action={{ label: 'Check out' }} {...props}>
+            <FormSection title="Basics"><input aria-label="Name" /></FormSection>
+        </FormPage>
+    );
+
+    it('draws the task button with its label in place of the save bar', () => {
+        render(withAction());
+        const submits = screen.getAllByRole('button').filter((b) => b.getAttribute('type') === 'submit');
+        expect(submits).toHaveLength(1);
+        expect(submits[0]).toHaveAccessibleName('Check out');
+        expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/assets/a1');
+    });
+
+    it('submits through the task button', () => {
+        const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+        render(withAction({ onSubmit }));
+        fireEvent.click(screen.getByRole('button', { name: 'Check out' }));
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not submit while the action is disabled', () => {
+        const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+        render(withAction({ onSubmit, action: { label: 'Check out', disabled: true } }));
+        const button = screen.getByRole('button', { name: 'Check out' });
+        expect(button).toBeDisabled();
+        fireEvent.click(button);
+        fireEvent.submit(screen.getByLabelText('Name').closest('form')!);
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('does not submit while saving', () => {
+        const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+        render(withAction({ onSubmit, state: 'saving' }));
+        fireEvent.submit(screen.getByLabelText('Name').closest('form')!);
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('shows the error text on error', () => {
+        render(withAction({ state: 'error', error: 'Nothing selected' }));
+        expect(screen.getByText('Nothing selected')).toBeInTheDocument();
+    });
+
+    it('hides the error text outside the error state', () => {
+        render(withAction({ error: 'Nothing selected' }));
+        expect(screen.queryByText('Nothing selected')).toBeNull();
+    });
+});
+
 describe('FormSection', () => {
     it('renders its title as a heading with the description', () => {
         render(<FormSection title="Basics" description="Name and tag"><input aria-label="Name" /></FormSection>);

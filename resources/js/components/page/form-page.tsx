@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { SaveBar } from '@noix-dev/brix-react';
+import { Button, SaveBar } from '@noix-dev/brix-react';
 import type { ComponentProps, FormEvent, ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { useNavEntry } from '@/hooks/use-nav-entry';
@@ -29,8 +29,13 @@ export interface FormPageProps {
     error?: string;
     /** Where Cancel goes: the record or the list. */
     cancelHref: string;
-    /** Resets the form. */
-    onDiscard: () => void;
+    /** Resets the form. Not used by the task bar, which has no Discard. */
+    onDiscard?: () => void;
+    /**
+     * For pages that do something other than save (check out, check in, bulk update): a task bar with
+     * one named submit button replaces the save bar. A disabled action also blocks Enter in a field.
+     */
+    action?: { label: string; disabled?: boolean };
     /** `<FormSection>`s. */
     children: ReactNode;
 }
@@ -48,9 +53,15 @@ export function FormPage({
     error,
     cancelHref,
     onDiscard,
+    action,
     children,
 }: FormPageProps) {
     const entry = useNavEntry();
+    const cancel = (
+        <Link href={cancelHref} className="text-muted-foreground hover:text-foreground text-[13px] font-medium">
+            {t('common.cancel')}
+        </Link>
+    );
 
     return (
         <AppLayout title={title} breadcrumbs={breadcrumbs} pageHeader={false}>
@@ -63,7 +74,7 @@ export function FormPage({
                 <form
                     onSubmit={(e) => {
                         // Brix only guards the Save button while saving; Enter in a field still submits natively.
-                        if (state === 'saving') {
+                        if (state === 'saving' || action?.disabled) {
                             e.preventDefault();
                             return;
                         }
@@ -71,19 +82,34 @@ export function FormPage({
                     }}
                 >
                     {children}
-                    <SaveBar
-                        persistent
-                        discardable
-                        single
-                        state={state}
-                        error={error}
-                        onDiscard={onDiscard}
-                        secondary={
-                            <Link href={cancelHref} className="text-muted-foreground hover:text-foreground text-[13px] font-medium">
-                                {t('common.cancel')}
-                            </Link>
-                        }
-                    />
+                    {action ? (
+                        <div
+                            data-slot="task-bar"
+                            className="bg-card border-border sticky bottom-0 z-10 flex items-center gap-3 rounded-b-xl border-t px-[18px] pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-8px_rgb(0_0_0/0.15)]"
+                        >
+                            {state === 'error' && error && (
+                                <p role="alert" className="text-destructive text-[13px]">
+                                    {error}
+                                </p>
+                            )}
+                            <div className="ms-auto flex items-center gap-3">
+                                {cancel}
+                                <Button type="submit" loading={state === 'saving'} disabled={action.disabled}>
+                                    {action.label}
+                                </Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <SaveBar
+                            persistent
+                            discardable
+                            single
+                            state={state}
+                            error={error}
+                            onDiscard={onDiscard}
+                            secondary={cancel}
+                        />
+                    )}
                 </form>
             </PageCard>
         </AppLayout>
