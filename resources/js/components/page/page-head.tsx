@@ -3,7 +3,7 @@ import { ArrowUp, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@noix-dev/brix-react';
 import { formatNumber } from '@/lib/format';
-import { t } from '@/lib/i18n';
+import { tc } from '@/lib/i18n';
 
 /** A 44px square carrying a section's icon, for the head of a list or form page. */
 export function IconTile({ icon: Icon }: { icon: LucideIcon }) {
@@ -60,7 +60,7 @@ export function PageHead({ title, eyebrow, leading, count, badges, actions }: Pa
                                     <span data-slot="page-head-count" aria-hidden="true" className="text-muted-foreground text-sm font-medium tabular-nums">
                                         {formatNumber(count)}
                                     </span>
-                                    <span className="sr-only">{t('common.results_count', { count: formatNumber(count) })}</span>
+                                    <span className="sr-only">{tc('common.results_count', count, { count: formatNumber(count) })}</span>
                                 </>
                             )}
                             {badges}

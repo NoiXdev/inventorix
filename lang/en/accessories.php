@@ -6,7 +6,6 @@ return [
     'new' => 'New accessory',
     'edit_title' => 'Edit accessory',
     'singular' => 'Accessory',
-    'item_fallback' => 'accessory',
     'this_item' => 'this accessory',
     'archived_blocked' => 'Archived accessories cannot be checked out',
     'sections' => 'Accessory sections',

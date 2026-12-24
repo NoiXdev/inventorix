@@ -6,7 +6,6 @@ return [
     'new' => 'Neue Komponente',
     'edit_title' => 'Komponente bearbeiten',
     'singular' => 'Komponente',
-    'item_fallback' => 'Komponente',
     'this_item' => 'diese Komponente',
     'checkout_title' => 'An ein Asset ausgeben',
     'quantity_to_checkin' => 'Zurückzunehmende Menge',

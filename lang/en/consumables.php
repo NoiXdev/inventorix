@@ -6,7 +6,6 @@ return [
     'new' => 'New consumable',
     'edit_title' => 'Edit consumable',
     'singular' => 'Consumable',
-    'item_fallback' => 'consumable',
     'this_item' => 'this consumable',
     'archived_blocked' => 'Archived consumables cannot be checked out',
     'checkout_desc' => 'Handed to a user and not taken back. :remaining left.',

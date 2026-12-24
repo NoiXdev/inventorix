@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import de from '@/lang/de.json';
 import en from '@/lang/en.json';
 import { useDictionary } from '@/lib/i18n';
 
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ url: '/app/licenses', props: { auth: { user: null, can: { import: true, 'licenses.create': true, 'licenses.edit': true } } } }),
+    usePage: () => ({ url: '/app/licenses', props: { auth: { user: null, can: { import: true, 'licenses.create': true, 'licenses.edit': true, 'licenses.delete': true } } } }),
     useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), reset: vi.fn(), processing: false, errors: {} }),
     Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn(), reload: vi.fn() },
@@ -29,14 +29,19 @@ const row = {
 };
 
 describe('German stock items', () => {
-    it('renders the licenses list in German', () => {
+    it('renders the licenses list in German', async () => {
         useDictionary('de', de);
         render(<><ConfirmProvider /><LicensesIndex licenses={{ data: [row], meta }} categoryOptions={[]} manufacturerOptions={[]} /></>);
         expect(screen.getByRole('heading', { level: 1, name: 'Lizenzen' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Neue Lizenz' })).toBeInTheDocument();
         expect(screen.getByText('Frei / Plätze')).toBeInTheDocument();
         // The row menu's own label comes from Brix's locale, which this test does not mount.
-        expect(screen.getByRole('button', { name: 'Actions for CAD' })).toBeInTheDocument();
+        const trigger = screen.getByRole('button', { name: 'Actions for CAD' });
+        fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        fireEvent.click(trigger);
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        expect(screen.getByRole('menuitem', { name: 'Bearbeiten' })).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: 'Löschen' })).toBeInTheDocument();
     });
 
     it('translates the held-licenses card', () => {

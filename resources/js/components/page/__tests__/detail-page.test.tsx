@@ -152,6 +152,12 @@ describe('DetailPage with one tab', () => {
         expect(screen.queryByRole('tablist', { name: 'Asset sections' })).not.toBeInTheDocument();
         expect(screen.getByText('overview panel')).toBeInTheDocument();
     });
+
+    it('names the panel after the list label', () => {
+        visit('');
+        render(<DetailPage {...base} tabs={[tabs[0]]} />);
+        expect(screen.getByRole('region', { name: 'Asset sections' })).toHaveTextContent('overview panel');
+    });
 });
 
 describe('SignalRow tint', () => {

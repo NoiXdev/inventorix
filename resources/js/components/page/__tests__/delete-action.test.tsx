@@ -26,4 +26,15 @@ describe('DeleteAction', () => {
         await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
         expect(router.delete).not.toHaveBeenCalled();
     });
+
+    it('is drawn disabled with its reason and asks nothing when blocked', () => {
+        router.delete.mockClear();
+        render(<><ConfirmProvider /><DeleteAction label="Delete" confirmTitle="Delete this license?" url="/app/licenses/5" blockedReason="Check all seats in first." /></>);
+        const button = screen.getByRole('button', { name: 'Delete' });
+        expect(button).toBeDisabled();
+        expect(button).toHaveAccessibleDescription('Check all seats in first.');
+        fireEvent.click(button);
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(router.delete).not.toHaveBeenCalled();
+    });
 });

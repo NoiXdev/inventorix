@@ -57,6 +57,11 @@ describe('PageHead', () => {
         expect(screen.getByText('3 entries')).toHaveClass('sr-only');
     });
 
+    it('speaks a single entry in the singular', () => {
+        render(<PageHead title="Maintenances" count={1} />);
+        expect(screen.getByText('1 entry')).toHaveClass('sr-only');
+    });
+
     it('navEntryFor finds the asset entry for a nested path', () => {
         const hit = navEntryFor('/app/assets/a1/edit');
         expect(hit?.item.href).toBe('/app/assets');

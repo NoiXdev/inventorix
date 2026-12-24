@@ -41,8 +41,10 @@ export interface FormPageProps {
 }
 
 /**
- * A form page: one card holding the head, the form with its sections and a sticky save bar with a
- * single Save (it saves and closes) and Cancel.
+ * A form page: one card holding the head, the form with its sections and a sticky bar at the foot.
+ * Without `action` that is the save bar: a single Save (it saves and closes), Discard and Cancel.
+ * With `action` it is the task bar: Cancel at the start, the error text beside it and one named
+ * submit button at the end. Both bars keep Cancel at the start.
  */
 export function FormPage({
     title,
@@ -87,13 +89,13 @@ export function FormPage({
                             data-slot="task-bar"
                             className="bg-card border-border sticky bottom-0 z-10 flex items-center gap-3 rounded-b-xl border-t px-[18px] pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]"
                         >
+                            {cancel}
                             {state === 'error' && error && (
                                 <p role="alert" className="text-destructive text-[13px]">
                                     {error}
                                 </p>
                             )}
-                            <div className="ms-auto flex items-center gap-3">
-                                {cancel}
+                            <div className="ms-auto">
                                 <Button type="submit" loading={state === 'saving'} disabled={action.disabled}>
                                     {action.label}
                                 </Button>

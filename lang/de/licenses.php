@@ -4,7 +4,6 @@ return [
     'title' => 'Lizenzen',
     'import_label' => 'Lizenzen',
     'new' => 'Neue Lizenz',
-    'create' => 'Lizenz anlegen',
     'edit_title' => ':name bearbeiten',
     'few_free_seats' => 'Wenige freie Plätze',
     'free_seats' => 'Frei / Plätze',

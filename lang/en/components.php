@@ -6,7 +6,6 @@ return [
     'new' => 'New component',
     'edit_title' => 'Edit component',
     'singular' => 'Component',
-    'item_fallback' => 'component',
     'this_item' => 'this component',
     'checkout_title' => 'Check out to an asset',
     'quantity_to_checkin' => 'Quantity to check in',

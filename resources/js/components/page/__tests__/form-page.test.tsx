@@ -87,6 +87,16 @@ describe('FormPage task bar', () => {
         expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/assets/a1');
     });
 
+    it('puts Cancel at the start, the error beside it and the task button at the end, like the save bar', () => {
+        render(withAction({ state: 'error', error: 'Nothing selected' }));
+        const cancel = screen.getByRole('link', { name: 'Cancel' });
+        const error = screen.getByText('Nothing selected');
+        const submit = screen.getByRole('button', { name: 'Check out' });
+        expect(cancel.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(error.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(submit.parentElement).toHaveClass('ms-auto');
+    });
+
     it('submits through the task button', () => {
         const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
         render(withAction({ onSubmit }));

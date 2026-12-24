@@ -4,7 +4,6 @@ return [
     'title' => 'Licenses',
     'import_label' => 'licenses',
     'new' => 'New license',
-    'create' => 'Create license',
     'edit_title' => 'Edit :name',
     'few_free_seats' => 'Few free seats',
     'free_seats' => 'Free / seats',

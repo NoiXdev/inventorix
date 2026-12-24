@@ -122,7 +122,7 @@ export function DetailPage({
                 {band}
                 <SignalRow signals={signals} />
                 {tabs.length === 1 ? (
-                    <div className="border-border border-t p-4">{tabs[0].panel}</div>
+                    <section aria-label={listLabel} className="border-border border-t p-4">{tabs[0].panel}</section>
                 ) : (
                     <Tabs
                         variant="underline"
