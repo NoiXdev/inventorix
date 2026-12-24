@@ -65,6 +65,7 @@ describe.each(masterCases)('$name index', (c) => {
         can(['create', 'edit', 'delete']);
         page.url = `/app/${c.slug}`;
         router.delete.mockClear();
+        router.visit.mockClear();
     });
 
     it('has one heading, with New in the head', () => {
@@ -98,7 +99,15 @@ describe.each(masterCases)('$name index', (c) => {
         c.render();
         expect(screen.queryByRole('link', { name: c.newLabel })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Actions for Thing' })).not.toBeInTheDocument();
-        expect(document.querySelector(`a[href="/app/${c.slug}/r1/edit"]`)).toBeNull();
+        fireEvent.click(screen.getByText('Thing'));
+        expect(router.visit).not.toHaveBeenCalled();
+    });
+
+    it('opens the edit page when the row is activated with the edit permission', () => {
+        can(['edit']);
+        c.render();
+        fireEvent.click(screen.getByText('Thing'));
+        expect(router.visit).toHaveBeenCalledWith(`/app/${c.slug}/r1/edit`);
     });
 
     it('offers only Edit with only the edit permission', async () => {
@@ -114,7 +123,18 @@ describe('locations index', () => {
         page.props = { errors: {}, auth: { user: null, can: { 'locations.edit': true, 'locations.delete': true } } };
         page.url = '/app/locations';
         render(<Locations locations={list({ name: null, assets_count: 0 })} countryOptions={[]} parentOptions={[]} />);
-        expect(screen.getByRole('button', { name: 'Actions for location' })).toBeInTheDocument();
+        const trigger = screen.getByRole('button', { name: 'Actions for location' });
+        expect(trigger).toBeInTheDocument();
+    });
+
+    it('asks a generic delete question for a nameless location', async () => {
+        page.props = { errors: {}, auth: { user: null, can: { 'locations.edit': true, 'locations.delete': true } } };
+        page.url = '/app/locations';
+        render(<ConfirmProvider />);
+        render(<Locations locations={list({ name: null, assets_count: 0 })} countryOptions={[]} parentOptions={[]} />);
+        await openMenu(screen.getByRole('button', { name: 'Actions for location' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+        expect(await screen.findByRole('alertdialog', { name: 'Delete this location?' })).toBeInTheDocument();
     });
 });
 
