@@ -34,7 +34,7 @@ export function ListPage({ title, breadcrumbs, count, actions, notice, children 
                     count={count}
                     actions={actions}
                 />
-                {notice}
+                {notice && <div data-slot="list-notice" className="px-4 pb-3">{notice}</div>}
                 {props.importResult && <ImportResult result={props.importResult} />}
                 {children}
             </PageCard>

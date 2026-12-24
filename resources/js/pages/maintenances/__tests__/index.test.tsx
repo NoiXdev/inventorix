@@ -91,8 +91,9 @@ describe('Maintenances overview', () => {
 
     it('shows the total cost under the head', () => {
         renderIt();
-        expect(screen.getByText('Total cost: 200.00')).toBeInTheDocument();
-        expect(screen.getAllByRole('heading', { level: 1, name: 'Maintenances' })).toHaveLength(1);
+        const notice = screen.getByText('Total cost: 200.00');
+        const heading = screen.getByRole('heading', { level: 1, name: 'Maintenances' });
+        expect(heading.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('draws no row menu without maintenances.edit or maintenances.delete', () => {

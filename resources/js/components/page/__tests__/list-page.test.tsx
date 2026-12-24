@@ -30,6 +30,7 @@ describe('ListPage', () => {
         render(<ListPage title="Assets" breadcrumbs={[]} notice={<p>careful</p>}><p>table</p></ListPage>);
         const notice = screen.getByText('careful');
         const head = document.querySelector('[data-slot="page-head-root"]') as HTMLElement;
+        expect(notice.closest('[data-slot="list-notice"]')).toHaveClass('px-4', 'pb-3');
         expect(head.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(notice.compareDocumentPosition(screen.getByText('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
