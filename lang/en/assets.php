@@ -3,14 +3,7 @@
 return [
     'archived' => 'Archived',
     'active' => 'Active',
-    'item_fallback' => 'asset',
     'delete_title' => 'Delete this asset?',
-    'qr' => [
-        'title' => 'QR code',
-        'image' => 'QR code for :id',
-        'print' => 'Print label',
-    ],
-    'print_qr_for' => 'Print QR for :name',
     'view_name' => 'View :name',
     'edit_name' => 'Edit :name',
     'delete_name' => 'Delete :name',
@@ -61,8 +54,6 @@ return [
         'undeployable' => 'Undeployable',
     ],
     'section' => [
-        'purchase' => 'Purchase & lifecycle',
-        'checkouts' => 'Check-outs',
         'custom_fields' => 'Custom fields',
     ],
     'warranty_months' => '{1} :count month|[0,*] :count months',
@@ -71,7 +62,6 @@ return [
     'encrypted' => 'Encrypted',
     'tab' => [
         'overview' => 'Overview',
-        'general' => 'General',
         'attachments' => 'Attachments',
         'history' => 'History',
     ],

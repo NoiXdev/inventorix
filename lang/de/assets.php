@@ -3,14 +3,7 @@
 return [
     'archived' => 'Archiviert',
     'active' => 'Aktiv',
-    'item_fallback' => 'Asset',
     'delete_title' => 'Dieses Asset löschen?',
-    'qr' => [
-        'title' => 'QR-Code',
-        'image' => 'QR-Code für :id',
-        'print' => 'Etikett drucken',
-    ],
-    'print_qr_for' => 'QR für :name drucken',
     'view_name' => ':name anzeigen',
     'edit_name' => ':name bearbeiten',
     'delete_name' => ':name löschen',
@@ -61,8 +54,6 @@ return [
         'undeployable' => 'Nicht einsetzbar',
     ],
     'section' => [
-        'purchase' => 'Kauf & Lebenszyklus',
-        'checkouts' => 'Ausgaben',
         'custom_fields' => 'Eigene Felder',
     ],
     'warranty_months' => '{1} :count Monat|[0,*] :count Monate',
@@ -71,7 +62,6 @@ return [
     'encrypted' => 'Verschlüsselt',
     'tab' => [
         'overview' => 'Übersicht',
-        'general' => 'Allgemein',
         'attachments' => 'Anhänge',
         'history' => 'Verlauf',
     ],

@@ -1,5 +1,6 @@
 import { AssetForm, type AssetOptions, type AssetInitial } from './asset-form';
 import { t } from '@/lib/i18n';
+import { firstFilled } from '@/lib/text';
 
 interface Props extends AssetOptions { asset: AssetInitial; }
 
@@ -9,7 +10,7 @@ export default function EditAsset({ asset, ...options }: Props) {
     return (
         <AssetForm
             title={t('assets.edit_title')}
-            breadcrumbs={[{ label, href: '/app/assets' }, { label: asset.name ?? asset.asset_tag ?? asset.serial ?? t('common.asset') }]}
+            breadcrumbs={[{ label, href: '/app/assets' }, { label: firstFilled(asset.name, asset.asset_tag, asset.serial) ?? t('common.asset') }]}
             eyebrow={{ label: asset.asset_tag ? `${label} · ${asset.asset_tag}` : label, href: show }}
             cancelHref={show}
             initial={asset}

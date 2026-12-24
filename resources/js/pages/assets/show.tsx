@@ -21,6 +21,7 @@ import { HeldLicenses, type HeldLicense } from '@/components/licenses/held-licen
 import { HeldAccessories, type HeldAccessory } from '@/components/accessories/held-accessories';
 import { InstalledComponents, type InstalledComponent } from '@/components/components/installed-components';
 import { t, tc } from '@/lib/i18n';
+import { firstFilled } from '@/lib/text';
 
 interface AssetDetail {
     id: string; name: string | null; asset_tag: string | null; status: AssetStatus | null;
@@ -77,7 +78,7 @@ type Fact = DescriptionItem & { node?: ReactNode };
 function FactGroup({ title, items }: { title: string; items: Fact[] }) {
     return (
         <section data-slot="overview-group" className="min-w-0">
-            <h3 className="text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase">{title}</h3>
+            <h2 className="text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase">{title}</h2>
             <DescriptionList layout="columns" items={items} value={(item) => (item as Fact).node} />
         </section>
     );
@@ -87,15 +88,6 @@ function acceptanceFor(state: string): { label: string; tone: StateTone } {
     if (state === 'accepted') return { label: t('acceptance.status.accepted'), tone: 'success' };
     if (state === 'declined') return { label: t('acceptance.status.declined'), tone: 'danger' };
     return { label: t('acceptance.status.pending'), tone: 'warning' };
-}
-
-/** The first value with more than blanks in it, trimmed. */
-function firstFilled(...values: (string | null | undefined)[]): string | null {
-    for (const value of values) {
-        const trimmed = value?.trim();
-        if (trimmed) return trimmed;
-    }
-    return null;
 }
 
 /** The first letters of the first two words, for the avatar of a record without a picture. */
@@ -171,8 +163,15 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
         </>
     ) : undefined;
 
+    // As the server's due rules (AssetDue): an archived asset, or one with an archived status, is never due
+    // for audit or check-in, and only a checked-out asset can be due back. Warranty is not filtered.
+    const auditable = !asset.archived && asset.status?.type !== 'archived';
     const signals = assetSignals(
-        { nextAuditDate: asset.next_audit_date, expectedCheckin: asset.expected_checkin, warrantyEnd: asset.warranty_end },
+        {
+            nextAuditDate: auditable ? asset.next_audit_date : null,
+            expectedCheckin: auditable && asset.assignee ? asset.expected_checkin : null,
+            warrantyEnd: asset.warranty_end,
+        },
         signalWindows,
         localToday(),
     );
@@ -181,6 +180,7 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
         <div className="space-y-6">
             <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
                 <FactGroup title={t('assets.group.general')} items={[
+                    { label: t('assets.field.asset_tag'), value: asset.asset_tag, copy: asset.asset_tag !== null },
                     { label: t('common.serial'), value: asset.serial },
                     { label: t('common.category'), value: asset.category_name },
                     { label: t('assets.field.manufacturer'), value: asset.manufacturer_name },
@@ -268,7 +268,7 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
                     typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
             ),
         }] : []),
-        ...(acceptances.length > 0 ? [{ value: 'acceptances', label: t('nav.item.acceptances'), count: acceptances.length, panel: <AssetHistory history={acceptances} /> }] : []),
+        ...(acceptances.length > 0 ? [{ value: 'acceptances', label: t('nav.item.acceptances'), count: acceptances.length, panel: <AssetHistory history={acceptances} label={t('nav.item.acceptances')} /> }] : []),
     ];
 
     return (

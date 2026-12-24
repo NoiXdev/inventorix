@@ -26,6 +26,12 @@ describe('AssetHistory', () => {
         expect(within(items[1]).getByText('Created')).toBeInTheDocument();
     });
 
+    it('names the list by the label it is given', () => {
+        render(<AssetHistory history={entries} label="Acceptances" />);
+        expect(screen.getByRole('list', { name: 'Acceptances' })).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: 'History' })).toBeNull();
+    });
+
     it('shows the causer for a system entry', () => {
         render(<AssetHistory history={entries} />);
         expect(screen.getByText('System')).toBeInTheDocument();

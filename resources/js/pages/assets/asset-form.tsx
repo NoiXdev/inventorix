@@ -87,8 +87,6 @@ export function AssetForm({ initial, options, submitUrl, method, forceId, title,
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        // Brix only guards the Save button while saving; Enter in a field still submits natively.
-        if (form.processing) return;
         // A file only travels as multipart, and Inertia cannot send that over
         // PUT, so updates are method-spoofed. Without an image change the
         // form stays JSON, which keeps custom field values (arrays, nulls)
@@ -116,8 +114,10 @@ export function AssetForm({ initial, options, submitUrl, method, forceId, title,
             <FormSection title={t('assets.form.general')} description={forceId && (
                 <>{t('assets.form.asset_id')} <span className="font-mono">{forceId}</span></>
             )}>
-                <TextField id="name" label={t('common.name')}
-                    value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
+                <div className="md:col-span-2">
+                    <TextField id="name" label={t('common.name')}
+                        value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
+                </div>
                 <TextField id="asset_tag" label={t('assets.field.asset_tag')}
                     value={form.data.asset_tag} onChange={(v) => form.setData('asset_tag', v)} error={form.errors.asset_tag} />
                 <SelectField id="status_id" label={t('common.status')} required options={options.statusOptions}

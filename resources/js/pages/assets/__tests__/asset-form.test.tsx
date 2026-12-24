@@ -55,6 +55,13 @@ const chrome = {
     eyebrow: { label: 'Assets · TAG-1', href: '/app/assets/a1' },
     cancelHref: '/app/assets/a1',
 };
+describe('AssetForm layout', () => {
+    it('lets the name span both columns of the general section', () => {
+        render(<AssetForm {...chrome} initial={assignedToUser} options={options} submitUrl="/app/assets/a1" method="put" />);
+        expect(screen.getByLabelText('Name').closest('.md\\:col-span-2')).not.toBeNull();
+    });
+});
+
 describe('AssetForm assignee field', () => {
     it('renders a user assignee as a UserPicker with an inline create action', () => {
         render(<AssetForm {...chrome} initial={assignedToUser} options={options} submitUrl="/app/assets/a1" method="put" />);

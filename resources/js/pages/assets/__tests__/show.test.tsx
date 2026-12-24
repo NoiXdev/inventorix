@@ -57,7 +57,7 @@ const fact = (label: string, root: HTMLElement = document.body) =>
 const head = () => document.querySelector('[data-slot="page-head-root"]') as HTMLElement;
 const band = () => document.querySelector('[data-slot="status-band"]') as HTMLElement;
 const avatar = () => within(head()).getByTestId('record-avatar');
-const group = (title: string) => screen.getByRole('heading', { level: 3, name: title }).closest('[data-slot="overview-group"]') as HTMLElement;
+const group = (title: string) => screen.getByRole('heading', { level: 2, name: title }).closest('[data-slot="overview-group"]') as HTMLElement;
 const openTab = (tab: HTMLElement) => { fireEvent.mouseDown(tab); fireEvent.click(tab); };
 const activity = () => screen.getByRole('tablist', { name: 'Activity' });
 
@@ -165,12 +165,31 @@ describe('ShowAsset status band and signals', () => {
     });
 
     it('shows an overdue audit signal', () => {
-        render(<ShowAsset {...withAsset({ next_audit_date: '2020-01-01', expected_checkin: null })} signalWindows={signalWindows} />);
+        render(<ShowAsset {...withAsset({ archived: false, next_audit_date: '2020-01-01', expected_checkin: null })} signalWindows={signalWindows} />);
         const row = document.querySelector('[data-slot="signal-row"]') as HTMLElement;
         expect(row).not.toBeNull();
         const signal = within(row).getByText(/Audit overdue by \d+ days/);
         expect(signal).toHaveTextContent(`(${formatDate('2020-01-01')})`);
         expect(signal.closest('[data-tone]')).toHaveAttribute('data-tone', 'danger');
+    });
+
+    it('shows no audit or check-in signal for an archived asset or one with an archived status', () => {
+        const due = { next_audit_date: '2020-01-01', expected_checkin: '2020-01-01' };
+        const { unmount } = render(<ShowAsset {...withAsset({ ...due, archived: true })} />);
+        expect(document.querySelector('[data-slot="signal-row"]')).toBeNull();
+        unmount();
+        render(<ShowAsset {...withAsset({ ...due, archived: false, status: { id: 's2', name: 'Retired', type: 'archived' } })} />);
+        expect(document.querySelector('[data-slot="signal-row"]')).toBeNull();
+    });
+
+    it('shows no check-in signal for an asset that is not checked out', () => {
+        render(<ShowAsset {...withAsset({ archived: false, assignee: null, expected_checkin: '2020-01-01', next_audit_date: null })} />);
+        expect(document.querySelector('[data-slot="signal-row"]')).toBeNull();
+    });
+
+    it('still shows the check-in signal of a checked-out asset', () => {
+        render(<ShowAsset {...withAsset({ archived: false, expected_checkin: '2020-01-01', next_audit_date: null })} />);
+        expect(within(document.querySelector('[data-slot="signal-row"]') as HTMLElement).getByText(/Check-in overdue/)).toBeInTheDocument();
     });
 
     it('shows no signal row when nothing is due', () => {
@@ -202,7 +221,7 @@ describe('ShowAsset tabs', () => {
     it('puts every fact of the overview into its group', () => {
         render(<ShowAsset {...withAsset({ accepted: 'pending' })} />);
         const general = group('General');
-        for (const label of ['Serial', 'Category', 'Manufacturer', 'Model', 'Tags', 'Requestable', 'Physical', 'BYOD', 'Created', 'Updated']) {
+        for (const label of ['Asset tag', 'Serial', 'Category', 'Manufacturer', 'Model', 'Tags', 'Requestable', 'Physical', 'BYOD', 'Created', 'Updated']) {
             expect(within(general).getByText(label, { selector: 'dt' })).toBeInTheDocument();
         }
         expect(within(fact('Model', general)).getByText('X1')).toBeInTheDocument();
@@ -232,6 +251,9 @@ describe('ShowAsset tabs', () => {
         // Each label sits in exactly one group.
         expect(screen.getAllByText('Location', { selector: 'dt' })).toHaveLength(1);
         expect(screen.getAllByText('Serial', { selector: 'dt' })).toHaveLength(1);
+        expect(screen.getAllByText('Asset tag', { selector: 'dt' })).toHaveLength(1);
+        expect(within(fact('Asset tag', general)).getByText('INV-7')).toBeInTheDocument();
+        expect(within(fact('Asset tag', general)).getByRole('button', { name: /Copy/ })).toBeInTheDocument();
     });
 
     it('shows the notes full width under the overview grid', () => {
@@ -249,7 +271,7 @@ describe('ShowAsset tabs', () => {
         );
 
         openTab(within(activity()).getByRole('tab', { name: /^Acceptances/ }));
-        const list = screen.getByRole('list', { name: 'History' });
+        const list = screen.getByRole('list', { name: 'Acceptances' });
         const entries = within(list).getAllByRole('listitem');
         expect(entries).toHaveLength(2);
         expect(within(entries[0]).getByText('Declined')).toBeInTheDocument();

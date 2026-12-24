@@ -15,7 +15,7 @@ const EVENT_TONE: Record<string, StateTone> = {
  * The activity of a record as a Brix timeline, in the server's order (newest first). The time is
  * the server's own text, so the entries carry no `at` and are not grouped by day.
  */
-export function AssetHistory({ history }: { history: HistoryEntry[] }) {
+export function AssetHistory({ history, label = t('assets.tab.history') }: { history: HistoryEntry[]; label?: string }) {
     const byId = new Map(history.map((e) => [e.id, e]));
     const items: TimelineItem[] = history.map((e) => ({
         id: e.id,
@@ -27,7 +27,7 @@ export function AssetHistory({ history }: { history: HistoryEntry[] }) {
         <Timeline
             items={items}
             groupByDay={false}
-            label={t('assets.tab.history')}
+            label={label}
             empty={<EmptyState size="block" title={t('assets.history.empty_title')} description={t('assets.history.empty_desc')} />}
             action={({ item }) => {
                 const e = byId.get(item.id as number)!;
