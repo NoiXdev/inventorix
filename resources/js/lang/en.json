@@ -1577,7 +1577,7 @@
     "consumables.requestable_desc": "Users may request this consumable.",
     "consumables.sections": "Consumable sections",
     "consumables.singular": "Consumable",
-    "consumables.tab_handed": "Handed out (:count)",
+    "consumables.tab.handed": "Handed out",
     "consumables.this_item": "this consumable",
     "consumables.title": "Consumables",
     "custom_fields.auto_add": "Add to new fieldsets",

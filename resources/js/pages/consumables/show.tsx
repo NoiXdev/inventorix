@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, LogOut } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, EmptyState, Tabs,
-    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
+    Badge, Button, DescriptionList, Dialog, EmptyState, RecordAvatar,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
+import { DetailPage, type DetailTab } from '@/components/page/detail-page';
+import { DeleteAction } from '@/components/page/delete-action';
+import { FactGrid, FactGroup } from '@/components/page/fact-group';
 import { NumberField } from '@/components/form/number-field';
 import { UserPicker } from '@/components/form/user-picker';
 import { TextareaField } from '@/components/form/textarea-field';
 import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-history';
 import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
+import { useConfirm } from '@/hooks/use-confirm';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
+import { blockedSignal } from '@/lib/signals';
+import { initialsOf } from '@/lib/text';
 import { t } from '@/lib/i18n';
 
 type Option = { value: string; label: string };
@@ -40,13 +46,16 @@ interface Props {
     checkoutOptions?: { user: Option[] } | null;
 }
 
-/** A fact whose value is drawn by the page (a multi-line text) rather than as text. */
-type Fact = DescriptionItem & { node?: React.ReactNode };
+/** Why this consumable cannot be checked out right now; archived wins over none left. */
+function checkoutBlocker(consumable: Consumable): string | null {
+    if (consumable.archived) return t('consumables.archived_blocked');
+    return consumable.remaining === 0 ? t('stock.none_left') : null;
+}
 
 function CheckoutDialog({ consumable, options }: { consumable: Consumable; options?: Props['checkoutOptions'] }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ user_id: '', qty: '1', note: '' });
-    const blocker = consumable.archived ? t('consumables.archived_blocked') : consumable.remaining === 0 ? t('stock.none_left') : null;
+    const blocker = checkoutBlocker(consumable);
     const openDialog = () => {
         setOpen(true);
         if (!options) router.reload({ only: ['checkoutOptions'] });
@@ -91,81 +100,73 @@ function CheckoutDialog({ consumable, options }: { consumable: Consumable; optio
 
 export default function ShowConsumable({ consumable, assignments, history, checkoutOptions }: Props) {
     const can = useCan();
+    const title = consumable.name;
+    const eyebrow = useRecordEyebrow();
 
-    const summary = (
-        <Card>
-            <CardContent className="space-y-4">
-                {consumable.image_url && <img src={consumable.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
-                <DescriptionList columns={1} items={[
+    const overview = (
+        <div className="space-y-5">
+            <FactGrid>
+                <FactGroup title={t('common.general')} items={[
                     { label: t('common.category'), value: consumable.category_name },
                     { label: t('common.manufacturer'), value: consumable.manufacturer_name },
                     { label: t('stock.model_number'), value: consumable.model_number },
                     { label: t('stock.item_number'), value: consumable.item_no },
                     { label: t('common.location'), value: consumable.location_name },
                 ]} />
-            </CardContent>
-        </Card>
+                <FactGroup title={t('stock.stock')} items={[
+                    { label: t('common.quantity'), value: consumable.qty },
+                    { label: t('stock.min_qty'), value: consumable.min_amt },
+                    { label: t('assets.field.requestable'), value: consumable.requestable ? t('common.yes') : t('common.no') },
+                ]} />
+                <FactGroup title={t('stock.purchasing')} items={[
+                    { label: t('common.supplier'), value: consumable.supplier_name },
+                    { label: t('assets.field.purchase_date'), value: consumable.purchase_date },
+                    { label: t('assets.field.purchase_cost'), value: consumable.purchase_cost },
+                    { label: t('assets.field.order_number'), value: consumable.order_number },
+                ]} />
+            </FactGrid>
+            {consumable.notes && (
+                <DescriptionList items={[
+                    { label: t('common.notes'), value: consumable.notes },
+                ]} value={() => <span className="min-w-0 break-words whitespace-pre-line">{consumable.notes}</span>} />
+            )}
+        </div>
     );
 
-    const assignmentList = (
-        <Card>
-            <CardContent>
-                {assignments.length === 0 ? (
-                    <EmptyState size="block" title={t('consumables.nothing_handed')} />
-                ) : (
-                    <Table>
-                        <TableHeader>
-                            <TableRow><TableHead>{t('common.user')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('stock.date')}</TableHead><TableHead>{t('common.note')}</TableHead></TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {assignments.map((a) => (
-                                <TableRow key={a.id}>
-                                    <TableCell>{a.user_url ? <Link href={a.user_url} className="hover:underline">{a.user_name ?? '—'}</Link> : `${a.user_name ?? '—'} ${t('stock.deleted_suffix')}`}</TableCell>
-                                    <TableCell>{a.qty}</TableCell>
-                                    <TableCell>{a.checked_out_at ?? '—'}</TableCell>
-                                    <TableCell className="max-w-64 truncate">{a.note ?? ''}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                )}
-            </CardContent>
-        </Card>
+    const assignmentList = assignments.length === 0 ? (
+        <EmptyState size="block" title={t('consumables.nothing_handed')} />
+    ) : (
+        <Table>
+            <TableHeader>
+                <TableRow><TableHead>{t('common.user')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('stock.date')}</TableHead><TableHead>{t('common.note')}</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+                {assignments.map((a) => (
+                    <TableRow key={a.id}>
+                        <TableCell>{a.user_url ? <Link href={a.user_url} className="hover:underline">{a.user_name ?? '—'}</Link> : `${a.user_name ?? '—'} ${t('stock.deleted_suffix')}`}</TableCell>
+                        <TableCell>{a.qty}</TableCell>
+                        <TableCell>{a.checked_out_at ?? '—'}</TableCell>
+                        <TableCell className="max-w-64 truncate">{a.note ?? ''}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
     );
 
-    const detailsFacts: Fact[] = [
-        { label: t('common.quantity'), value: consumable.qty },
-        { label: t('stock.min_qty'), value: consumable.min_amt },
-        { label: t('common.supplier'), value: consumable.supplier_name },
-        { label: t('assets.field.purchase_date'), value: consumable.purchase_date },
-        { label: t('assets.field.purchase_cost'), value: consumable.purchase_cost },
-        { label: t('assets.field.order_number'), value: consumable.order_number },
-        { label: t('assets.field.requestable'), value: consumable.requestable ? t('common.yes') : t('common.no') },
-        ...(consumable.notes ? [{ label: t('common.notes'), value: consumable.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{consumable.notes}</span> }] : []),
+    const tabs: DetailTab[] = [
+        { value: 'overview', label: t('detail.overview'), panel: overview },
+        { value: 'assignments', label: t('consumables.tab.handed'), count: consumable.handed_out, panel: assignmentList },
     ];
-
-    const details = (
-        <Card>
-            <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
-            <CardContent>
-                <DescriptionList
-                    items={detailsFacts}
-                    value={(item) => (item as Fact).node}
-                />
-            </CardContent>
-        </Card>
-    );
-
-    const tabs: TabItem[] = [
-        { value: 'assignments', label: t('consumables.tab_handed', { count: consumable.handed_out }) },
-        { value: 'details', label: t('common.details') },
-        { value: 'history', label: t('history.tab') },
+    const activity: DetailTab[] = [
+        { value: 'history', label: t('history.tab'), panel: <AssetHistory history={history} /> },
     ];
 
     return (
-        <AppLayout
-            title={consumable.name}
-            breadcrumbs={[{ label: t('consumables.title'), href: '/app/consumables' }, { label: consumable.name }]}
+        <DetailPage
+            title={title}
+            breadcrumbs={[{ label: t('consumables.title'), href: '/app/consumables' }, { label: title }]}
+            eyebrow={eyebrow}
+            leading={<RecordAvatar src={consumable.image_url ?? undefined} initials={initialsOf(title)} />}
             badges={(
                 <>
                     <Badge tone={consumable.low_stock ? 'danger' : 'neutral'}>
@@ -178,18 +179,13 @@ export default function ShowConsumable({ consumable, assignments, history, check
                 <>
                     {can('consumables.checkout') && <CheckoutDialog consumable={consumable} options={checkoutOptions} />}
                     {can('consumables.edit') && <Button asChild><Link href={`/app/consumables/${consumable.id}/edit`}>{t('common.edit')}</Link></Button>}
+                    {can('consumables.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: title })} url={`/app/consumables/${consumable.id}`} />}
                 </>
             )}
-        >
-            <DetailLayout nav={summary}>
-                <Tabs
-                    className="gap-4"
-                    listLabel={t('consumables.sections')}
-                    items={tabs}
-                    defaultValue="assignments"
-                    panels={{ assignments: assignmentList, details, history: <AssetHistory history={history} /> }}
-                />
-            </DetailLayout>
-        </AppLayout>
+            signals={can('consumables.checkout') ? blockedSignal(checkoutBlocker(consumable)) : undefined}
+            tabs={tabs}
+            activity={activity}
+            listLabel={t('consumables.sections')}
+        />
     );
 }

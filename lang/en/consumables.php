@@ -11,7 +11,9 @@ return [
     'archived_blocked' => 'Archived consumables cannot be checked out',
     'checkout_desc' => 'Handed to a user and not taken back. :remaining left.',
     'nothing_handed' => 'Nothing was handed out yet.',
-    'tab_handed' => 'Handed out (:count)',
+    'tab' => [
+        'handed' => 'Handed out',
+    ],
     'sections' => 'Consumable sections',
     'requestable_desc' => 'Users may request this consumable.',
     'flash' => [

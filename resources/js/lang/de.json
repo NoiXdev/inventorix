@@ -1577,7 +1577,7 @@
     "consumables.requestable_desc": "Benutzer dürfen dieses Verbrauchsmaterial anfordern.",
     "consumables.sections": "Verbrauchsmaterial-Bereiche",
     "consumables.singular": "Verbrauchsmaterial",
-    "consumables.tab_handed": "Ausgegeben (:count)",
+    "consumables.tab.handed": "Ausgehändigt",
     "consumables.this_item": "dieses Verbrauchsmaterial",
     "consumables.title": "Verbrauchsmaterial",
     "custom_fields.auto_add": "Zu neuen Feldsätzen hinzufügen",
