@@ -2257,6 +2257,8 @@
     "locations.parent": "Übergeordnet",
     "locations.parent_location": "Übergeordneter Standort",
     "locations.validation.inside_itself": "Ein Standort kann nicht in sich selbst oder einem seiner Unterstandorte liegen.",
+    "maintenances.action.complete": "Als erledigt markieren",
+    "maintenances.action.reopen": "Wieder öffnen",
     "maintenances.add": "Wartung hinzufügen",
     "maintenances.col.completion": "Abschluss",
     "maintenances.col.start": "Beginn",

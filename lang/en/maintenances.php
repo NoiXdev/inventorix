@@ -22,6 +22,10 @@ return [
         'start_from' => 'Start from',
         'start_to' => 'Start to',
     ],
+    'action' => [
+        'complete' => 'Mark completed',
+        'reopen' => 'Reopen',
+    ],
     'edit_name' => 'Edit :title',
     'complete_name' => 'Complete :title',
     'reopen_name' => 'Reopen :title',

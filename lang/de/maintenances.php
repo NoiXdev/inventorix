@@ -22,6 +22,10 @@ return [
         'start_from' => 'Beginn ab',
         'start_to' => 'Beginn bis',
     ],
+    'action' => [
+        'complete' => 'Als erledigt markieren',
+        'reopen' => 'Wieder öffnen',
+    ],
     'edit_name' => ':title bearbeiten',
     'complete_name' => ':title abschließen',
     'reopen_name' => ':title wieder öffnen',

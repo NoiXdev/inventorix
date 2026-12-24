@@ -2257,6 +2257,8 @@
     "locations.parent": "Parent",
     "locations.parent_location": "Parent location",
     "locations.validation.inside_itself": "A location cannot be placed inside itself or one of its sub-locations.",
+    "maintenances.action.complete": "Mark completed",
+    "maintenances.action.reopen": "Reopen",
     "maintenances.add": "Add maintenance",
     "maintenances.col.completion": "Completion",
     "maintenances.col.start": "Start",

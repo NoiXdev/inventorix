@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const page = vi.hoisted(() => ({ url: '/app/maintenances', props: {} as Record<string, unknown> }));
@@ -10,11 +10,12 @@ vi.mock('@inertiajs/react', () => ({
     router,
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{actions}{children}</div>
+    default: ({ title, actions, pageHeader = true, children }: { title: string; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <><h1>{title}</h1>{actions}</>}{children}</div>
     ),
 }));
 
+import { ConfirmProvider } from '@/hooks/use-confirm';
 import MaintenancesIndex from '../index';
 import type { MaintenanceRow } from '@/components/maintenances/types';
 
@@ -30,9 +31,21 @@ const meta = { current_page: 1, last_page: 1, per_page: 15, total: 2 };
 const filterOptions = { types: [{ value: 'repair', label: 'Repair' }], suppliers: [{ value: 's1', label: 'Acme Service' }] };
 
 const renderIt = (extra: Record<string, unknown> = {}) => render(
-    <MaintenancesIndex maintenances={{ data: [open, done], meta }} totalCost="200.00" filterOptions={filterOptions}
-        maintenanceTypeOptions={filterOptions.types} supplierOptions={filterOptions.suppliers} {...extra} />,
+    <>
+        <MaintenancesIndex maintenances={{ data: [open, done], meta }} totalCost="200.00" filterOptions={filterOptions}
+            maintenanceTypeOptions={filterOptions.types} supplierOptions={filterOptions.suppliers} {...extra} />
+        <ConfirmProvider />
+    </>,
 );
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+/** Opens a menu the way a pointer does. */
+const openRowMenu = async (title: string) => {
+    const trigger = screen.getByRole('button', { name: `Actions for ${title}` });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    await settle();
+};
+const menuItems = () => screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
 
 describe('Maintenances overview', () => {
     beforeEach(() => { setCan({ 'maintenances.view': true }); Object.values(router).forEach((f) => f.mockClear()); });
@@ -76,30 +89,50 @@ describe('Maintenances overview', () => {
         expect(router.reload).not.toHaveBeenCalled();
     });
 
-    it('shows row actions per permission', () => {
+    it('shows the total cost under the head', () => {
         renderIt();
-        expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /^Complete/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /^Reopen/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
+        expect(screen.getByText('Total cost: 200.00')).toBeInTheDocument();
+        expect(screen.getAllByRole('heading', { level: 1, name: 'Maintenances' })).toHaveLength(1);
     });
 
-    it('offers complete on open rows, reopen on completed rows, edit and delete', () => {
+    it('draws no row menu without maintenances.edit or maintenances.delete', () => {
+        renderIt();
+        expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument();
+    });
+
+    it('opens the row menu for "Actions for {title}" with Edit, Complete and Delete for an open maintenance', async () => {
         setCan({ 'maintenances.view': true, 'maintenances.edit': true, 'maintenances.delete': true });
         renderIt();
-        expect(screen.getByRole('button', { name: 'Complete Screen swap' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Reopen Screen swap' })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Reopen Battery' })).toBeInTheDocument();
-        expect(screen.getAllByRole('button', { name: /^Edit/ })).toHaveLength(2);
-        expect(screen.getAllByRole('button', { name: /^Delete/ })).toHaveLength(2);
-        fireEvent.click(screen.getByRole('button', { name: 'Complete Screen swap' }));
+        await openRowMenu('Screen swap');
+        expect(menuItems()).toEqual(['Edit', 'Mark completed', 'Delete']);
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Mark completed' }));
+        await settle();
         expect(router.post).toHaveBeenCalledWith('/app/maintenances/m1/complete', {}, expect.anything());
     });
 
-    it('opens the edit dialog without an asset picker', () => {
+    it('offers Reopen for a completed maintenance', async () => {
+        setCan({ 'maintenances.view': true, 'maintenances.edit': true, 'maintenances.delete': true });
+        renderIt();
+        await openRowMenu('Battery');
+        expect(menuItems()).toEqual(['Edit', 'Reopen', 'Delete']);
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Reopen' }));
+        await settle();
+        expect(router.post).toHaveBeenCalledWith('/app/maintenances/m2/reopen', {}, expect.anything());
+    });
+
+    it('limits the menu to the permissions held', async () => {
+        setCan({ 'maintenances.view': true, 'maintenances.delete': true });
+        renderIt();
+        await openRowMenu('Screen swap');
+        expect(menuItems()).toEqual(['Delete']);
+    });
+
+    it('opens the edit dialog from the menu without an asset picker', async () => {
         setCan({ 'maintenances.view': true, 'maintenances.edit': true, 'maintenances.create': true });
         renderIt({ assetOptions: [{ value: 'a1', label: 'Laptop' }] });
-        fireEvent.click(screen.getByRole('button', { name: 'Edit Screen swap' }));
+        await openRowMenu('Screen swap');
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+        await settle();
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(document.getElementById('asset_id')).toBeNull();
     });

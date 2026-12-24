@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
 import { Badge, Button, Label } from '@noix-dev/brix-react';
 import { DatePicker } from '@noix-dev/brix-react/date-picker';
-import AppLayout from '@/layouts/app-layout';
-import { Can } from '@/components/can';
+import { ListPage } from '@/components/page/list-page';
+import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
 import { visitTable } from '@/components/data-table/use-table-query';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import { MaintenanceDialog } from '@/components/maintenances/maintenance-dialog';
-import { MaintenanceRowActions } from '@/components/maintenances/maintenance-row-actions';
+import { useMaintenanceActions } from '@/components/maintenances/maintenance-actions';
 import { formatMoney } from '@/components/maintenances/format-money';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
 import { datePickerFormat, formatDate } from '@/lib/format';
@@ -55,6 +56,9 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
         if (!assetOptions) router.reload({ only: ['assetOptions'] });
     };
     const openEdit = (m: MaintenanceRow) => { setEditing(m); setDialogOpen(true); };
+    const can = useCan();
+    const { menu } = useMaintenanceActions(openEdit);
+    const hasRowMenu = can('maintenances.edit') || can('maintenances.delete');
 
     const columns: TableColumn<MaintenanceRow>[] = [
         {
@@ -82,8 +86,6 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
             cell: (row) => <Badge tone={row.status === 'open' ? 'info' : 'success'} dot>{row.status === 'open' ? t('maintenances.status.open') : t('maintenances.status.completed')}</Badge>,
         },
     ];
-    const rowActions = (row: MaintenanceRow) => <div className="flex justify-end"><MaintenanceRowActions row={row} onEdit={openEdit} /></div>;
-
     const filters = [
         { key: 'type', label: t('common.type'), options: filterOptions.types },
         { key: 'supplier_id', label: t('common.supplier'), options: filterOptions.suppliers },
@@ -91,12 +93,11 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title={t('nav.item.maintenances')} breadcrumbs={[{ label: t('nav.item.maintenances') }]}
-            actions={<Can permission="maintenances.create"><Button onClick={openCreate}>{t('maintenances.new')}</Button></Can>}>
-            <div className="flex justify-end">
-                <div className="text-sm font-medium">{t('maintenances.total_cost', { cost: formatMoney(totalCost) })}</div>
-            </div>
-            <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances" filters={filters} getRowId={(r) => r.id} actions={rowActions}
+        <ListPage title={t('nav.item.maintenances')} breadcrumbs={[{ label: t('nav.item.maintenances') }]} count={maintenances.meta.total}
+            actions={can('maintenances.create') ? <Button onClick={openCreate}><Plus className="h-4 w-4" /> {t('maintenances.new')}</Button> : undefined}
+            notice={<div className="flex justify-end text-sm font-medium">{t('maintenances.total_cost', { cost: formatMoney(totalCost) })}</div>}>
+            <DataTable columns={columns} rows={maintenances.data} pagination={maintenances.meta} baseUrl="/app/maintenances" filters={filters} getRowId={(r) => r.id}
+                rowActions={hasRowMenu ? menu : undefined} rowLabel={(r) => r.title} embedded
                 toolbarFilters={DATE_FILTERS}
                 toolbar={DATE_FILTERS.map(({ key, label }) => (
                     <div key={key} className="flex items-center gap-2">
@@ -107,6 +108,6 @@ export default function MaintenancesIndex({ maintenances, totalCost, filterOptio
                 ))} />
             <MaintenanceDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} assetOptions={assetOptions}
                 typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
-        </AppLayout>
+        </ListPage>
     );
 }
