@@ -83,7 +83,7 @@ export function FormPage({
 }
 
 /** A group of fields: heading and hint in a 220px column from 1024px up, the fields in two columns. */
-export function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+export function FormSection({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
     return (
         <section
             data-slot="form-section"

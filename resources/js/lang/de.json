@@ -261,6 +261,7 @@
     "assets.form.custom_fields_desc": "Definiert durch den Feldsatz des Modells.",
     "assets.form.eol_explicit": "EOL-Datum manuell setzen",
     "assets.form.general": "Allgemein",
+    "assets.form.has_errors": "Einige Felder brauchen Ihre Aufmerksamkeit.",
     "assets.form.image": "Bild",
     "assets.form.image_hint": "PNG, JPEG oder WebP, bis zu 2 MB.",
     "assets.form.lifecycle": "Lebenszyklus",

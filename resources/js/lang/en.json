@@ -261,6 +261,7 @@
     "assets.form.custom_fields_desc": "Defined by the model's fieldset.",
     "assets.form.eol_explicit": "Set EOL date by hand",
     "assets.form.general": "General",
+    "assets.form.has_errors": "Some fields need your attention.",
     "assets.form.image": "Image",
     "assets.form.image_hint": "PNG, JPEG or WebP, up to 2 MB.",
     "assets.form.lifecycle": "Lifecycle",

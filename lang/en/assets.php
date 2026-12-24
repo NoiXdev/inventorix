@@ -96,6 +96,7 @@ return [
     'form' => [
         'general' => 'General',
         'asset_id' => 'Asset-ID:',
+        'has_errors' => 'Some fields need your attention.',
         'image' => 'Image',
         'image_hint' => 'PNG, JPEG or WebP, up to 2 MB.',
         'custom_fields_desc' => 'Defined by the model\'s fieldset.',

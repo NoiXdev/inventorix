@@ -96,6 +96,7 @@ return [
     'form' => [
         'general' => 'Allgemein',
         'asset_id' => 'Asset-ID:',
+        'has_errors' => 'Einige Felder brauchen Ihre Aufmerksamkeit.',
         'image' => 'Bild',
         'image_hint' => 'PNG, JPEG oder WebP, bis zu 2 MB.',
         'custom_fields_desc' => 'Definiert durch den Feldsatz des Modells.',
