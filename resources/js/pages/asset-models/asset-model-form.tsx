@@ -1,13 +1,13 @@
 import { useForm } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { NumberField } from '@/components/form/number-field';
 import { SelectField } from '@/components/form/select-field';
 import { SwitchField } from '@/components/form/switch-field';
 import { FileField } from '@/components/form/file-field';
-import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import type { BreadcrumbItem } from '@/types';
 
 export type Option = { value: string; label: string };
 
@@ -34,11 +34,19 @@ export interface AssetModelInitial {
     image_url: string | null;
 }
 
-interface Props extends AssetModelOptions { initial?: AssetModelInitial; submitUrl: string; method: 'post' | 'put'; }
+interface Props extends AssetModelOptions {
+    initial?: AssetModelInitial;
+    submitUrl: string;
+    method: 'post' | 'put';
+    title: string;
+    breadcrumbs: BreadcrumbItem[];
+    eyebrow: { label: string; href: string };
+    cancelHref: string;
+}
 
 const BOOLEANS = ['require_serial', 'requestable', 'remove_image'] as const;
 
-export function AssetModelForm({ initial, manufacturerOptions, categoryOptions, depreciationOptions, fieldsetOptions, submitUrl, method }: Props) {
+export function AssetModelForm({ initial, manufacturerOptions, categoryOptions, depreciationOptions, fieldsetOptions, submitUrl, method, title, breadcrumbs, eyebrow, cancelHref }: Props) {
     const form = useForm({
         name: initial?.name ?? '',
         manufacturer_id: initial?.manufacturer_id ?? '',
@@ -70,69 +78,61 @@ export function AssetModelForm({ initial, manufacturerOptions, categoryOptions, 
         form.post(submitUrl, { forceFormData: true });
     };
 
+    const hasErrors = Object.keys(form.errors).length > 0;
+
     return (
-        <form onSubmit={submit} className="space-y-6">
-            <FormCard>
-                <FormCardHeader title={t('common.general')} />
-                <FormCardContent className="md:grid-cols-2">
+        <FormPage title={title} breadcrumbs={breadcrumbs} eyebrow={eyebrow} cancelHref={cancelHref}
+            onSubmit={submit} onDiscard={() => form.reset()}
+            state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
+            error={hasErrors ? t('common.form_has_errors') : undefined}>
+            <FormSection title={t('common.general')}>
+                <div className="md:col-span-2">
                     <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
-                    <SelectField id="manufacturer_id" label={t('common.manufacturer')} required options={manufacturerOptions}
-                        value={form.data.manufacturer_id} onChange={(v) => form.setData('manufacturer_id', v)} error={form.errors.manufacturer_id} />
-                    <TextField id="model_number" label={t('stock.model_number')}
-                        value={form.data.model_number} onChange={(v) => form.setData('model_number', v)} error={form.errors.model_number} />
-                    <SelectField id="category_id" label={t('common.category')} nullable options={categoryOptions}
-                        value={form.data.category_id} onChange={(v) => form.setData('category_id', v)} error={form.errors.category_id} />
-                    <FileField id="image" label={t('common.image')}
-                        value={form.data.image}
-                        onChange={(file) => form.setData((d) => ({ ...d, image: file, remove_image: false }))}
-                        accept="image/png,image/jpeg,image/webp"
-                        hint={t('form.image_hint')}
-                        currentUrl={initial?.image_url ?? null}
-                        currentRemoved={form.data.remove_image}
-                        onRemoveCurrent={() => form.setData('remove_image', true)}
-                        error={form.errors.image} />
-                </FormCardContent>
-            </FormCard>
+                </div>
+                <SelectField id="manufacturer_id" label={t('common.manufacturer')} required options={manufacturerOptions}
+                    value={form.data.manufacturer_id} onChange={(v) => form.setData('manufacturer_id', v)} error={form.errors.manufacturer_id} />
+                <TextField id="model_number" label={t('stock.model_number')}
+                    value={form.data.model_number} onChange={(v) => form.setData('model_number', v)} error={form.errors.model_number} />
+                <SelectField id="category_id" label={t('common.category')} nullable options={categoryOptions}
+                    value={form.data.category_id} onChange={(v) => form.setData('category_id', v)} error={form.errors.category_id} />
+                <FileField id="image" label={t('common.image')}
+                    value={form.data.image}
+                    onChange={(file) => form.setData((d) => ({ ...d, image: file, remove_image: false }))}
+                    accept="image/png,image/jpeg,image/webp"
+                    hint={t('form.image_hint')}
+                    currentUrl={initial?.image_url ?? null}
+                    currentRemoved={form.data.remove_image}
+                    onRemoveCurrent={() => form.setData('remove_image', true)}
+                    error={form.errors.image} />
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('asset_models.lifecycle_stock')} />
-                <FormCardContent className="md:grid-cols-2">
-                    <SelectField id="depreciation_id" label={t('asset_models.depreciation')} nullable options={depreciationOptions}
-                        value={form.data.depreciation_id} onChange={(v) => form.setData('depreciation_id', v)} error={form.errors.depreciation_id} />
-                    <NumberField id="eol" label={t('asset_models.eol_months')} step="1" min="1"
-                        value={form.data.eol} onChange={(v) => form.setData('eol', v)} error={form.errors.eol} />
-                    <NumberField id="min_amt" label={t('stock.min_qty')} step="1" min="0"
-                        value={form.data.min_amt} onChange={(v) => form.setData('min_amt', v)} error={form.errors.min_amt} />
-                    <SelectField id="fieldset_id" label={t('asset_models.fieldset')} nullable options={fieldsetOptions}
-                        value={form.data.fieldset_id} onChange={(v) => form.setData('fieldset_id', v)} error={form.errors.fieldset_id} />
-                </FormCardContent>
-            </FormCard>
+            <FormSection title={t('asset_models.lifecycle_stock')}>
+                <SelectField id="depreciation_id" label={t('asset_models.depreciation')} nullable options={depreciationOptions}
+                    value={form.data.depreciation_id} onChange={(v) => form.setData('depreciation_id', v)} error={form.errors.depreciation_id} />
+                <NumberField id="eol" label={t('asset_models.eol_months')} step="1" min="1"
+                    value={form.data.eol} onChange={(v) => form.setData('eol', v)} error={form.errors.eol} />
+                <NumberField id="min_amt" label={t('stock.min_qty')} step="1" min="0"
+                    value={form.data.min_amt} onChange={(v) => form.setData('min_amt', v)} error={form.errors.min_amt} />
+                <SelectField id="fieldset_id" label={t('asset_models.fieldset')} nullable options={fieldsetOptions}
+                    value={form.data.fieldset_id} onChange={(v) => form.setData('fieldset_id', v)} error={form.errors.fieldset_id} />
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('asset_models.options')} />
-                <FormCardContent className="md:grid-cols-2">
-                    <SwitchField id="require_serial" label={t('asset_models.require_serial')}
-                        description={t('asset_models.require_serial_description')}
-                        checked={form.data.require_serial} onChange={(v) => form.setData('require_serial', v)} error={form.errors.require_serial} />
-                    <SwitchField id="requestable" label={t('assets.field.requestable')}
-                        description={t('asset_models.requestable_description')}
-                        checked={form.data.requestable} onChange={(v) => form.setData('requestable', v)} error={form.errors.requestable} />
-                </FormCardContent>
-            </FormCard>
+            <FormSection title={t('asset_models.options')}>
+                <SwitchField id="require_serial" label={t('asset_models.require_serial')}
+                    description={t('asset_models.require_serial_description')}
+                    checked={form.data.require_serial} onChange={(v) => form.setData('require_serial', v)} error={form.errors.require_serial} />
+                <SwitchField id="requestable" label={t('assets.field.requestable')}
+                    description={t('asset_models.requestable_description')}
+                    checked={form.data.requestable} onChange={(v) => form.setData('requestable', v)} error={form.errors.requestable} />
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('common.notes')} />
-                <FormCardContent>
+            <FormSection title={t('common.notes')}>
+                <div className="md:col-span-2">
                     <TextareaField id="notes" label={t('common.notes')} rows={5}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
-                </FormCardContent>
-            </FormCard>
-
-            <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
-            </div>
-        </form>
+                </div>
+            </FormSection>
+        </FormPage>
     );
 }

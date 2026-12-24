@@ -5,14 +5,14 @@ import en from '@/lang/en.json';
 import { useDictionary } from '@/lib/i18n';
 
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: { auth: { user: null, can: { import: true, 'users.create': true, 'users.edit': true, 'users.delete': true } } } }),
+    usePage: () => ({ url: '/app/depreciations/create', props: { auth: { user: null, can: { import: true, 'users.create': true, 'users.edit': true, 'users.delete': true } } } }),
     useForm: (initial: Record<string, unknown>) => ({ data: { ...initial }, setData: vi.fn(), put: vi.fn(), post: vi.fn(), submit: vi.fn(), processing: false, errors: {} }),
     Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn(), reload: vi.fn(), post: vi.fn() },
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{actions}{children}</div>
+    default: ({ title, actions, pageHeader, children }: { title: string; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader === false ? null : <h1>{title}</h1>}{actions}{children}</div>
     ),
 }));
 
