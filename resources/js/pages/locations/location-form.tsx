@@ -1,11 +1,11 @@
 import { useForm } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { FileField } from '@/components/form/file-field';
-import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import type { BreadcrumbItem } from '@/types';
 
 export type Option = { value: string; label: string };
 
@@ -39,6 +39,10 @@ interface Props {
     options: LocationOptions;
     submitUrl: string;
     method: 'post' | 'put';
+    title: string;
+    breadcrumbs: BreadcrumbItem[];
+    eyebrow: { label: string; href: string };
+    cancelHref: string;
 }
 
 const TEXT_KEYS = [
@@ -47,7 +51,7 @@ const TEXT_KEYS = [
 ] as const;
 type TextKey = (typeof TEXT_KEYS)[number];
 
-export function LocationForm({ initial, options, submitUrl, method }: Props) {
+export function LocationForm({ initial, options, submitUrl, method, title, breadcrumbs, eyebrow, cancelHref }: Props) {
     const form = useForm({
         ...(Object.fromEntries(TEXT_KEYS.map((key) => [key, initial?.[key] ?? ''])) as Record<TextKey, string>),
         image: null as File | null,
@@ -75,67 +79,59 @@ export function LocationForm({ initial, options, submitUrl, method }: Props) {
         form.post(submitUrl, { forceFormData: true });
     };
 
+    const hasErrors = Object.keys(form.errors).length > 0;
+
     return (
-        <form onSubmit={submit} className="space-y-6">
-            <FormCard>
-                <FormCardHeader title={t('common.general')} />
-                <FormCardContent className="md:grid-cols-2">
+        <FormPage title={title} breadcrumbs={breadcrumbs} eyebrow={eyebrow} cancelHref={cancelHref}
+            onSubmit={submit} onDiscard={() => form.reset()}
+            state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
+            error={hasErrors ? t('common.form_has_errors') : undefined}>
+            <FormSection title={t('common.general')}>
+                <div className="md:col-span-2">
                     {text('name', t('common.name'), { required: true, autoFocus: true })}
-                    <ComboboxField id="parent_id" label={t('locations.parent_location')} nullable options={options.parentOptions}
-                        value={form.data.parent_id} onChange={(v) => form.setData('parent_id', v)}
-                        error={form.errors.parent_id} />
-                    <ComboboxField id="manager_id" label={t('common.manager')} nullable options={options.managerOptions}
-                        value={form.data.manager_id} onChange={(v) => form.setData('manager_id', v)}
-                        error={form.errors.manager_id} />
-                    {text('currency', t('locations.currency'), { placeholder: 'EUR' })}
-                    <FileField id="image" label={t('common.image')}
-                        value={form.data.image}
-                        onChange={(file) => form.setData((d) => ({ ...d, image: file, remove_image: false }))}
-                        accept="image/png,image/jpeg,image/webp"
-                        hint={t('form.image_hint')}
-                        currentUrl={initial?.image_url ?? null}
-                        currentRemoved={form.data.remove_image}
-                        onRemoveCurrent={() => form.setData('remove_image', true)}
-                        error={form.errors.image} />
-                </FormCardContent>
-            </FormCard>
+                </div>
+                <ComboboxField id="parent_id" label={t('locations.parent_location')} nullable options={options.parentOptions}
+                    value={form.data.parent_id} onChange={(v) => form.setData('parent_id', v)}
+                    error={form.errors.parent_id} />
+                <ComboboxField id="manager_id" label={t('common.manager')} nullable options={options.managerOptions}
+                    value={form.data.manager_id} onChange={(v) => form.setData('manager_id', v)}
+                    error={form.errors.manager_id} />
+                {text('currency', t('locations.currency'), { placeholder: 'EUR' })}
+                <FileField id="image" label={t('common.image')}
+                    value={form.data.image}
+                    onChange={(file) => form.setData((d) => ({ ...d, image: file, remove_image: false }))}
+                    accept="image/png,image/jpeg,image/webp"
+                    hint={t('form.image_hint')}
+                    currentUrl={initial?.image_url ?? null}
+                    currentRemoved={form.data.remove_image}
+                    onRemoveCurrent={() => form.setData('remove_image', true)}
+                    error={form.errors.image} />
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('common.address')} />
-                <FormCardContent className="md:grid-cols-2">
-                    {text('address', t('common.address'), { autoComplete: 'address-line1' })}
-                    {text('address2', t('form.address_2'), { autoComplete: 'address-line2' })}
-                    {text('zip', t('common.zip'), { autoComplete: 'postal-code' })}
-                    {text('city', t('common.city'), { autoComplete: 'address-level2' })}
-                    {text('state', t('common.state'), { autoComplete: 'address-level1' })}
-                    <ComboboxField id="country" label={t('common.country')} nullable options={options.countryOptions}
-                        value={form.data.country} onChange={(v) => form.setData('country', v)}
-                        error={form.errors.country} />
-                    {text('phone', t('common.phone'), { autoComplete: 'tel' })}
-                    {text('fax', t('common.fax'))}
-                </FormCardContent>
-            </FormCard>
+            <FormSection title={t('common.address')}>
+                {text('address', t('common.address'), { autoComplete: 'address-line1' })}
+                {text('address2', t('form.address_2'), { autoComplete: 'address-line2' })}
+                {text('zip', t('common.zip'), { autoComplete: 'postal-code' })}
+                {text('city', t('common.city'), { autoComplete: 'address-level2' })}
+                {text('state', t('common.state'), { autoComplete: 'address-level1' })}
+                <ComboboxField id="country" label={t('common.country')} nullable options={options.countryOptions}
+                    value={form.data.country} onChange={(v) => form.setData('country', v)}
+                    error={form.errors.country} />
+                {text('phone', t('common.phone'), { autoComplete: 'tel' })}
+                {text('fax', t('common.fax'))}
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('locations.directory')} description={t('locations.directory_description')} />
-                <FormCardContent className="md:grid-cols-2">
-                    {text('ldap_ou', t('locations.ldap_ou'), { placeholder: 'OU=Berlin,DC=example,DC=com' })}
-                </FormCardContent>
-            </FormCard>
+            <FormSection title={t('locations.directory')} description={t('locations.directory_description')}>
+                {text('ldap_ou', t('locations.ldap_ou'), { placeholder: 'OU=Berlin,DC=example,DC=com' })}
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('common.notes')} />
-                <FormCardContent>
+            <FormSection title={t('common.notes')}>
+                <div className="md:col-span-2">
                     <TextareaField id="notes" label={t('common.notes')} rows={5}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)}
                         error={form.errors.notes} />
-                </FormCardContent>
-            </FormCard>
-
-            <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
-            </div>
-        </form>
+                </div>
+            </FormSection>
+        </FormPage>
     );
 }
