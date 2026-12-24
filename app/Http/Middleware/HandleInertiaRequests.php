@@ -28,7 +28,7 @@ class HandleInertiaRequests extends Middleware
             // Status labels marked "show in nav", listed under Assets in the sidebar.
             'statusNav' => fn () => $request->user()
                 ? StatusLabel::query()->where('show_in_nav', true)->withCount('assets')->orderBy('name')->get()
-                    ->map(fn (StatusLabel $l) => ['id' => $l->id, 'name' => $l->name, 'count' => $l->assets_count])->all()
+                    ->map(fn (StatusLabel $l) => ['id' => $l->id, 'name' => $l->name, 'count' => $l->assets_count, 'type' => $l->type->value])->all()
                 : [],
             // The result of the last spreadsheet import, shown above the page by AppLayout.
             'importResult' => fn () => $request->session()->get('importResult'),

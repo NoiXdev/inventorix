@@ -11,7 +11,7 @@ export interface PageProps {
     auth: { user: User | null; can: Can };
     flash: { success: string | null; error: string | null; warning: string | null };
     /** Status labels shown under Assets in the sidebar. */
-    statusNav: { id: string; name: string | null; count: number }[];
+    statusNav: { id: string; name: string | null; count: number; type: 'deployable' | 'pending' | 'undeployable' | 'archived' }[];
     /** The result of the last spreadsheet import (flashed), shown by AppLayout. */
     importResult?: import('@/components/import/import-result').ImportResultData | null;
     /** The signed-in user's effective language (shared by HandleInertiaRequests). */

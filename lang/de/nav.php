@@ -9,6 +9,7 @@ return [
     'group' => [
         'overview' => 'Übersicht',
         'inventory' => 'Inventar',
+        'master_data' => 'Stammdaten',
         'administration' => 'Verwaltung',
         'operations' => 'Betrieb',
         'reports' => 'Berichte',

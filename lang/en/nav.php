@@ -9,6 +9,7 @@ return [
     'group' => [
         'overview' => 'Overview',
         'inventory' => 'Inventory',
+        'master_data' => 'Master data',
         'administration' => 'Administration',
         'operations' => 'Operations',
         'reports' => 'Reports',

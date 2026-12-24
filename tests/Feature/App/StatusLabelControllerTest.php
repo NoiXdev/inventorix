@@ -133,7 +133,18 @@ class StatusLabelControllerTest extends TestCase
         Asset::factory()->count(3)->create(['status_id' => $label->id]);
 
         $this->actingAs($this->user)->get('/app/status-labels')
-            ->assertInertia(fn (Assert $p) => $p->where('statusNav', [['id' => $label->id, 'name' => 'Zu prüfen', 'count' => 3]]));
+            ->assertInertia(fn (Assert $p) => $p->where('statusNav', [['id' => $label->id, 'name' => 'Zu prüfen', 'count' => 3, 'type' => 'deployable']]));
+    }
+
+    public function test_status_nav_carries_the_status_type(): void
+    {
+        StatusLabel::factory()->create(['name' => 'Ready', 'show_in_nav' => true, 'deployable' => true, 'pending' => false, 'archived' => false]);
+        StatusLabel::factory()->create(['name' => 'Wait', 'show_in_nav' => true, 'deployable' => false, 'pending' => true, 'archived' => false]);
+
+        $this->actingAs($this->user)->get('/app/status-labels')
+            ->assertInertia(fn (Assert $p) => $p
+                ->where('statusNav.0.type', 'deployable')
+                ->where('statusNav.1.type', 'pending'));
     }
 
     public function test_assets_keep_a_deleted_status_but_cannot_be_moved_into_one(): void

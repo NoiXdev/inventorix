@@ -47,6 +47,12 @@ export const navGroups: NavGroup[] = [
             { get label() { return t('nav.item.consumables'); }, href: '/app/consumables', icon: Droplets, match: under('/app/consumables'), permission: 'consumables.view' },
             { get label() { return t('nav.item.components'); }, href: '/app/components', icon: Cpu, match: under('/app/components'), permission: 'components.view' },
             { get label() { return t('nav.item.kits'); }, href: '/app/kits', icon: PackagePlus, match: under('/app/kits'), permission: 'kits.view' },
+        ],
+    },
+    {
+        id: 'master_data',
+        get label() { return t('nav.group.master_data'); },
+        items: [
             { get label() { return t('nav.item.manufacturers'); }, href: '/app/manufacturers', icon: Factory, match: under('/app/manufacturers') , permission: 'manufacturers.view' },
             { get label() { return t('nav.item.suppliers'); }, href: '/app/suppliers', icon: Truck, match: under('/app/suppliers') , permission: 'suppliers.view' },
             { get label() { return t('nav.item.locations'); }, href: '/app/locations', icon: MapPin, match: under('/app/locations') , permission: 'locations.view' },

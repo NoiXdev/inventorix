@@ -2325,6 +2325,7 @@
     "nav.account": "Account",
     "nav.group.administration": "Administration",
     "nav.group.inventory": "Inventory",
+    "nav.group.master_data": "Master data",
     "nav.group.operations": "Operations",
     "nav.group.overview": "Overview",
     "nav.group.reports": "Reports",
