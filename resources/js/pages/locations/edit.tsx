@@ -7,7 +7,7 @@ export default function EditLocation({ location, ...options }: LocationOptions &
     return (
         <LocationForm
             title={t('locations.edit_title')}
-            breadcrumbs={[{ label: t('nav.item.locations'), href: '/app/locations' }, { label: location.name ?? t('locations.item_fallback') }]}
+            breadcrumbs={[{ label: t('nav.item.locations'), href: '/app/locations' }, { label: location.name ?? t('locations.fallback') }]}
             eyebrow={eyebrow}
             cancelHref="/app/locations"
             initial={location}
