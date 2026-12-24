@@ -55,8 +55,9 @@ and read the wave 1 plan `docs/plans/2026-12-24-gui-overhaul-wave-0-1.md`
   2026-12-24, because Brix 1.7's `SaveBar` has no label of its own and cannot
   be disabled).
 - Tab `value`s that exist today stay the same (`seats`, `checkouts`,
-  `assignments`, `history`), so old `?tab=` links keep working. The overview
-  tab is `overview`.
+  `assignments`), so old `?tab=` links keep working. The overview tab is
+  `overview`. History now lives in the activity bar, which is not tied to the
+  URL, so `?tab=history` and `?tab=details` open the overview.
 - A tab label carries no count in its text. The count goes into the
   `DetailTab.count`, which hides 0.
 - Tests are updated with the page they test, never dropped or weakened.
