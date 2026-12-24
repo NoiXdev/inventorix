@@ -4,7 +4,7 @@ import {
     ActiveFilters, DataTable as BrixDataTable, FilterBar, SearchField,
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
     isRowActivationTarget,
-    type ActiveFilter, type DataTableColumn, type TableSort,
+    type ActiveFilter, type DataTableColumn, type RowMenuAction, type TableSort,
 } from '@noix-dev/brix-react';
 import { AppPagination } from '@/components/app-pagination';
 import { forgetPendingQuery, visitTable } from './use-table-query';
@@ -27,6 +27,10 @@ interface Props<T> {
     rowHref?: (row: T) => string | null;
     /** The trailing per-row actions cell, pinned to the right edge. */
     actions?: (row: T) => ReactNode;
+    /** Per-row menu actions, drawn as a kebab menu by Brix. */
+    rowActions?: (row: T) => RowMenuAction[];
+    /** Drops the table's own card: a page card around it is the card, and the bulk bar sits inside. */
+    embedded?: boolean;
     /** localStorage key for the user's column layout; defaults to `baseUrl`. */
     layoutKey?: string;
     /** Extra controls at the end of the filter bar. */
@@ -45,7 +49,7 @@ const fromSort = (sort: TableSort): string => (sort ? `${sort.direction === 'des
 
 export function DataTable<T>({
     columns, rows, pagination, baseUrl, searchable = true, filters = [], enableSelection = false,
-    getRowId, renderBulkActions, rowHref, actions, layoutKey, toolbar, toolbarFilters = [],
+    getRowId, renderBulkActions, rowHref, actions, rowActions, embedded = false, layoutKey, toolbar, toolbarFilters = [],
 }: Props<T>) {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
     const [search, setSearch] = useState(params.get('search') ?? '');
@@ -117,18 +121,21 @@ export function DataTable<T>({
 
     const showsFilterBar = searchable || filters.length > 0 || toolbar !== undefined;
 
+    const bulkBar = enableSelection && renderBulkActions && selectedIds.length > 0 && (
+        <BulkActionBar count={selectedIds.length} onClear={clearSelection}>
+            {renderBulkActions(selectedIds, clearSelection)}
+        </BulkActionBar>
+    );
+
     return (
-        <div className="space-y-3">
-            {enableSelection && renderBulkActions && selectedIds.length > 0 && (
-                <BulkActionBar count={selectedIds.length} onClear={clearSelection}>
-                    {renderBulkActions(selectedIds, clearSelection)}
-                </BulkActionBar>
-            )}
+        <div className={embedded ? undefined : 'space-y-3'}>
+            {!embedded && bulkBar}
             <div
-                className="overflow-hidden rounded-lg border border-border bg-card pt-3"
+                className={embedded ? 'pt-3' : 'overflow-hidden rounded-lg border border-border bg-card pt-3'}
                 onClickCapture={(e) => { if (e.metaKey || e.ctrlKey) openInNewTab(e); }}
                 onAuxClick={(e) => { if (e.button === 1) openInNewTab(e); }}
             >
+                {embedded && bulkBar}
                 <BrixDataTable<T>
                     flush
                     columns={brixColumns}
@@ -136,6 +143,7 @@ export function DataTable<T>({
                     rowKey={getRowId}
                     cells={cells}
                     actions={actions ? ({ row }) => actions(row) : undefined}
+                    rowActions={rowActions}
                     sort={toSort(params.get('sort'))}
                     sortCycle="asc-desc"
                     onSortChange={(s) => visitTable(baseUrl, { sort: fromSort(s) })}
@@ -195,6 +203,7 @@ export function DataTable<T>({
                             total={pagination.total}
                             perPage={pagination.per_page}
                             pageSizeSwitch
+                            pageButtons={embedded}
                             pageSizes={PAGE_SIZES}
                             onPageChange={(page) => visitTable(baseUrl, { page: String(page) })}
                             onPerPageChange={(size) => visitTable(baseUrl, { perPage: String(size) })}

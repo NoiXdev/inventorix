@@ -248,3 +248,24 @@ describe('DataTable rows', () => {
         expect(screen.getByRole('button', { name: 'Edit Bravo' })).toBeInTheDocument();
     });
 });
+
+describe('DataTable embedded and rowActions', () => {
+    it('embedded drops the outer card', () => {
+        // The table's own wrapper is the root's only child; Brix's inner controls draw their own borders.
+        const wrapper = (c: HTMLElement) => c.firstElementChild!.firstElementChild as HTMLElement;
+        const { container, unmount } = renderTable();
+        expect(wrapper(container).className).toContain('rounded-lg border');
+        unmount();
+        const embedded = renderTable({ embedded: true });
+        expect(wrapper(embedded.container).className).not.toMatch(/rounded-lg|border|bg-card/);
+    });
+
+    it('rowActions draws a row menu', async () => {
+        renderTable({ rowActions: () => [{ label: 'Archive row', handler: () => {} }] });
+        const kebabs = screen.getAllByRole('button', { name: /actions|menu/i });
+        fireEvent.pointerDown(kebabs[0], { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        fireEvent.click(kebabs[0]);
+        await settle();
+        expect(screen.getByRole('menuitem', { name: 'Archive row' })).toBeInTheDocument();
+    });
+});
