@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 const page = vi.hoisted(() => ({ url: '/app/locations', props: { auth: { user: null, can: {} } } as Record<string, unknown> }));
 vi.mock('@inertiajs/react', () => ({
     usePage: () => page,
+    useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), reset: vi.fn(), processing: false, errors: {} }),
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
     router: { reload: vi.fn(), get: vi.fn(), visit: vi.fn(), delete: vi.fn() },
 }));

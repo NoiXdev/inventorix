@@ -1,10 +1,10 @@
 import { Link, router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Pencil, Trash2 } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
-import { Badge, Button } from '@noix-dev/brix-react';
+import { isFilled } from '@/lib/text';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ListPage } from '@/components/page/list-page';
+import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
-import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
@@ -23,7 +23,12 @@ const columns = (): TableColumn<Row>[] => [
                 {row.image_url
                     ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
-                <span>{row.name}</span>
+                <span className="min-w-0">
+                    <span className="block font-semibold">{row.name}</span>
+                    {[row.model_number, row.manufacturer_name].some(isFilled) && (
+                        <span className="text-muted-foreground block text-xs">{[row.model_number, row.manufacturer_name].filter(isFilled).join(' · ')}</span>
+                    )}
+                </span>
             </div>
         ),
     },
@@ -45,19 +50,16 @@ export default function AssetModelsIndex({ assetModels, manufacturerOptions, cat
         if (await ask({ title: t('stock.delete_title', { name: row.name }), confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/asset-models/${row.id}`);
     };
 
-    const rowActions = (row: Row) => {
-        const name = row.name;
-        return (
-            <div className="flex justify-end gap-1">
-                <Can permission="models.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/asset-models/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="models.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        );
-    };
     const can = useCan();
+    const rowLabel = (row: Row): string => row.name;
+    const rowActions = (row: Row): RowMenuAction[] => [
+        ...(can('models.edit') ? [{ label: t('common.edit'), icon: Pencil, href: `/app/asset-models/${row.id}/edit` }] : []),
+        ...(can('models.delete') ? [{ label: t('common.delete'), icon: Trash2, danger: true, handler: () => void remove(row) }] : []),
+    ];
+    const hasRowMenu = can('models.edit') || can('models.delete');
     return (
-        <AppLayout title={t('nav.item.asset_models')} breadcrumbs={[{ label: t('nav.item.asset_models') }]}
-            actions={<Can permission="models.create"><Button asChild><Link href="/app/asset-models/create">{t('asset_models.new')}</Link></Button></Can>}>
+        <ListPage title={t('nav.item.asset_models')} breadcrumbs={[{ label: t('nav.item.asset_models') }]} count={assetModels.meta.total}
+            actions={can('models.create') && <Button asChild><Link href="/app/asset-models/create"><Plus className="h-4 w-4" /> {t('asset_models.new')}</Link></Button>}>
             <DataTable
                 columns={columns()}
                 rows={assetModels.data}
@@ -67,8 +69,8 @@ export default function AssetModelsIndex({ assetModels, manufacturerOptions, cat
                 filters={[
                     { key: 'manufacturer_id', label: t('common.manufacturer'), options: manufacturerOptions },
                     { key: 'category_id', label: t('common.category'), options: categoryOptions },
-                ]} getRowId={(r) => r.id} actions={rowActions}
+                ]} getRowId={(r) => r.id} rowActions={hasRowMenu ? rowActions : undefined} rowLabel={rowLabel} embedded
             />
-        </AppLayout>
+        </ListPage>
     );
 }

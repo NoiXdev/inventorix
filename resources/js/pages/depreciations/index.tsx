@@ -1,10 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Pencil, Trash2 } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
-import { Badge, Button } from '@noix-dev/brix-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ListPage } from '@/components/page/list-page';
+import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
-import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
@@ -13,7 +12,7 @@ import { monthOptions, type Depreciation } from './types';
 type Row = Depreciation & { depreciation_type_label: string | null };
 
 const columns = (): TableColumn<Row>[] => [
-    { key: 'name', label: t('common.name'), sortable: true, cell: (r) => r.name },
+    { key: 'name', label: t('common.name'), sortable: true, cell: (r) => <span className="font-semibold">{r.name}</span> },
     { key: 'months', label: t('depreciations.months'), sortable: true, cell: (r) => r.months },
     {
         key: 'depreciation_min', label: t('depreciations.floor_value'),
@@ -33,20 +32,17 @@ export default function DepreciationsIndex({ depreciations }: { depreciations: {
         if (await ask({ title: t('stock.delete_title', { name: row.name }), confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/depreciations/${row.id}`);
     };
 
-    const rowActions = (row: Row) => {
-        const name = row.name;
-        return (
-            <div className="flex justify-end gap-1">
-                <Can permission="depreciations.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/depreciations/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="depreciations.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        );
-    };
     const can = useCan();
+    const rowLabel = (row: Row): string => row.name;
+    const rowActions = (row: Row): RowMenuAction[] => [
+        ...(can('depreciations.edit') ? [{ label: t('common.edit'), icon: Pencil, href: `/app/depreciations/${row.id}/edit` }] : []),
+        ...(can('depreciations.delete') ? [{ label: t('common.delete'), icon: Trash2, danger: true, handler: () => void remove(row) }] : []),
+    ];
+    const hasRowMenu = can('depreciations.edit') || can('depreciations.delete');
     return (
-        <AppLayout title={t('nav.item.depreciations')} breadcrumbs={[{ label: t('nav.item.depreciations') }]}
-            actions={<Can permission="depreciations.create"><Button asChild><Link href="/app/depreciations/create">{t('depreciations.new')}</Link></Button></Can>}>
-            <DataTable columns={columns()} rows={depreciations.data} pagination={depreciations.meta} baseUrl="/app/depreciations" rowHref={can('depreciations.edit') ? (r) => `/app/depreciations/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions} />
-        </AppLayout>
+        <ListPage title={t('nav.item.depreciations')} breadcrumbs={[{ label: t('nav.item.depreciations') }]} count={depreciations.meta.total}
+            actions={can('depreciations.create') && <Button asChild><Link href="/app/depreciations/create"><Plus className="h-4 w-4" /> {t('depreciations.new')}</Link></Button>}>
+            <DataTable columns={columns()} rows={depreciations.data} pagination={depreciations.meta} baseUrl="/app/depreciations" rowHref={can('depreciations.edit') ? (r) => `/app/depreciations/${r.id}/edit` : undefined} getRowId={(r) => r.id} rowActions={hasRowMenu ? rowActions : undefined} rowLabel={rowLabel} embedded />
+        </ListPage>
     );
 }

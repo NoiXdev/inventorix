@@ -1,10 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Pencil, Trash2 } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
-import { Badge, Button } from '@noix-dev/brix-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ListPage } from '@/components/page/list-page';
+import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
-import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
@@ -20,7 +19,7 @@ const columns = (): TableColumn<Row>[] => [
                 {row.image_url
                     ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
-                <span>{row.name}</span>
+                <span className="font-semibold">{row.name}</span>
             </div>
         ),
     },
@@ -34,26 +33,23 @@ export default function ManufacturersIndex({ manufacturers }: { manufacturers: {
         if (await ask({ title: t('stock.delete_title', { name: row.name }), confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/manufacturers/${row.id}`);
     };
 
-    const rowActions = (row: Row) => {
-        const name = row.name;
-        return (
-            <div className="flex justify-end gap-1">
-                <Can permission="manufacturers.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/manufacturers/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="manufacturers.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        );
-    };
     const can = useCan();
+    const rowLabel = (row: Row): string => row.name;
+    const rowActions = (row: Row): RowMenuAction[] => [
+        ...(can('manufacturers.edit') ? [{ label: t('common.edit'), icon: Pencil, href: `/app/manufacturers/${row.id}/edit` }] : []),
+        ...(can('manufacturers.delete') ? [{ label: t('common.delete'), icon: Trash2, danger: true, handler: () => void remove(row) }] : []),
+    ];
+    const hasRowMenu = can('manufacturers.edit') || can('manufacturers.delete');
     return (
-        <AppLayout title={t('nav.item.manufacturers')} breadcrumbs={[{ label: t('nav.item.manufacturers') }]}
-            actions={<Can permission="manufacturers.create"><Button asChild><Link href="/app/manufacturers/create">{t('manufacturers.new')}</Link></Button></Can>}>
+        <ListPage title={t('nav.item.manufacturers')} breadcrumbs={[{ label: t('nav.item.manufacturers') }]} count={manufacturers.meta.total}
+            actions={can('manufacturers.create') && <Button asChild><Link href="/app/manufacturers/create"><Plus className="h-4 w-4" /> {t('manufacturers.new')}</Link></Button>}>
             <DataTable
                 columns={columns()}
                 rows={manufacturers.data}
                 pagination={manufacturers.meta}
                 baseUrl="/app/manufacturers"
-                rowHref={can('manufacturers.edit') ? (r) => `/app/manufacturers/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions}
+                rowHref={can('manufacturers.edit') ? (r) => `/app/manufacturers/${r.id}/edit` : undefined} getRowId={(r) => r.id} rowActions={hasRowMenu ? rowActions : undefined} rowLabel={rowLabel} embedded
             />
-        </AppLayout>
+        </ListPage>
     );
 }

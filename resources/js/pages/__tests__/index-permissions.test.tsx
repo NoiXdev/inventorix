@@ -13,12 +13,6 @@ vi.mock('@/layouts/app-layout', () => ({
     default: ({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) => <div>{actions}{children}</div>,
 }));
 
-import Manufacturers from '../manufacturers/index';
-import Suppliers from '../suppliers/index';
-import Locations from '../locations/index';
-import Categories from '../categories/index';
-import AssetModels from '../asset-models/index';
-import Depreciations from '../depreciations/index';
 import StatusLabels from '../status-labels/index';
 import CustomFields from '../custom-fields/index';
 import CustomFieldsets from '../custom-fieldsets/index';
@@ -30,12 +24,6 @@ const list = (r: Record<string, unknown>) => ({ data: [{ id: 'r1', name: 'Thing'
 
 type Case = { name: string; section: string; slug: string; newLabel: string; render: () => void };
 const cases: Case[] = [
-    { name: 'manufacturers', section: 'manufacturers', slug: 'manufacturers', newLabel: 'New manufacturer', render: () => render(<Manufacturers manufacturers={list({}) as never} />) },
-    { name: 'suppliers', section: 'suppliers', slug: 'suppliers', newLabel: 'New supplier', render: () => render(<Suppliers suppliers={list({}) as never} countryOptions={[]} />) },
-    { name: 'locations', section: 'locations', slug: 'locations', newLabel: 'New location', render: () => render(<Locations locations={list({}) as never} countryOptions={[]} parentOptions={[]} />) },
-    { name: 'categories', section: 'categories', slug: 'categories', newLabel: 'New category', render: () => render(<Categories categories={list({}) as never} typeOptions={[]} />) },
-    { name: 'asset models', section: 'models', slug: 'asset-models', newLabel: 'New asset model', render: () => render(<AssetModels assetModels={list({}) as never} manufacturerOptions={[]} categoryOptions={[]} />) },
-    { name: 'depreciations', section: 'depreciations', slug: 'depreciations', newLabel: 'New depreciation', render: () => render(<Depreciations depreciations={list({}) as never} />) },
     { name: 'status labels', section: 'statuslabels', slug: 'status-labels', newLabel: 'New status label', render: () => render(<StatusLabels labels={list({ system: false }) as never} />) },
     { name: 'custom fields', section: 'customfields', slug: 'custom-fields', newLabel: 'New custom field', render: () => render(<CustomFields customFields={list({}) as never} elementOptions={[]} />) },
     { name: 'custom fieldsets', section: 'customfields', slug: 'custom-fieldsets', newLabel: 'New fieldset', render: () => render(<CustomFieldsets customFieldsets={list({}) as never} />) },

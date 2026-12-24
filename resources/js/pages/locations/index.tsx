@@ -1,10 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { t, tc } from '@/lib/i18n';
-import { Pencil, Trash2 } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@noix-dev/brix-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ListPage } from '@/components/page/list-page';
+import { Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
-import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
 import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
@@ -31,7 +30,7 @@ const columns = (): TableColumn<Row>[] => [
                 {row.image_url
                     ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
-                <span>{row.name ?? '—'}</span>
+                <span className="font-semibold">{row.name ?? '—'}</span>
             </div>
         ),
     },
@@ -58,31 +57,28 @@ export default function LocationsIndex({ locations, countryOptions, parentOption
         if (await ask({ title: row.name ? t('stock.delete_title', { name: row.name }) : t('locations.delete_this'), description, confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/locations/${row.id}`);
     };
 
-    const rowActions = (row: Row) => {
-        const name = row.name ?? t('locations.item_fallback');
-        return (
-            <div className="flex justify-end gap-1">
-                <Can permission="locations.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/locations/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="locations.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        );
-    };
     const can = useCan();
+    const rowLabel = (row: Row): string => row.name ?? t('locations.item_fallback');
+    const rowActions = (row: Row): RowMenuAction[] => [
+        ...(can('locations.edit') ? [{ label: t('common.edit'), icon: Pencil, href: `/app/locations/${row.id}/edit` }] : []),
+        ...(can('locations.delete') ? [{ label: t('common.delete'), icon: Trash2, danger: true, handler: () => void remove(row) }] : []),
+    ];
+    const hasRowMenu = can('locations.edit') || can('locations.delete');
     const filters = [
         ...(parentOptions.length > 0 ? [{ key: 'parent_id', label: t('locations.parent'), options: parentOptions }] : []),
         ...(countryOptions.length > 0 ? [{ key: 'country', label: t('common.countries'), options: countryOptions }] : []),
     ];
 
     return (
-        <AppLayout title={t('nav.item.locations')} breadcrumbs={[{ label: t('nav.item.locations') }]}
+        <ListPage title={t('nav.item.locations')} breadcrumbs={[{ label: t('nav.item.locations') }]} count={locations.meta.total}
             actions={(
                 <>
                     <ImportDialog area="locations" label={t('locations.import_label')} columns={importColumns} canImport={can('import') && can('locations.create')} />
-                    <Can permission="locations.create"><Button asChild><Link href="/app/locations/create">{t('locations.new')}</Link></Button></Can>
+                    {can('locations.create') && <Button asChild><Link href="/app/locations/create"><Plus className="h-4 w-4" /> {t('locations.new')}</Link></Button>}
                 </>
             )}>
             <DataTable columns={columns()} rows={locations.data} pagination={locations.meta} baseUrl="/app/locations" filters={filters}
-                rowHref={can('locations.edit') ? (r) => `/app/locations/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions} />
-        </AppLayout>
+                rowHref={can('locations.edit') ? (r) => `/app/locations/${r.id}/edit` : undefined} getRowId={(r) => r.id} rowActions={hasRowMenu ? rowActions : undefined} rowLabel={rowLabel} embedded />
+        </ListPage>
     );
 }

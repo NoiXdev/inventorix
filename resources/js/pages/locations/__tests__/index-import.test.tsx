@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ can: {} as Record<string, boolean> }));
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: { auth: { user: null, can: h.can } } }),
+    usePage: () => ({ url: '/app/locations', props: { auth: { user: null, can: h.can } } }),
     useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), reset: vi.fn(), processing: false, errors: {} }),
     Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn() },
