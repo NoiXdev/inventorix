@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { Eye, LogIn, LogOut, Pencil, PencilLine, QrCode, Trash2 } from 'lucide-react';
-import { Badge, Button } from '@noix-dev/brix-react';
-import AppLayout from '@/layouts/app-layout';
+import { ChevronDown, LogIn, LogOut, Pencil, PencilLine, Plus, QrCode, Trash2 } from 'lucide-react';
+import { Badge, Button, MenuContent, MenuItem, MenuRoot, MenuTrigger, type RowMenuAction } from '@noix-dev/brix-react';
+import { ListPage } from '@/components/page/list-page';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
@@ -21,6 +21,9 @@ interface Row {
     custom: Record<string, string | null>;
 }
 type Option = { value: string; label: string };
+
+/** True for a string with more than blanks in it. */
+const filled = (value: string | null | undefined): value is string => !!value && value.trim() !== '';
 
 const itemFor = (r: Row): LabelItem => ({
     uuid: r.id,
@@ -54,16 +57,22 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
     const showMaintenances = can('maintenances.view');
 
     const columns: TableColumn<Row>[] = [
+        { key: 'assets.asset_tag', label: t('assets.field.asset_tag'), sortable: true, cell: (row) => row.asset_tag ?? '—' },
         {
             key: 'assets.name', label: t('common.name'), sortable: true,
-            cell: (row) => (
-                <span className="flex items-center gap-2">
-                    {row.name ?? '—'}
-                    {row.archived && <Badge>{t('assets.archived')}</Badge>}
-                </span>
-            ),
+            cell: (row) => {
+                const sub = [row.manufacturer_name, row.serial].filter(filled).join(' · ');
+                return (
+                    <span className="flex items-center gap-2">
+                        <span className="min-w-0">
+                            <span className="block font-semibold">{filled(row.name) ? row.name : (filled(row.model_name) ? row.model_name : '—')}</span>
+                            {sub && <span className="text-muted-foreground block text-xs">{sub}</span>}
+                        </span>
+                        {row.archived && <Badge>{t('assets.archived')}</Badge>}
+                    </span>
+                );
+            },
         },
-        { key: 'assets.asset_tag', label: t('assets.field.asset_tag'), sortable: true, cell: (row) => row.asset_tag ?? '—' },
         { key: 'status_name', label: t('common.status'), sortable: true, cell: (row) => <StatusBadge status={row.status} /> },
         { key: 'category_name', label: t('common.category'), sortable: true, cell: (row) => row.category_name ?? '—' },
         { key: 'manufacturer_name', label: t('assets.field.manufacturer'), sortable: true, cell: (row) => row.manufacturer_name ?? '—' },
@@ -82,20 +91,20 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
         if (await ask({ title: t('assets.delete_title'), confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/assets/${row.id}`);
     };
 
-    const rowActions = (row: Row) => {
-        const name = row.name ?? row.asset_tag ?? t('assets.item_fallback');
-        return (
-            <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="icon" onClick={() => setPrintItems([itemFor(row)])} aria-label={t('assets.print_qr_for', { name })} tooltip><QrCode className="h-4 w-4" /></Button>
-                <Button asChild variant="ghost" size="icon" aria-label={t('assets.view_name', { name })} tooltip><Link href={`/app/assets/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
-                {can('assets.edit') && <Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/assets/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>}
-                {can('assets.delete') && <Button variant="ghost" size="icon" onClick={() => void remove(row)} aria-label={t('assets.delete_name', { name })} tooltip><Trash2 className="h-4 w-4" /></Button>}
-            </div>
-        );
-    };
+    const rowActions = (row: Row): RowMenuAction[] => [
+        { label: t('assets.print_qr'), icon: QrCode, handler: () => setPrintItems([itemFor(row)]) },
+        ...(can('assets.edit') ? [{ label: t('common.edit'), icon: Pencil, href: `/app/assets/${row.id}/edit` }] : []),
+        ...(can('assets.delete') ? [{ label: t('common.delete'), icon: Trash2, danger: true, handler: () => void remove(row) }] : []),
+    ];
+
+    const bulkPages = [
+        ...(can('assets.checkout') ? [{ href: '/app/assets/bulk-checkout', icon: LogOut, label: t('assets.bulk_checkout') }] : []),
+        ...(can('assets.checkin') ? [{ href: '/app/assets/bulk-checkin', icon: LogIn, label: t('assets.bulk_checkin') }] : []),
+        ...(can('assets.edit') ? [{ href: '/app/assets/bulk-edit', icon: PencilLine, label: t('assets.bulk_edit') }] : []),
+    ];
 
     return (
-        <AppLayout title={t('nav.item.assets')} breadcrumbs={[{ label: t('nav.item.assets') }]} actions={(
+        <ListPage title={t('nav.item.assets')} breadcrumbs={[{ label: t('nav.item.assets') }]} count={assets.meta.total} actions={(
             <>
                 {can('assets.view') && (
                     <Button variant="outline" asChild>
@@ -103,22 +112,21 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                     </Button>
                 )}
                 <ImportDialog area="assets" label={t('assets.import_label')} columns={importColumns} canImport={can('import') && can('assets.create')} />
-                {can('assets.checkout') && (
-                    <Button variant="outline" asChild>
-                        <Link href="/app/assets/bulk-checkout"><LogOut className="h-4 w-4" /> {t('assets.bulk_checkout')}</Link>
-                    </Button>
+                {bulkPages.length > 0 && (
+                    <MenuRoot>
+                        <MenuTrigger asChild>
+                            <Button variant="outline">{t('assets.bulk_actions')} <ChevronDown className="h-4 w-4" /></Button>
+                        </MenuTrigger>
+                        <MenuContent align="end">
+                            {bulkPages.map((p) => (
+                                <MenuItem key={p.href} asChild>
+                                    <Link href={p.href}><p.icon className="h-4 w-4" /> {p.label}</Link>
+                                </MenuItem>
+                            ))}
+                        </MenuContent>
+                    </MenuRoot>
                 )}
-                {can('assets.checkin') && (
-                    <Button variant="outline" asChild>
-                        <Link href="/app/assets/bulk-checkin"><LogIn className="h-4 w-4" /> {t('assets.bulk_checkin')}</Link>
-                    </Button>
-                )}
-                {can('assets.edit') && (
-                    <Button variant="outline" asChild>
-                        <Link href="/app/assets/bulk-edit"><PencilLine className="h-4 w-4" /> {t('assets.bulk_edit')}</Link>
-                    </Button>
-                )}
-                {can('assets.create') && <Button asChild><Link href="/app/assets/create">{t('assets.new')}</Link></Button>}
+                {can('assets.create') && <Button asChild><Link href="/app/assets/create"><Plus className="h-4 w-4" /> {t('assets.new')}</Link></Button>}
             </>
         )}>
             <DataTable
@@ -127,7 +135,8 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                 pagination={assets.meta}
                 baseUrl="/app/assets"
                 rowHref={(r) => `/app/assets/${r.id}`}
-                actions={rowActions}
+                rowActions={rowActions}
+                embedded
                 filters={[
                     { key: 'status_id', label: t('common.status'), options: statusOptions },
                     { key: 'category_id', label: t('common.category'), options: categoryOptions },
@@ -162,6 +171,6 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                 )}
             />
             <QrPrintModal open={!!printItems} items={printItems ?? []} onClose={() => setPrintItems(null)} />
-        </AppLayout>
+        </ListPage>
     );
 }

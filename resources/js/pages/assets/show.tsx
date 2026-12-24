@@ -1,14 +1,15 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
-import { Lock } from 'lucide-react';
+import { Lock, QrCode } from 'lucide-react';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Tabs,
-    type DescriptionItem, type StateTone, type TabItem,
+    Badge, Button, DescriptionList, RecordAvatar,
+    type DescriptionItem, type StateTone,
 } from '@noix-dev/brix-react';
-import AppLayout from '@/layouts/app-layout';
+import { DetailPage, StatusBand, type DetailTab } from '@/components/page/detail-page';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
-import { AssetQrCard } from '@/components/assets/asset-qr-card';
+import { QrPrintModal } from '@/components/qr-print/qr-print-modal';
 import { formatDate } from '@/lib/format';
+import { assetSignals, type SignalWindows } from '@/lib/signals';
 import { AssetAttachments, type AttachmentItem } from '@/components/assets/asset-attachments';
 import { AssetMaintenances } from '@/components/assets/asset-maintenances';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
@@ -65,20 +66,20 @@ interface Props {
     accessories?: HeldAccessory[] | null;
     /** Components installed in this asset; null without components.view. */
     components?: InstalledComponent[] | null;
+    /** The warning windows of the signal row, in days. */
+    signalWindows: SignalWindows;
 }
 
 /** A fact whose value is drawn by the page (a link, badges, a multi-line text) rather than as text. */
 type Fact = DescriptionItem & { node?: ReactNode };
 
-/** A titled card of facts. A fact with a `node` is drawn as that node; one without falls back to its text. */
-function Facts({ title, items, columns = 3 }: { title?: string; items: Fact[]; columns?: 1 | 2 | 3 }) {
+/** One titled group of the overview grid. A fact with a `node` is drawn as that node; one without falls back to its text. */
+function FactGroup({ title, items }: { title: string; items: Fact[] }) {
     return (
-        <Card>
-            {title && <CardHeader><CardTitle>{title}</CardTitle></CardHeader>}
-            <CardContent>
-                <DescriptionList items={items} columns={columns} value={(item) => (item as Fact).node} />
-            </CardContent>
-        </Card>
+        <section data-slot="overview-group" className="min-w-0">
+            <h3 className="text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase">{title}</h3>
+            <DescriptionList layout="columns" items={items} value={(item) => (item as Fact).node} />
+        </section>
     );
 }
 
@@ -88,18 +89,55 @@ function acceptanceFor(state: string): { label: string; tone: StateTone } {
     return { label: t('acceptance.status.pending'), tone: 'warning' };
 }
 
-export default function ShowAsset({ asset, attachments, attachmentCategoryOptions, maintenances = [], maintenanceTotalCost = '0.00', maintenanceTypeOptions = [], supplierOptions = [], history, customFields = [], checkoutBlocker, checkoutOptions, auditOptions, licenses, accessories, components }: Props) {
+/** The first value with more than blanks in it, trimmed. */
+function firstFilled(...values: (string | null | undefined)[]): string | null {
+    for (const value of values) {
+        const trimmed = value?.trim();
+        if (trimmed) return trimmed;
+    }
+    return null;
+}
+
+/** The first letters of the first two words, for the avatar of a record without a picture. */
+function initialsOf(title: string): string {
+    return title.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase();
+}
+
+/** The browser's own calendar day as yyyy-mm-dd; `toISOString()` would give the UTC day. */
+function localToday(): string {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** A translated line with `node` drawn where its `:placeholder` stands. */
+function withNode(line: string, placeholder: string, node: ReactNode): ReactNode {
+    const at = line.indexOf(`:${placeholder}`);
+    if (at < 0) return line;
+    return <>{line.slice(0, at)}{node}{line.slice(at + placeholder.length + 1)}</>;
+}
+
+const ACCEPTANCE_EVENTS = new Set(['accepted', 'declined']);
+
+export default function ShowAsset({ asset, attachments, attachmentCategoryOptions, maintenances = [], maintenanceTotalCost = '0.00', maintenanceTypeOptions = [], supplierOptions = [], history, customFields = [], checkoutBlocker, checkoutOptions, auditOptions, licenses, accessories, components, signalWindows }: Props) {
     const can = useCan();
+    const [printing, setPrinting] = useState(false);
     const canCheckout = asset.assignee !== null ? can('assets.checkin') : can('assets.checkout');
     const showMaintenances = can('maintenances.view');
 
+    const title = firstFilled(asset.name, asset.model_name, asset.asset_tag) ?? t('common.asset');
+    const tag = firstFilled(asset.asset_tag);
+    const acceptance = asset.accepted ? acceptanceFor(asset.accepted) : null;
+
+    const assigneeName = asset.assignee
+        ? (asset.assignee.url ? <Link href={asset.assignee.url} className="font-semibold hover:underline">{asset.assignee.name}</Link> : <b>{asset.assignee.name}</b>)
+        : null;
     const assignee = asset.assignee ? (
         <span>
             <span className="text-muted-foreground">{assigneeLabel(asset.assignee.type)}: </span>
             {asset.assignee.url ? <Link href={asset.assignee.url} className="hover:underline">{asset.assignee.name}</Link> : asset.assignee.name}
         </span>
     ) : undefined;
-    const acceptance = asset.accepted ? acceptanceFor(asset.accepted) : null;
 
     const qrItem = {
         uuid: asset.id,
@@ -111,138 +149,155 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
         } } : {}),
     };
 
-    const summary = (
-        <div className="space-y-4">
-        <Card>
-            <CardContent className="space-y-4">
-                {asset.image_url && <img src={asset.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
-                <DescriptionList
-                    items={[
-                        { key: 'status', label: t('common.status'), value: asset.status?.name ?? null },
-                        { key: 'asset_tag', label: t('assets.field.asset_tag'), value: asset.asset_tag, copy: asset.asset_tag !== null },
-                        { key: 'assigned_to', label: t('assets.field.assigned_to'), value: asset.assignee?.name ?? null },
-                        { key: 'location', label: t('common.location'), value: asset.location_name },
-                    ]}
-                    value={(item) => (item.key === 'status' && asset.status ? <StatusBadge status={asset.status} />
-                        : item.key === 'assigned_to' ? assignee : undefined)}
-                />
-            </CardContent>
-        </Card>
-        <AssetQrCard item={qrItem} />
-        </div>
+    const state = asset.assignee ? (
+        <>
+            {withNode(
+                asset.last_checkout
+                    ? t('assets.band.checked_out_since', { date: formatDate(asset.last_checkout.slice(0, 10)) })
+                    : t('assets.band.checked_out'),
+                'assignee',
+                assigneeName,
+            )}
+            {asset.expected_checkin && (
+                <span className="text-muted-foreground">{' · '}{t('assets.band.expected_checkin', { date: formatDate(asset.expected_checkin) })}</span>
+            )}
+        </>
+    ) : (asset.location_name ?? t('assets.band.no_location'));
+
+    const bandActions = (can('assets.audit') || canCheckout) ? (
+        <>
+            {can('assets.audit') && <AuditDialog assetId={asset.id} locationName={asset.location_name} options={auditOptions} />}
+            {canCheckout && <CheckoutDialogs assetId={asset.id} checkedOut={asset.assignee !== null} blocker={checkoutBlocker} options={checkoutOptions} />}
+        </>
+    ) : undefined;
+
+    const signals = assetSignals(
+        { nextAuditDate: asset.next_audit_date, expectedCheckin: asset.expected_checkin, warrantyEnd: asset.warranty_end },
+        signalWindows,
+        localToday(),
     );
 
-    const general = (
-        <div className="space-y-4">
-            <Facts title={t('common.details')} items={[
-                { label: t('common.serial'), value: asset.serial },
-                { label: t('common.category'), value: asset.category_name },
-                { label: t('assets.field.manufacturer'), value: asset.manufacturer_name },
-                { label: t('common.model'), value: asset.model_name },
-                { label: t('assets.field.default_location'), value: asset.rtd_location_name },
-                { label: t('assets.field.requestable'), value: yesNo(asset.requestable) },
-                {
-                    label: t('assets.field.tags'), value: asset.tags.join(', ') || null,
-                    node: asset.tags.length ? <span className="flex flex-wrap gap-1">{asset.tags.map((tag) => <Badge key={tag}>{tag}</Badge>)}</span> : undefined,
-                },
-                { label: t('assets.field.created'), value: asset.created_at },
-                { label: t('assets.field.updated'), value: asset.updated_at },
-            ]} />
-            <Facts title={t('assets.section.purchase')} items={[
-                { label: t('common.supplier'), value: asset.supplier_name },
-                { label: t('assets.field.order_number'), value: asset.order_number },
-                { label: t('assets.field.purchase_date'), value: asset.purchase_date },
-                { label: t('assets.field.purchase_cost'), value: asset.purchase_cost },
-                {
-                    label: t('common.warranty'),
-                    value: asset.warranty_months != null
-                        ? (asset.warranty_end
-                            ? t('assets.warranty_months_until', { months: tc('assets.warranty_months', asset.warranty_months), date: asset.warranty_end })
-                            : tc('assets.warranty_months', asset.warranty_months))
-                        : null,
-                },
-                { label: t('assets.field.depreciate'), value: yesNo(asset.depreciate) },
-                { label: t('assets.field.eol_date'), value: asset.asset_eol_date ? `${asset.asset_eol_date}${asset.eol_explicit ? t('assets.eol_by_hand') : ''}` : null },
-                { label: t('assets.field.last_audit'), value: asset.last_audit_date },
-                { label: t('assets.field.next_audit'), value: asset.next_audit_date },
-                { label: t('assets.field.physical'), value: yesNo(asset.physical) },
-                { label: t('assets.field.byod'), value: yesNo(asset.byod) },
-            ]} />
-            <Facts title={t('assets.section.checkouts')} items={[
-                { label: t('assets.field.last_checkout'), value: asset.last_checkout },
-                { label: t('assets.field.last_checkin'), value: asset.last_checkin },
-                { label: t('assets.field.expected_checkin'), value: asset.expected_checkin },
-                ...(acceptance ? [{ label: t('assets.field.acceptance'), value: acceptance.label, node: <Badge tone={acceptance.tone}>{acceptance.label}</Badge> }] : []),
-                { label: t('assets.field.checkouts'), value: asset.checkout_counter },
-                { label: t('assets.field.checkins'), value: asset.checkin_counter },
-                { label: t('assets.field.requests'), value: asset.requests_counter },
-            ]} />
-            {asset.notes && (
-                <Facts columns={1} items={[
-                    { label: t('common.notes'), value: asset.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{asset.notes}</span> },
+    const overview = (
+        <div className="space-y-6">
+            <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+                <FactGroup title={t('assets.group.general')} items={[
+                    { label: t('common.serial'), value: asset.serial },
+                    { label: t('common.category'), value: asset.category_name },
+                    { label: t('assets.field.manufacturer'), value: asset.manufacturer_name },
+                    { label: t('common.model'), value: asset.model_name },
+                    {
+                        label: t('assets.field.tags'), value: asset.tags.join(', ') || null,
+                        node: asset.tags.length ? <span className="flex flex-wrap gap-1">{asset.tags.map((tagName) => <Badge key={tagName}>{tagName}</Badge>)}</span> : undefined,
+                    },
+                    { label: t('assets.field.requestable'), value: yesNo(asset.requestable) },
+                    { label: t('assets.field.physical'), value: yesNo(asset.physical) },
+                    { label: t('assets.field.byod'), value: yesNo(asset.byod) },
+                    { label: t('assets.field.created'), value: asset.created_at },
+                    { label: t('assets.field.updated'), value: asset.updated_at },
                 ]} />
-            )}
-            {customFields.length > 0 && (
-                <Facts title={t('assets.section.custom_fields')} items={customFields.map((f) => ({
-                    key: f.name,
-                    label: f.name,
-                    value: f.value,
-                    node: f.encrypted || f.value !== null ? (
-                        <span className="min-w-0 break-words whitespace-pre-line">
-                            {f.encrypted && <Lock className="mr-1 inline h-3 w-3 align-baseline text-muted-foreground" aria-label={t('assets.encrypted')} />}
-                            {f.value ?? '—'}
-                        </span>
-                    ) : undefined,
-                }))} />
+                <FactGroup title={t('assets.group.assignment')} items={[
+                    { label: t('assets.field.assigned_to'), value: asset.assignee?.name ?? null, node: assignee },
+                    { label: t('common.location'), value: asset.location_name },
+                    { label: t('assets.field.default_location'), value: asset.rtd_location_name },
+                    { label: t('assets.field.last_checkout'), value: asset.last_checkout },
+                    { label: t('assets.field.last_checkin'), value: asset.last_checkin },
+                    { label: t('assets.field.expected_checkin'), value: asset.expected_checkin },
+                    ...(acceptance ? [{ label: t('assets.field.acceptance'), value: acceptance.label, node: <Badge tone={acceptance.tone}>{acceptance.label}</Badge> }] : []),
+                    { label: t('assets.field.checkouts'), value: asset.checkout_counter },
+                    { label: t('assets.field.checkins'), value: asset.checkin_counter },
+                    { label: t('assets.field.requests'), value: asset.requests_counter },
+                    { label: t('assets.field.last_audit'), value: asset.last_audit_date },
+                    { label: t('assets.field.next_audit'), value: asset.next_audit_date },
+                ]} />
+                <FactGroup title={t('assets.group.purchase')} items={[
+                    { label: t('common.supplier'), value: asset.supplier_name },
+                    { label: t('assets.field.order_number'), value: asset.order_number },
+                    { label: t('assets.field.purchase_date'), value: asset.purchase_date },
+                    { label: t('assets.field.purchase_cost'), value: asset.purchase_cost },
+                    {
+                        label: t('common.warranty'),
+                        value: asset.warranty_months != null
+                            ? (asset.warranty_end
+                                ? t('assets.warranty_months_until', { months: tc('assets.warranty_months', asset.warranty_months), date: asset.warranty_end })
+                                : tc('assets.warranty_months', asset.warranty_months))
+                            : null,
+                    },
+                    { label: t('assets.field.depreciate'), value: yesNo(asset.depreciate) },
+                    { label: t('assets.field.eol_date'), value: asset.asset_eol_date ? `${asset.asset_eol_date}${asset.eol_explicit ? t('assets.eol_by_hand') : ''}` : null },
+                ]} />
+                {customFields.length > 0 && (
+                    <FactGroup title={t('assets.section.custom_fields')} items={customFields.map((f) => ({
+                        key: f.name,
+                        label: f.name,
+                        value: f.value,
+                        node: f.encrypted || f.value !== null ? (
+                            <span className="min-w-0 break-words whitespace-pre-line">
+                                {f.encrypted && <Lock className="mr-1 inline h-3 w-3 align-baseline text-muted-foreground" aria-label={t('assets.encrypted')} />}
+                                {f.value ?? '—'}
+                            </span>
+                        ) : undefined,
+                    }))} />
+                )}
+            </div>
+            {asset.notes && (
+                <DescriptionList items={[
+                    { label: t('common.notes'), value: asset.notes },
+                ]} value={() => <span className="min-w-0 break-words whitespace-pre-line">{asset.notes}</span>} />
             )}
         </div>
     );
 
-    const tabs: TabItem[] = [
-        { value: 'general', label: t('assets.tab.general') },
-        { value: 'attachments', label: t('assets.tab.attachments') },
-        ...(showMaintenances ? [{ value: 'maintenances', label: t('assets.tab_count', { label: t('nav.item.maintenances'), count: asset.maintenancesCount ?? maintenances.length }) }] : []),
-        ...(licenses ? [{ value: 'licenses', label: t('assets.tab_count', { label: t('nav.item.licenses'), count: licenses.length }) }] : []),
-        ...(accessories ? [{ value: 'accessories', label: t('assets.tab_count', { label: t('nav.item.accessories'), count: accessories.length }) }] : []),
-        ...(components ? [{ value: 'components', label: t('assets.tab_count', { label: t('nav.item.components'), count: components.length }) }] : []),
-        { value: 'history', label: t('assets.tab.history') },
+    const tabs: DetailTab[] = [
+        { value: 'overview', label: t('assets.tab.overview'), panel: overview },
+        ...(accessories ? [{ value: 'accessories', label: t('nav.item.accessories'), count: accessories.length, panel: <HeldAccessories accessories={accessories} empty={t('assets.empty.accessories')} /> }] : []),
+        ...(licenses ? [{ value: 'licenses', label: t('nav.item.licenses'), count: licenses.length, panel: <HeldLicenses licenses={licenses} empty={t('assets.empty.licenses')} /> }] : []),
+        ...(components ? [{ value: 'components', label: t('nav.item.components'), count: components.length, panel: <InstalledComponents components={components} empty={t('assets.empty.components')} /> }] : []),
+        {
+            value: 'attachments', label: t('assets.tab.attachments'), count: attachments.length,
+            panel: <AssetAttachments assetId={asset.id} attachments={attachments} categoryOptions={attachmentCategoryOptions} />,
+        },
+    ];
+
+    const acceptances = history.filter((entry) => ACCEPTANCE_EVENTS.has(entry.event));
+    const activity: DetailTab[] = [
+        { value: 'history', label: t('assets.tab.history'), count: history.length, panel: <AssetHistory history={history} /> },
+        ...(showMaintenances ? [{
+            value: 'maintenances', label: t('nav.item.maintenances'), count: asset.maintenancesCount ?? maintenances.length,
+            panel: (
+                <AssetMaintenances assetId={asset.id} maintenances={maintenances} totalCost={maintenanceTotalCost}
+                    typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
+            ),
+        }] : []),
+        ...(acceptances.length > 0 ? [{ value: 'acceptances', label: t('nav.item.acceptances'), count: acceptances.length, panel: <AssetHistory history={acceptances} /> }] : []),
     ];
 
     return (
-        <AppLayout
-            title={asset.name ?? asset.model_name ?? t('common.asset')}
-            breadcrumbs={[{ label: t('nav.item.assets'), href: '/app/assets' }, { label: asset.name ?? asset.asset_tag ?? asset.serial ?? t('common.asset') }]}
-            badges={asset.archived ? <Badge>{t('assets.archived')}</Badge> : undefined}
-            actions={(
-                <>
-                    {can('assets.audit') && <AuditDialog assetId={asset.id} locationName={asset.location_name} options={auditOptions} />}
-                    {canCheckout && <CheckoutDialogs assetId={asset.id} checkedOut={asset.assignee !== null} blocker={checkoutBlocker} options={checkoutOptions} />}
-                    {can('assets.edit') && <Button asChild><Link href={`/app/assets/${asset.id}/edit`}>{t('common.edit')}</Link></Button>}
-                </>
-            )}
-        >
-            <DetailLayout nav={summary}>
-                <Tabs
-                    className="gap-4"
-                    listLabel={t('assets.sections')}
-                    items={tabs}
-                    defaultValue="general"
-                    panels={{
-                        general,
-                        attachments: <AssetAttachments assetId={asset.id} attachments={attachments} categoryOptions={attachmentCategoryOptions} />,
-                        ...(showMaintenances ? {
-                            maintenances: (
-                                <AssetMaintenances assetId={asset.id} maintenances={maintenances} totalCost={maintenanceTotalCost}
-                                    typeOptions={maintenanceTypeOptions} supplierOptions={supplierOptions} />
-                            ),
-                        } : {}),
-                        ...(licenses ? { licenses: <HeldLicenses licenses={licenses} empty={t('assets.empty.licenses')} /> } : {}),
-                        ...(accessories ? { accessories: <HeldAccessories accessories={accessories} empty={t('assets.empty.accessories')} /> } : {}),
-                        ...(components ? { components: <InstalledComponents components={components} empty={t('assets.empty.components')} /> } : {}),
-                        history: <AssetHistory history={history} />,
-                    }}
-                />
-            </DetailLayout>
-        </AppLayout>
+        <>
+            <DetailPage
+                title={title}
+                breadcrumbs={[{ label: t('nav.item.assets'), href: '/app/assets' }, { label: firstFilled(asset.name, asset.asset_tag, asset.serial) ?? t('common.asset') }]}
+                eyebrow={{ label: tag ? `${t('nav.item.assets')} · ${tag}` : t('nav.item.assets'), href: '/app/assets' }}
+                leading={<RecordAvatar src={asset.image_url} initials={initialsOf(title)} />}
+                badges={(
+                    <>
+                        {asset.status && <StatusBadge status={asset.status} />}
+                        {asset.archived && <Badge>{t('assets.archived')}</Badge>}
+                        {acceptance && asset.accepted !== 'accepted' && <Badge tone={acceptance.tone}>{acceptance.label}</Badge>}
+                    </>
+                )}
+                actions={(
+                    <>
+                        <Button variant="outline" onClick={() => setPrinting(true)}><QrCode className="h-4 w-4" /> {t('assets.print_qr')}</Button>
+                        {can('assets.edit') && <Button asChild><Link href={`/app/assets/${asset.id}/edit`}>{t('common.edit')}</Link></Button>}
+                    </>
+                )}
+                band={<StatusBand actions={bandActions}>{state}</StatusBand>}
+                signals={signals}
+                tabs={tabs}
+                activity={activity}
+                listLabel={t('assets.sections')}
+            />
+            <QrPrintModal open={printing} items={[qrItem]} onClose={() => setPrinting(false)} />
+        </>
     );
 }

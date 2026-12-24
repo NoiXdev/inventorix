@@ -1,17 +1,18 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const page = vi.hoisted(() => ({ url: '/app/assets', props: {} as Record<string, unknown> }));
-const router = vi.hoisted(() => ({ reload: vi.fn(), get: vi.fn(), visit: vi.fn(), delete: vi.fn(), post: vi.fn() }));
+const router = vi.hoisted(() => ({ reload: vi.fn(), get: vi.fn(), visit: vi.fn(), delete: vi.fn(), post: vi.fn(), replace: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({
     usePage: () => page,
     useForm: (initial: Record<string, unknown>) => ({ data: initial, setData: vi.fn(), post: vi.fn(), put: vi.fn(), reset: vi.fn(), processing: false, errors: {} }),
     Link: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router,
 }));
+// Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, badges, actions, children }: { title: string; badges?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{badges}{actions}{children}</div>
+    default: ({ title, badges, actions, pageHeader = true, children }: { title: string; badges?: React.ReactNode; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <><h1>{title}</h1>{badges}{actions}</>}{children}</div>
     ),
 }));
 vi.mock('@/components/qr-print/qr-print-modal', () => ({ QrPrintModal: () => null }));
@@ -22,43 +23,68 @@ import ShowAsset from '../show';
 
 const setCan = (can: Record<string, boolean>) => { page.props = { auth: { user: null, can } }; };
 
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+/** Opens a menu the way a pointer does. */
+const openMenu = async (trigger: HTMLElement) => {
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    await settle();
+};
+const rowMenu = () => openMenu(screen.getAllByRole('button', { name: 'More actions' })[0]);
+const menuItems = () => screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
+
 const meta = { current_page: 1, last_page: 1, per_page: 25, total: 1 } as never;
-const row = { id: 'a1', name: 'Laptop', asset_tag: 'T1', status: null, category_name: null, manufacturer_name: null, model_name: 'X1', assignee_name: null, serial: null, purchase_cost: null, archived: false, created_at: null, maintenances_count: 2, custom: {} };
+const row = { id: 'a1', name: 'Laptop', asset_tag: 'T1', status: null, category_name: null, manufacturer_name: 'Lenovo', model_name: 'X1', assignee_name: null, serial: 'SN-1', purchase_cost: null, archived: false, created_at: null, maintenances_count: 2, custom: {} };
 const indexProps = { assets: { data: [row], meta }, statusOptions: [], categoryOptions: [], manufacturerOptions: [], locationOptions: [] };
 
 describe('AssetsIndex permissions', () => {
     beforeEach(() => setCan({}));
 
-    it('hides New, Import, Export, Bulk checkout and row Edit/Delete without permissions', () => {
+    it('hides New, Import, Export, the bulk menu and row Edit/Delete without permissions', async () => {
         render(<AssetsIndex {...indexProps} />);
         expect(screen.queryByRole('link', { name: 'New asset' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Export' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('link', { name: /Bulk checkout/ })).not.toBeInTheDocument();
-        expect(document.querySelector('a[href="/app/assets/a1/edit"]')).toBeNull();
-        expect(screen.queryByRole('button', { name: /^Delete\b/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Bulk actions' })).not.toBeInTheDocument();
+        await rowMenu();
+        expect(menuItems()).toEqual(['Print QR']);
     });
 
-    it('shows each control with its permission', () => {
+    it('shows each control with its permission', async () => {
         setCan({ 'assets.create': true, import: true, 'assets.view': true, 'assets.checkout': true, 'assets.edit': true, 'assets.delete': true });
         render(<AssetsIndex {...indexProps} />);
-        expect(screen.getByRole('link', { name: 'New asset' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'New asset' })).toHaveAttribute('href', '/app/assets/create');
         expect(screen.getByRole('button', { name: 'Import' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Export' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /Bulk checkout/ })).toBeInTheDocument();
-        expect(document.querySelector('a[href="/app/assets/a1/edit"]')).not.toBeNull();
-        expect(screen.getAllByRole('button', { name: /^Delete\b/ }).length).toBeGreaterThan(0);
+        await openMenu(screen.getByRole('button', { name: 'Bulk actions' }));
+        expect(screen.getByRole('menuitem', { name: /Bulk checkout/ })).toHaveAttribute('href', '/app/assets/bulk-checkout');
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        await settle();
+        await rowMenu();
+        expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('href', '/app/assets/a1/edit');
+        expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
     });
 
-    it('shows Bulk check-in and Bulk edit with assets.checkin / assets.edit', () => {
-        const { unmount } = render(<AssetsIndex {...indexProps} />);
-        expect(screen.queryByRole('link', { name: /Bulk check-in/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('link', { name: /Bulk edit/ })).not.toBeInTheDocument();
-        unmount();
-        setCan({ 'assets.checkin': true, 'assets.edit': true });
+    it('orders the head actions Export, Import, Bulk actions, then New', () => {
+        setCan({ 'assets.create': true, import: true, 'assets.view': true, 'assets.edit': true });
         render(<AssetsIndex {...indexProps} />);
-        expect(screen.getByRole('link', { name: /Bulk check-in/ })).toHaveAttribute('href', '/app/assets/bulk-checkin');
-        expect(screen.getByRole('link', { name: /Bulk edit/ })).toHaveAttribute('href', '/app/assets/bulk-edit');
+        const headRoot = document.querySelector('[data-slot="page-head-root"]') as HTMLElement;
+        const names = [...headRoot.querySelectorAll('a, button')].map((el) => el.textContent?.trim());
+        expect(names).toEqual(['Export', 'Import', 'Bulk actions', 'New asset']);
+    });
+
+    it('puts Bulk checkout, Bulk check-in and Bulk edit in the bulk menu, each with its permission', async () => {
+        setCan({ 'assets.checkin': true, 'assets.edit': true });
+        const { unmount } = render(<AssetsIndex {...indexProps} />);
+        await openMenu(screen.getByRole('button', { name: 'Bulk actions' }));
+        expect(menuItems()).toEqual(['Bulk check-in', 'Bulk edit']);
+        expect(screen.getByRole('menuitem', { name: /Bulk check-in/ })).toHaveAttribute('href', '/app/assets/bulk-checkin');
+        expect(screen.getByRole('menuitem', { name: /Bulk edit/ })).toHaveAttribute('href', '/app/assets/bulk-edit');
+        unmount();
+        setCan({ 'assets.checkout': true });
+        render(<AssetsIndex {...indexProps} />);
+        await openMenu(screen.getByRole('button', { name: 'Bulk actions' }));
+        expect(menuItems()).toEqual(['Bulk checkout']);
     });
 
     it('needs both import and assets.create for Import', () => {
@@ -89,21 +115,35 @@ describe('AssetsIndex permissions', () => {
         expect(screen.getByText(/Check out \(1\)/)).toBeInTheDocument();
     });
 
-    it('names the row links after the asset and gives them tooltips', async () => {
-        setCan({ 'assets.edit': true });
+    it('draws the row actions as a row menu with no icon buttons and no View entry', async () => {
+        setCan({ 'assets.edit': true, 'assets.delete': true });
         render(<AssetsIndex {...indexProps} />);
-        const view = screen.getByRole('link', { name: 'View Laptop' });
-        expect(view).toHaveAttribute('href', '/app/assets/a1');
-        expect(screen.getByRole('link', { name: 'Edit Laptop' })).toHaveAttribute('href', '/app/assets/a1/edit');
-        fireEvent.focus(view);
-        expect(await screen.findByRole('tooltip')).toHaveTextContent('View Laptop');
+        const body = document.querySelector('tr[data-row-key="a1"]') as HTMLElement;
+        expect(within(body).queryAllByRole('link')).toHaveLength(0);
+        expect(within(body).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim()))
+            .toEqual(['More actions']);
+        await rowMenu();
+        expect(menuItems()).toEqual(['Print QR', 'Edit', 'Delete']);
+    });
+
+    it('puts the asset tag first, then the name over its manufacturer and serial', () => {
+        const { unmount } = render(<AssetsIndex {...indexProps} />);
+        const headers = screen.getAllByRole('columnheader').map((th) => th.textContent?.replace(/[↕↑↓]/g, '').trim()).filter(Boolean);
+        expect(headers.slice(0, 2)).toEqual(['Asset tag', 'Name']);
+        const name = screen.getByText('Laptop');
+        expect(name).toHaveClass('font-semibold');
+        expect(name.parentElement).toHaveTextContent('LaptopLenovo · SN-1');
+        unmount();
+        render(<AssetsIndex {...indexProps} assets={{ data: [{ ...row, name: null }], meta }} />);
+        expect(screen.getAllByText('X1').find((el) => el.classList.contains('font-semibold'))).toBeDefined();
     });
 
     it('deletes a row only after the question is confirmed', async () => {
         setCan({ 'assets.delete': true });
         router.delete.mockClear();
         render(<><ConfirmProvider /><AssetsIndex {...indexProps} /></>);
-        fireEvent.click(screen.getByRole('button', { name: 'Delete Laptop' }));
+        await rowMenu();
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
         const dialog = await screen.findByRole('alertdialog', { name: 'Delete this asset?' });
         expect(router.delete).not.toHaveBeenCalled();
         fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
@@ -119,7 +159,7 @@ const asset = {
     last_audit_date: null, next_audit_date: null, checkout_counter: 0, checkin_counter: 0, requests_counter: 0, tags: [], maintenancesCount: 1,
     created_at: null, updated_at: null,
 };
-const showProps = { asset, attachments: [], attachmentCategoryOptions: [], maintenances: [], maintenanceTotalCost: "0.00", maintenanceTypeOptions: [], supplierOptions: [], history: [], customFields: [], checkoutBlocker: null };
+const showProps = { asset, attachments: [], attachmentCategoryOptions: [], maintenances: [], maintenanceTotalCost: "0.00", maintenanceTypeOptions: [], supplierOptions: [], history: [], customFields: [], checkoutBlocker: null, signalWindows: { audit: 14, checkin: 7, warranty: 90 } };
 
 describe('ShowAsset permissions', () => {
     beforeEach(() => setCan({}));
@@ -137,7 +177,7 @@ describe('ShowAsset permissions', () => {
         render(<ShowAsset {...showProps} />);
         expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Check out/ })).toBeInTheDocument();
-        expect(screen.getByRole('tab', { name: 'Maintenances (1)' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: /^Maintenances/ })).toHaveTextContent('Maintenances1');
     });
 
     it('shows Audit only with assets.audit', () => {
@@ -164,15 +204,15 @@ describe('ShowAsset permissions', () => {
         const att = { id: 'f1', type: 'pdf', category_label: null, title: 'Doc', note: null, original_name: 'doc.pdf', size: 1, size_label: '1 B', uploaded_by_name: null, created_at: null, url: '/x' };
         const { unmount } = render(<ShowAsset {...showProps} attachments={[att]} />);
         // radix tabs render only the active tab; open attachments
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Attachments' }));
-        fireEvent.click(screen.getByRole('tab', { name: 'Attachments' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: /^Attachments/ }));
+        fireEvent.click(screen.getByRole('tab', { name: /^Attachments/ }));
         expect(screen.queryByRole('button', { name: 'Upload' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Delete doc.pdf/ })).not.toBeInTheDocument();
         unmount();
         setCan({ 'assets.files': true });
         render(<ShowAsset {...showProps} attachments={[att]} />);
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Attachments' }));
-        fireEvent.click(screen.getByRole('tab', { name: 'Attachments' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: /^Attachments/ }));
+        fireEvent.click(screen.getByRole('tab', { name: /^Attachments/ }));
         expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Delete doc.pdf/ })).toBeInTheDocument();
     });
