@@ -1,5 +1,34 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, beforeAll, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const post = vi.fn();
+const transform = vi.fn();
+const reset = vi.fn();
+const formState = vi.hoisted(() => ({ processing: false, isDirty: false, errors: {} as Record<string, string> }));
+vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ url: '/app/manufacturers/create', props: { auth: { user: null, can: {} } } }),
+    Link: ({ children, href, className }: any) => <a href={href} className={className}>{children}</a>,
+    useForm: (initial: Record<string, unknown>) => {
+        const data: Record<string, unknown> = { ...initial };
+        return {
+            data,
+            setData: (k: string | ((d: Record<string, unknown>) => Record<string, unknown>), v?: unknown) => {
+                if (typeof k === 'function') Object.assign(data, k(data));
+                else data[k] = v;
+            },
+            transform: (fn: unknown) => transform(fn),
+            post: (...a: unknown[]) => post(...a),
+            reset: () => reset(),
+            processing: formState.processing,
+            isDirty: formState.isDirty,
+            errors: formState.errors,
+        };
+    },
+}));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ children }: any) => <div>{children}</div>,
+}));
+
 import { ManufacturerForm } from '../manufacturer-form';
 
 beforeAll(() => {
@@ -18,19 +47,32 @@ const initial = {
     notes: 'Contract to 2027.',
     image_url: '/app/manufacturers/m1/image',
 };
+const chrome = {
+    title: 'Edit manufacturer',
+    breadcrumbs: [],
+    eyebrow: { label: 'Manufacturers', href: '/app/manufacturers' },
+    cancelHref: '/app/manufacturers',
+};
 
-describe('ManufacturerForm', () => {
-    it('renders every detail field', () => {
-        render(<ManufacturerForm submitUrl="/app/manufacturers" method="post" />);
+const renderForm = (props: Partial<React.ComponentProps<typeof ManufacturerForm>> = {}) =>
+    render(<ManufacturerForm {...chrome} submitUrl="/app/manufacturers" method="post" {...props} />);
+const renderEdit = () => renderForm({ initial, submitUrl: '/app/manufacturers/m1', method: 'put' });
 
+describe('ManufacturerForm on the form page', () => {
+    beforeEach(() => {
+        post.mockClear(); transform.mockClear(); reset.mockClear();
+        formState.processing = false; formState.isDirty = false; formState.errors = {};
+    });
+
+    it('renders every field', () => {
+        renderForm();
         for (const label of ['Name', 'Logo', 'Website', 'Support page', 'Warranty lookup', 'Phone', 'Email', 'Notes']) {
             expect(screen.getByLabelText(new RegExp(`^${label}`))).toBeInTheDocument();
         }
     });
 
-    it('prefills from the given manufacturer', () => {
-        render(<ManufacturerForm initial={initial} submitUrl="/app/manufacturers/m1" method="put" />);
-
+    it('prefills from the given record', () => {
+        renderEdit();
         expect(screen.getByLabelText(/^Name/)).toHaveValue('Acme');
         expect(screen.getByLabelText(/^Website/)).toHaveValue('https://acme.test');
         expect(screen.getByLabelText(/^Warranty lookup/)).toHaveValue('https://acme.test/warranty');
@@ -39,15 +81,68 @@ describe('ManufacturerForm', () => {
     });
 
     it('shows the stored logo', () => {
-        const { container } = render(<ManufacturerForm initial={initial} submitUrl="/app/manufacturers/m1" method="put" />);
-
+        const { container } = renderEdit();
         expect(container.querySelector('img')).toHaveAttribute('src', '/app/manufacturers/m1/image');
     });
 
     it('starts empty when creating', () => {
-        const { container } = render(<ManufacturerForm submitUrl="/app/manufacturers" method="post" />);
-
+        const { container } = renderForm();
         expect(screen.getByLabelText(/^Name/)).toHaveValue('');
         expect(container.querySelector('img')).toBeNull();
+    });
+
+    it('has one Save and the section headings', () => {
+        renderForm();
+        expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(1);
+        for (const name of ['General', 'Links', 'Support contact', 'Notes']) {
+            expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+        }
+    });
+
+    it('spans the wide controls', () => {
+        renderForm();
+        expect(screen.getByLabelText(/^Name/).closest('.md\\:col-span-2')).not.toBeNull();
+        expect(screen.getByLabelText(/^Notes/).closest('.md\\:col-span-2')).not.toBeNull();
+    });
+
+    it('cancels to the list', () => {
+        const { unmount } = renderForm();
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/manufacturers');
+        unmount();
+        renderEdit();
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/manufacturers');
+    });
+
+    it('sends the removal of the stored image', () => {
+        renderEdit();
+        fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        expect(post).toHaveBeenCalledWith('/app/manufacturers/m1', { forceFormData: true });
+        const apply = transform.mock.calls[0][0] as (d: Record<string, unknown>) => Record<string, unknown>;
+        expect(apply({ remove_image: true })).toMatchObject({ _method: 'put', remove_image: '1' });
+    });
+
+    it('discards changes', () => {
+        formState.isDirty = true;
+        renderForm();
+        fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+        expect(reset).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('Manufacturer create and edit pages', () => {
+    it('the create page shows the title and links the eyebrow to the list', async () => {
+        const { default: Create } = await import('../create');
+        render(<Create />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New manufacturer');
+        expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === '/app/manufacturers' && a.textContent?.includes('Manufacturers'))).toBe(true);
+    });
+
+    it('the edit page shows the title and the record name in the eyebrow', async () => {
+        const { default: Edit } = await import('../edit');
+        render(<Edit manufacturer={initial} />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Edit manufacturer');
+        const eyebrow = screen.getAllByRole('link').find((a) => a.getAttribute('href') === '/app/manufacturers' && a.textContent?.includes('Acme'));
+        expect(eyebrow).toBeDefined();
     });
 });
