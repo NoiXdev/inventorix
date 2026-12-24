@@ -122,8 +122,8 @@ export default function BulkEdit({ availableAssets, preselectedIds, skipped, sta
                 <SelectField id="depreciate" label={t('assets.field.depreciate')} nullable options={YES_NO}
                     value={form.data.depreciate} onChange={(v) => form.setData('depreciate', v)} error={form.errors.depreciate} />
                 <div className="md:col-span-2">
-                {clearable('notes', t('common.notes'), <TextareaField id="notes" label={t('assets.bulk.notes_replace')} rows={3}
-                    value={form.data.notes} onChange={set('notes')} error={form.errors.notes} />)}
+                    {clearable('notes', t('common.notes'), <TextareaField id="notes" label={t('assets.bulk.notes_replace')} rows={3}
+                        value={form.data.notes} onChange={set('notes')} error={form.errors.notes} />)}
                 </div>
                 <div className="md:col-span-2">
                     <FormError message={(form.errors as Record<string, string>).changes} />

@@ -52,7 +52,9 @@ export default function BulkCheckout({ availableAssets, preselectedIds, skipped,
             </FormSection>
 
             <FormSection title={t('assets.field.check_out_to')} description={t('assets.bulk.checkout_card')}>
-                <CheckoutFields data={form.data} setData={form.setData} errors={form.errors} options={checkoutOptions} />
+                <div className="space-y-4 md:col-span-2">
+                    <CheckoutFields data={form.data} setData={form.setData} errors={form.errors} options={checkoutOptions} />
+                </div>
             </FormSection>
         </FormPage>
     );
