@@ -5,14 +5,14 @@ import en from '@/lang/en.json';
 import { useDictionary } from '@/lib/i18n';
 
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: { auth: { user: null, can: { import: true, 'licenses.create': true, 'licenses.edit': true } } } }),
+    usePage: () => ({ url: '/app/licenses', props: { auth: { user: null, can: { import: true, 'licenses.create': true, 'licenses.edit': true } } } }),
     useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), reset: vi.fn(), processing: false, errors: {} }),
     Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn(), reload: vi.fn() },
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{actions}{children}</div>
+    default: ({ title, actions, pageHeader = true, children }: { title: string; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <><h1>{title}</h1>{actions}</>}{children}</div>
     ),
 }));
 
@@ -35,7 +35,8 @@ describe('German stock items', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Lizenzen' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Neue Lizenz' })).toBeInTheDocument();
         expect(screen.getByText('Frei / Plätze')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'CAD bearbeiten' })).toBeInTheDocument();
+        // The row menu's own label comes from Brix's locale, which this test does not mount.
+        expect(screen.getByRole('button', { name: 'Actions for CAD' })).toBeInTheDocument();
     });
 
     it('translates the held-licenses card', () => {

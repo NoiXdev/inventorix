@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const page = vi.hoisted(() => ({ url: '/app', props: {} as Record<string, unknown> }));
@@ -9,8 +9,11 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router,
 }));
+// Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => <div><h1>{title}</h1>{actions}{children}</div>,
+    default: ({ title, actions, pageHeader = true, children }: { title: string; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <><h1>{title}</h1>{actions}</>}{children}</div>
+    ),
 }));
 
 import Licenses from '../licenses/index';
@@ -34,32 +37,73 @@ const cases: Case[] = [
     { name: 'kits', section: 'kits', slug: 'kits', newLabel: 'New kit', title: 'Kits', render: () => render(<Kits kits={list({ items_count: 2 }) as never} />) },
 ];
 
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+/** Opens a menu the way a pointer does. */
+const openMenu = async (trigger: HTMLElement) => {
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    await settle();
+};
+
 describe.each(cases)('$name index', (c) => {
+    const can = (perms: string[]) => { page.props = { auth: { user: null, can: Object.fromEntries(perms.map((p) => [`${c.section}.${p}`, true])) } }; };
     beforeEach(() => {
-        page.props = { auth: { user: null, can: { [`${c.section}.create`]: true, [`${c.section}.edit`]: true, [`${c.section}.delete`]: true } } };
+        can(['create', 'edit', 'delete']);
+        page.url = `/app/${c.slug}`;
         router.delete.mockClear();
     });
 
-    it('has one heading, with New in the header', () => {
+    it('has one heading, with New in the head', () => {
         c.render();
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
         expect(screen.getByRole('heading', { level: 1, name: c.title })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: c.newLabel })).toHaveAttribute('href', `/app/${c.slug}/create`);
     });
 
-    it('names the row actions after the record', () => {
+    it('names the row menu after the record', async () => {
         c.render();
-        expect(screen.getByRole('link', { name: 'Edit Thing' })).toHaveAttribute('href', `/app/${c.slug}/r1/edit`);
-        expect(screen.getByRole('button', { name: 'Delete Thing' })).toBeInTheDocument();
+        await openMenu(screen.getByRole('button', { name: 'Actions for Thing' }));
+        expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('href', `/app/${c.slug}/r1/edit`);
+        expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
     });
 
     it('deletes only after the question is confirmed', async () => {
         render(<ConfirmProvider />);
         c.render();
-        fireEvent.click(screen.getByRole('button', { name: 'Delete Thing' }));
+        await openMenu(screen.getByRole('button', { name: 'Actions for Thing' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
         const dialog = await screen.findByRole('alertdialog', { name: 'Delete Thing?' });
         expect(router.delete).not.toHaveBeenCalled();
         fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
         await vi.waitFor(() => expect(router.delete).toHaveBeenCalledWith(`/app/${c.slug}/r1`));
+    });
+
+    it('hides New, Edit and Delete without permissions', () => {
+        can([]);
+        c.render();
+        expect(screen.queryByRole('link', { name: c.newLabel })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Actions for Thing' })).not.toBeInTheDocument();
+    });
+
+    it('offers only Edit with only the edit permission', async () => {
+        can(['edit']);
+        c.render();
+        await openMenu(screen.getByRole('button', { name: 'Actions for Thing' }));
+        expect(screen.getAllByRole('menuitem').map((i) => i.textContent?.trim())).toEqual(['Edit']);
+    });
+});
+
+describe('second lines', () => {
+    beforeEach(() => { page.props = { auth: { user: null, can: {} } }; page.url = '/app/accessories'; });
+
+    it('shows model number and manufacturer under an accessory name', () => {
+        render(<Accessories {...itemOptions} accessories={list({ ...stock, model_number: 'M-1', manufacturer_name: 'Acme', default_purchase_cost: null, requestable: false, archived: false }) as never} />);
+        expect(screen.getByText('M-1 · Acme')).toBeInTheDocument();
+    });
+
+    it('shows manufacturer and category under a license name, skipping empty parts', () => {
+        page.url = '/app/licenses';
+        render(<Licenses licenses={list({ category_name: 'Office', manufacturer_name: null, licensed_to_name: null, seats: 2, free_seats: 1, low: false, expiration_date: null, expired: false }) as never} categoryOptions={[]} manufacturerOptions={[]} />);
+        expect(document.querySelector('td .text-xs')?.textContent).toBe('Office');
     });
 });

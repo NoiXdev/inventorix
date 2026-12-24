@@ -13,7 +13,6 @@ vi.mock('@/layouts/app-layout', () => ({
     default: ({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) => <div>{actions}{children}</div>,
 }));
 
-import Accessories from '../accessories/index';
 import Manufacturers from '../manufacturers/index';
 import Suppliers from '../suppliers/index';
 import Locations from '../locations/index';
@@ -31,7 +30,6 @@ const list = (r: Record<string, unknown>) => ({ data: [{ id: 'r1', name: 'Thing'
 
 type Case = { name: string; section: string; slug: string; newLabel: string; render: () => void };
 const cases: Case[] = [
-    { name: 'accessories', section: 'accessories', slug: 'accessories', newLabel: 'New accessory', render: () => render(<Accessories {...(({ accessories: list({}), categoryOptions: [], manufacturerOptions: [], locationOptions: [], supplierOptions: [] }) as unknown as React.ComponentProps<typeof Accessories>)} />) },
     { name: 'manufacturers', section: 'manufacturers', slug: 'manufacturers', newLabel: 'New manufacturer', render: () => render(<Manufacturers manufacturers={list({}) as never} />) },
     { name: 'suppliers', section: 'suppliers', slug: 'suppliers', newLabel: 'New supplier', render: () => render(<Suppliers suppliers={list({}) as never} countryOptions={[]} />) },
     { name: 'locations', section: 'locations', slug: 'locations', newLabel: 'New location', render: () => render(<Locations locations={list({}) as never} countryOptions={[]} parentOptions={[]} />) },

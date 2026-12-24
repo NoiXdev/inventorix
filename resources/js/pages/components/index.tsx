@@ -1,8 +1,7 @@
 import { Link, router } from '@inertiajs/react';
-import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
-import { Button } from '@noix-dev/brix-react';
-import AppLayout from '@/layouts/app-layout';
-import { Can } from '@/components/can';
+import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Button, type RowMenuAction } from '@noix-dev/brix-react';
+import { ListPage } from '@/components/page/list-page';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
@@ -19,6 +18,9 @@ interface Row {
     purchase_cost: string | null;
 }
 
+/** True for a string with more than blanks in it. */
+const filled = (value: string | null | undefined): value is string => !!value && value.trim() !== '';
+
 const dash = <span className="text-muted-foreground">—</span>;
 
 const columns = (): TableColumn<Row>[] => [
@@ -30,7 +32,12 @@ const columns = (): TableColumn<Row>[] => [
                 {row.image_url
                     ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
-                <span>{row.name ?? '—'}</span>
+                <span className="min-w-0">
+                    <span className="block font-semibold">{row.name ?? '—'}</span>
+                    {[row.model_number, row.manufacturer_name].some(filled) && (
+                        <span className="text-muted-foreground block text-xs">{[row.model_number, row.manufacturer_name].filter(filled).join(' · ')}</span>
+                    )}
+                </span>
             </div>
         ),
     },
@@ -64,15 +71,13 @@ export default function ComponentsIndex({ components, importColumns = [], ...opt
         if (await ask({ title: t('stock.delete_title', { name: row.name ?? t('components.this_item') }), confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/components/${row.id}`);
     };
 
-    const rowActions = (row: Row) => {
-        const name = row.name ?? t('components.item_fallback');
-        return (
-            <div className="flex justify-end gap-1">
-                <Can permission="components.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/components/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="components.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        );
-    };
+    const rowLabel = (row: Row): string => row.name ?? t('components.singular');
+
+    const rowActions = (row: Row): RowMenuAction[] => [
+        ...(can('components.edit') ? [{ label: t('common.edit'), icon: Pencil, href: `/app/components/${row.id}/edit` }] : []),
+        ...(can('components.delete') ? [{ label: t('common.delete'), icon: Trash2, danger: true, handler: () => void remove(row) }] : []),
+    ];
+    const hasRowMenu = can('components.edit') || can('components.delete');
 
     const filters = [
         { key: 'category_id', label: t('common.category'), options: options.categoryOptions },
@@ -81,15 +86,16 @@ export default function ComponentsIndex({ components, importColumns = [], ...opt
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title={t('components.title')} breadcrumbs={[{ label: t('components.title') }]}
+        <ListPage title={t('components.title')} breadcrumbs={[{ label: t('components.title') }]} count={components.meta.total}
             actions={(
                 <>
                     <ImportDialog area="components" label={t('components.import_label')} columns={importColumns} canImport={can('import') && can('components.create')} />
-                    <Can permission="components.create"><Button asChild><Link href="/app/components/create">{t('components.new')}</Link></Button></Can>
+                    {can('components.create') && <Button asChild><Link href="/app/components/create"><Plus className="h-4 w-4" /> {t('components.new')}</Link></Button>}
                 </>
             )}>
             <DataTable columns={columns()} rows={components.data} pagination={components.meta} baseUrl="/app/components" filters={filters}
-                rowHref={(r) => `/app/components/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
-        </AppLayout>
+                rowHref={(r) => `/app/components/${r.id}`} getRowId={(r) => r.id}
+                rowActions={hasRowMenu ? rowActions : undefined} rowLabel={rowLabel} embedded />
+        </ListPage>
     );
 }

@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ can: {} as Record<string, boolean> }));
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: { auth: { user: null, can: h.can } } }),
+    usePage: () => ({ url: '/app/consumables', props: { auth: { user: null, can: h.can } } }),
     useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), reset: vi.fn(), processing: false, errors: {} }),
     Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn(), reload: vi.fn() },
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) => <div>{actions}{children}</div>,
+    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 import ConsumablesIndex from '../index';
