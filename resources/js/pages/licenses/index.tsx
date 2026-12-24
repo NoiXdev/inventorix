@@ -8,6 +8,7 @@ import { ImportDialog, type ImportColumn } from '@/components/import/import-dial
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import { t } from '@/lib/i18n';
+import { isFilled } from '@/lib/text';
 
 type Option = { value: string; label: string };
 
@@ -17,16 +18,13 @@ interface Row {
     expiration_date: string | null; expired: boolean;
 }
 
-/** True for a string with more than blanks in it. */
-const filled = (value: string | null | undefined): value is string => !!value && value.trim() !== '';
-
 const dash = <span className="text-muted-foreground">—</span>;
 
 const columns = (): TableColumn<Row>[] => [
     {
         key: 'name', label: t('common.name'), sortable: true,
         cell: (row) => {
-            const sub = [row.manufacturer_name, row.category_name].filter(filled).join(' · ');
+            const sub = [row.manufacturer_name, row.category_name].filter(isFilled).join(' · ');
             return (
                 <span className="block min-w-0">
                     <span className="block font-semibold">{row.name}</span>

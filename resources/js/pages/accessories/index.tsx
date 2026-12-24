@@ -10,6 +10,7 @@ import { formatMoney } from '@/lib/format';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { AccessoryOptions } from './accessory-form';
 import { t } from '@/lib/i18n';
+import { isFilled } from '@/lib/text';
 
 interface Row {
     id: string; name: string | null; image_url: string | null;
@@ -17,9 +18,6 @@ interface Row {
     location_name: string | null; qty: number; remaining: number; min_amt: number | null; low_stock: boolean;
     default_purchase_cost: string | null; requestable: boolean; archived: boolean;
 }
-
-/** True for a string with more than blanks in it. */
-const filled = (value: string | null | undefined): value is string => !!value && value.trim() !== '';
 
 const dash = <span className="text-muted-foreground">—</span>;
 
@@ -34,8 +32,8 @@ const columns = (): TableColumn<Row>[] => [
                     : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
                 <span className="min-w-0">
                     <span className="block font-semibold">{row.name ?? '—'}</span>
-                    {[row.model_number, row.manufacturer_name].some(filled) && (
-                        <span className="text-muted-foreground block text-xs">{[row.model_number, row.manufacturer_name].filter(filled).join(' · ')}</span>
+                    {[row.model_number, row.manufacturer_name].some(isFilled) && (
+                        <span className="text-muted-foreground block text-xs">{[row.model_number, row.manufacturer_name].filter(isFilled).join(' · ')}</span>
                     )}
                 </span>
                 {row.archived && <Badge>{t('assets.archived')}</Badge>}

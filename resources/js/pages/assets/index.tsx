@@ -12,6 +12,7 @@ import { useConfirm } from '@/hooks/use-confirm';
 import { QrPrintModal } from '@/components/qr-print/qr-print-modal';
 import type { LabelItem } from '@/plugins/qr-print/types';
 import { t } from '@/lib/i18n';
+import { isFilled } from '@/lib/text';
 
 interface Row {
     id: string; name: string | null; asset_tag: string | null; status: AssetStatus | null;
@@ -22,12 +23,9 @@ interface Row {
 }
 type Option = { value: string; label: string };
 
-/** True for a string with more than blanks in it. */
-const filled = (value: string | null | undefined): value is string => !!value && value.trim() !== '';
-
 /** The row's name for assistive technology: name, model name, asset tag, else the generic word. */
 const labelOf = (r: Row): string =>
-    [r.name, r.model_name, r.asset_tag].find(filled)?.trim() ?? t('common.asset');
+    [r.name, r.model_name, r.asset_tag].find(isFilled)?.trim() ?? t('common.asset');
 
 const itemFor = (r: Row): LabelItem => ({
     uuid: r.id,
@@ -65,11 +63,11 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
         {
             key: 'assets.name', label: t('common.name'), sortable: true,
             cell: (row) => {
-                const sub = [row.manufacturer_name, row.serial].filter(filled).join(' · ');
+                const sub = [row.manufacturer_name, row.serial].filter(isFilled).join(' · ');
                 return (
                     <span className="flex items-center gap-2">
                         <span className="min-w-0">
-                            <span className="block font-semibold">{filled(row.name) ? row.name : (filled(row.model_name) ? row.model_name : '—')}</span>
+                            <span className="block font-semibold">{isFilled(row.name) ? row.name : (isFilled(row.model_name) ? row.model_name : '—')}</span>
                             {sub && <span className="text-muted-foreground block text-xs">{sub}</span>}
                         </span>
                         {row.archived && <Badge>{t('assets.archived')}</Badge>}
