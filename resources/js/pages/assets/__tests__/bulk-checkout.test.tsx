@@ -3,7 +3,9 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const post = vi.fn();
+const page = vi.hoisted(() => ({ url: '/app/assets/bulk-checkout', props: { auth: { user: null, can: {} } } as Record<string, unknown> }));
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => page,
     useForm: <T extends Record<string, unknown>>(initial: T) => {
         const [data, setAll] = useState(initial);
         return {
@@ -17,9 +19,10 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
     router: { reload: vi.fn(), get: vi.fn() },
 }));
+// Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{actions}{children}</div>
+    default: ({ title, actions, pageHeader = true, children }: { title: string; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <><h1>{title}</h1>{actions}</>}{children}</div>
     ),
 }));
 
@@ -104,5 +107,30 @@ describe('Bulk checkout page', () => {
         render(<BulkCheckout {...props} preselectedIds={[]} />);
         expect(screen.getByText('No assets selected yet.')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /^Check out/ })).toBeDisabled();
+        fireEvent.submit(screen.getByRole('button', { name: /^Check out/ }).closest('form')!);
+        expect(post).not.toHaveBeenCalled();
+    });
+
+    it('cannot submit with more than maxAssets', () => {
+        render(<BulkCheckout {...props} maxAssets={1} preselectedIds={['a1', 'a2']} />);
+        expect(screen.getByRole('button', { name: 'Check out 2' })).toBeDisabled();
+        fireEvent.submit(screen.getByRole('button', { name: 'Check out 2' }).closest('form')!);
+        expect(post).not.toHaveBeenCalled();
+    });
+
+    it('cancels to the asset list', () => {
+        render(<BulkCheckout {...props} />);
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/assets');
+    });
+
+    it('links back to the assets from the eyebrow', () => {
+        render(<BulkCheckout {...props} />);
+        expect(screen.getByRole('link', { name: /Assets/ })).toHaveAttribute('href', '/app/assets');
+    });
+
+    it('draws the Assets section and the target section as headings', () => {
+        render(<BulkCheckout {...props} />);
+        expect(screen.getByRole('heading', { level: 2, name: 'Assets' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Check out to' })).toBeInTheDocument();
     });
 });

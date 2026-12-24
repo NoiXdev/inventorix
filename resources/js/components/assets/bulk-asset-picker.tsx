@@ -40,13 +40,15 @@ interface Props {
     /** Why a code may not be found, appended to "No available asset matches …". */
     notFoundHint: string;
     showAssignee?: boolean;
+    /** Draw the content without its own card and title, to sit inside a form section (which then carries the description). */
+    bare?: boolean;
 }
 
 /**
  * The asset list of the bulk pages: search by name, tag, serial or model,
  * or scan a tag or serial (Enter adds the exact match).
  */
-export function BulkAssetPicker({ assets: availableAssets, value, onChange, skipped, maxAssets, error, description, notFoundHint, showAssignee = false }: Props) {
+export function BulkAssetPicker({ assets: availableAssets, value, onChange, skipped, maxAssets, error, description, notFoundHint, showAssignee = false, bare = false }: Props) {
     const [query, setQuery] = useState('');
     const [notice, setNotice] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -94,13 +96,8 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
 
     const tooMany = selected.length > maxAssets;
 
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{t('common.assets')}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+    const content = (
+        <>
                 {skipped.length > 0 && (
                     <Callout tone="warning" title={tc('assets.picker.skipped', skipped.length)}>
                         <ul className="max-h-32 list-disc space-y-0.5 overflow-y-auto pl-5">
@@ -186,7 +183,18 @@ export function BulkAssetPicker({ assets: availableAssets, value, onChange, skip
                     )}
                 </div>
                 <FormError message={error} />
-            </CardContent>
+        </>
+    );
+
+    if (bare) return <div className="space-y-4 md:col-span-2">{content}</div>;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('common.assets')}</CardTitle>
+                <CardDescription>{description}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">{content}</CardContent>
         </Card>
     );
 }

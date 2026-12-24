@@ -1,6 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox } from '@noix-dev/brix-react';
-import AppLayout from '@/layouts/app-layout';
+import { useForm } from '@inertiajs/react';
+import { Checkbox } from '@noix-dev/brix-react';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
 import { TextareaField } from '@/components/form/textarea-field';
 import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
@@ -56,6 +57,8 @@ export default function BulkEdit({ availableAssets, preselectedIds, skipped, sta
         clear: [] as Field[],
     });
     const count = form.data.asset_ids.length;
+    const eyebrow = useRecordEyebrow();
+    const hasErrors = Object.keys(form.errors).length > 0;
     const cleared = (f: Field) => form.data.clear.includes(f);
     const setClear = (f: Field, on: boolean) => {
         form.setData('clear', on ? [...form.data.clear.filter((x) => x !== f), f] : form.data.clear.filter((x) => x !== f));
@@ -72,63 +75,60 @@ export default function BulkEdit({ availableAssets, preselectedIds, skipped, sta
     };
 
     return (
-        <AppLayout title={t('assets.bulk_edit')} breadcrumbs={[{ label: t('nav.item.assets'), href: '/app/assets' }, { label: t('assets.bulk_edit') }]}>
-            <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[2fr_3fr]">
+        <FormPage
+            title={t('assets.bulk_edit')} breadcrumbs={[{ label: t('nav.item.assets'), href: '/app/assets' }, { label: t('assets.bulk_edit') }]}
+            eyebrow={eyebrow} cancelHref="/app/assets" onSubmit={submit}
+            state={saveBarState({ processing: form.processing, isDirty: false, hasErrors })}
+            error={hasErrors ? t('assets.form.has_errors') : undefined}
+            action={{ label: `${t('assets.bulk.update')} ${count || ''}`, disabled: count === 0 || count > maxAssets }}
+        >
+            <FormSection title={t('common.assets')} description={t('assets.bulk.edit_description')}>
                 <BulkAssetPicker
+                    bare
                     assets={availableAssets} value={form.data.asset_ids} onChange={(ids) => form.setData('asset_ids', ids)}
                     skipped={skipped} maxAssets={maxAssets} error={assetIdsError(form.errors)} showAssignee
                     description={t('assets.bulk.edit_description')}
                     notFoundHint={t('assets.bulk.edit_not_found')}
                 />
+            </FormSection>
 
-                <Card className="h-fit">
-                    <CardHeader>
-                        <CardTitle>{t('assets.bulk.changes')}</CardTitle>
-                        <CardDescription>{t('assets.bulk.changes_description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <SelectField id="status_id" label={t('common.status')} nullable options={statusOptions}
-                                value={form.data.status_id} onChange={set('status_id')} error={form.errors.status_id} />
-                            {clearable('model_id', t('common.model'), <ComboboxField id="model_id" label={t('common.model')} nullable options={modelOptions}
-                                value={form.data.model_id} onChange={set('model_id')} error={form.errors.model_id} />)}
-                            {clearable('location_id', t('common.location'), <ComboboxField id="location_id" label={t('common.location')} nullable options={locationOptions}
-                                value={form.data.location_id} onChange={set('location_id')} error={form.errors.location_id} />)}
-                            {clearable('rtd_location_id', t('assets.field.default_location'), <ComboboxField id="rtd_location_id" label={t('assets.field.default_location')} nullable options={locationOptions}
-                                value={form.data.rtd_location_id} onChange={set('rtd_location_id')} error={form.errors.rtd_location_id} />)}
-                            {clearable('supplier_id', t('common.supplier'), <ComboboxField id="supplier_id" label={t('common.supplier')} nullable options={supplierOptions}
-                                value={form.data.supplier_id} onChange={set('supplier_id')} error={form.errors.supplier_id} />)}
-                            {clearable('order_number', t('assets.field.order_number'), <TextField id="order_number" label={t('assets.field.order_number')}
-                                value={form.data.order_number} onChange={set('order_number')} error={form.errors.order_number} />)}
-                            {clearable('purchase_date', t('assets.field.purchase_date'), <DateField id="purchase_date" label={t('assets.field.purchase_date')}
-                                value={form.data.purchase_date} onChange={set('purchase_date')} error={form.errors.purchase_date} />)}
-                            {clearable('purchase_cost', t('assets.field.purchase_cost'), <NumberField id="purchase_cost" label={t('assets.field.purchase_cost')}
-                                value={form.data.purchase_cost} onChange={set('purchase_cost')} error={form.errors.purchase_cost} />)}
-                            {clearable('warranty_months', t('assets.form.warranty_months'), <NumberField id="warranty_months" label={t('assets.form.warranty_months')} step="1" min="0"
-                                value={form.data.warranty_months} onChange={set('warranty_months')} error={form.errors.warranty_months} />)}
-                            {clearable('next_audit_date', t('assets.field.next_audit'), <DateField id="next_audit_date" label={t('assets.field.next_audit')}
-                                value={form.data.next_audit_date} onChange={set('next_audit_date')} error={form.errors.next_audit_date} />)}
-                            {clearable('expected_checkin', t('assets.field.expected_checkin'), <DateField id="expected_checkin" label={t('assets.field.expected_checkin')}
-                                value={form.data.expected_checkin} onChange={set('expected_checkin')} error={form.errors.expected_checkin} />)}
-                        </div>
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <SelectField id="requestable" label={t('assets.field.requestable')} nullable options={YES_NO}
-                                value={form.data.requestable} onChange={(v) => form.setData('requestable', v)} error={form.errors.requestable} />
-                            <SelectField id="archived" label={t('assets.archived')} nullable options={YES_NO}
-                                value={form.data.archived} onChange={(v) => form.setData('archived', v)} error={form.errors.archived} />
-                            <SelectField id="depreciate" label={t('assets.field.depreciate')} nullable options={YES_NO}
-                                value={form.data.depreciate} onChange={(v) => form.setData('depreciate', v)} error={form.errors.depreciate} />
-                        </div>
-                        {clearable('notes', t('common.notes'), <TextareaField id="notes" label={t('assets.bulk.notes_replace')} rows={3}
-                            value={form.data.notes} onChange={set('notes')} error={form.errors.notes} />)}
-                        <FormError message={(form.errors as Record<string, string>).changes} />
-                        <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="ghost" asChild><Link href="/app/assets">{t('common.cancel')}</Link></Button>
-                            <Button type="submit" loading={form.processing} disabled={count === 0 || count > maxAssets}>{t('assets.bulk.update')} {count || ''}</Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </form>
-        </AppLayout>
+            <FormSection title={t('assets.bulk.changes')} description={t('assets.bulk.changes_description')}>
+                <SelectField id="status_id" label={t('common.status')} nullable options={statusOptions}
+                    value={form.data.status_id} onChange={set('status_id')} error={form.errors.status_id} />
+                {clearable('model_id', t('common.model'), <ComboboxField id="model_id" label={t('common.model')} nullable options={modelOptions}
+                    value={form.data.model_id} onChange={set('model_id')} error={form.errors.model_id} />)}
+                {clearable('location_id', t('common.location'), <ComboboxField id="location_id" label={t('common.location')} nullable options={locationOptions}
+                    value={form.data.location_id} onChange={set('location_id')} error={form.errors.location_id} />)}
+                {clearable('rtd_location_id', t('assets.field.default_location'), <ComboboxField id="rtd_location_id" label={t('assets.field.default_location')} nullable options={locationOptions}
+                    value={form.data.rtd_location_id} onChange={set('rtd_location_id')} error={form.errors.rtd_location_id} />)}
+                {clearable('supplier_id', t('common.supplier'), <ComboboxField id="supplier_id" label={t('common.supplier')} nullable options={supplierOptions}
+                    value={form.data.supplier_id} onChange={set('supplier_id')} error={form.errors.supplier_id} />)}
+                {clearable('order_number', t('assets.field.order_number'), <TextField id="order_number" label={t('assets.field.order_number')}
+                    value={form.data.order_number} onChange={set('order_number')} error={form.errors.order_number} />)}
+                {clearable('purchase_date', t('assets.field.purchase_date'), <DateField id="purchase_date" label={t('assets.field.purchase_date')}
+                    value={form.data.purchase_date} onChange={set('purchase_date')} error={form.errors.purchase_date} />)}
+                {clearable('purchase_cost', t('assets.field.purchase_cost'), <NumberField id="purchase_cost" label={t('assets.field.purchase_cost')}
+                    value={form.data.purchase_cost} onChange={set('purchase_cost')} error={form.errors.purchase_cost} />)}
+                {clearable('warranty_months', t('assets.form.warranty_months'), <NumberField id="warranty_months" label={t('assets.form.warranty_months')} step="1" min="0"
+                    value={form.data.warranty_months} onChange={set('warranty_months')} error={form.errors.warranty_months} />)}
+                {clearable('next_audit_date', t('assets.field.next_audit'), <DateField id="next_audit_date" label={t('assets.field.next_audit')}
+                    value={form.data.next_audit_date} onChange={set('next_audit_date')} error={form.errors.next_audit_date} />)}
+                {clearable('expected_checkin', t('assets.field.expected_checkin'), <DateField id="expected_checkin" label={t('assets.field.expected_checkin')}
+                    value={form.data.expected_checkin} onChange={set('expected_checkin')} error={form.errors.expected_checkin} />)}
+                <SelectField id="requestable" label={t('assets.field.requestable')} nullable options={YES_NO}
+                    value={form.data.requestable} onChange={(v) => form.setData('requestable', v)} error={form.errors.requestable} />
+                <SelectField id="archived" label={t('assets.archived')} nullable options={YES_NO}
+                    value={form.data.archived} onChange={(v) => form.setData('archived', v)} error={form.errors.archived} />
+                <SelectField id="depreciate" label={t('assets.field.depreciate')} nullable options={YES_NO}
+                    value={form.data.depreciate} onChange={(v) => form.setData('depreciate', v)} error={form.errors.depreciate} />
+                <div className="md:col-span-2">
+                {clearable('notes', t('common.notes'), <TextareaField id="notes" label={t('assets.bulk.notes_replace')} rows={3}
+                    value={form.data.notes} onChange={set('notes')} error={form.errors.notes} />)}
+                </div>
+                <div className="md:col-span-2">
+                    <FormError message={(form.errors as Record<string, string>).changes} />
+                </div>
+            </FormSection>
+        </FormPage>
     );
 }

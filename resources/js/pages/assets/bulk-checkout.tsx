@@ -1,6 +1,6 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@noix-dev/brix-react';
-import AppLayout from '@/layouts/app-layout';
+import { useForm } from '@inertiajs/react';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
 import { CheckoutFields, checkoutDefaults, type CheckoutData, type CheckoutOptions } from '@/components/assets/checkout-dialogs';
 import { BulkAssetPicker, assetIdsError, type BulkAsset, type SkippedAsset } from '@/components/assets/bulk-asset-picker';
 import { t } from '@/lib/i18n';
@@ -25,6 +25,8 @@ export default function BulkCheckout({ availableAssets, preselectedIds, skipped,
     });
     const count = form.data.asset_ids.length;
     const tooMany = count > maxAssets;
+    const eyebrow = useRecordEyebrow();
+    const hasErrors = Object.keys(form.errors).length > 0;
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -32,31 +34,26 @@ export default function BulkCheckout({ availableAssets, preselectedIds, skipped,
     };
 
     return (
-        <AppLayout title={t('assets.bulk_checkout')} breadcrumbs={[{ label: t('nav.item.assets'), href: '/app/assets' }, { label: t('assets.bulk_checkout') }]}>
-            <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <FormPage
+            title={t('assets.bulk_checkout')} breadcrumbs={[{ label: t('nav.item.assets'), href: '/app/assets' }, { label: t('assets.bulk_checkout') }]}
+            eyebrow={eyebrow} cancelHref="/app/assets" onSubmit={submit}
+            state={saveBarState({ processing: form.processing, isDirty: false, hasErrors })}
+            error={hasErrors ? t('assets.form.has_errors') : undefined}
+            action={{ label: `${t('assets.checkout')} ${count || ''}`, disabled: count === 0 || tooMany }}
+        >
+            <FormSection title={t('common.assets')} description={t('assets.bulk.checkout_description')}>
                 <BulkAssetPicker
+                    bare
                     assets={availableAssets} value={form.data.asset_ids} onChange={(ids) => form.setData('asset_ids', ids)}
                     skipped={skipped} maxAssets={maxAssets} error={assetIdsError(form.errors)}
                     description={t('assets.bulk.checkout_description')}
                     notFoundHint={t('assets.bulk.checkout_not_found')}
                 />
+            </FormSection>
 
-                <Card className="h-fit">
-                    <CardHeader>
-                        <CardTitle>{t('assets.field.check_out_to')}</CardTitle>
-                        <CardDescription>{t('assets.bulk.checkout_card')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <CheckoutFields data={form.data} setData={form.setData} errors={form.errors} options={checkoutOptions} />
-                        <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="ghost" asChild><Link href="/app/assets">{t('common.cancel')}</Link></Button>
-                            <Button type="submit" loading={form.processing} disabled={count === 0 || tooMany}>
-                                {t('assets.checkout')} {count || ''}
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </form>
-        </AppLayout>
+            <FormSection title={t('assets.field.check_out_to')} description={t('assets.bulk.checkout_card')}>
+                <CheckoutFields data={form.data} setData={form.setData} errors={form.errors} options={checkoutOptions} />
+            </FormSection>
+        </FormPage>
     );
 }

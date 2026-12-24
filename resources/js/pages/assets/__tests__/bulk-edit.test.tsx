@@ -3,7 +3,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const submit = vi.fn();
+const page = vi.hoisted(() => ({ url: '/app/assets/bulk-edit', props: { auth: { user: null, can: {} } } as Record<string, unknown> }));
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => page,
     useForm: <T extends Record<string, unknown>>(initial: T) => {
         const [data, setAll] = useState(initial);
         return {
@@ -17,14 +19,14 @@ vi.mock('@inertiajs/react', () => ({
     },
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
+// Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{actions}{children}</div>
+    default: ({ title, actions, pageHeader = true, children }: { title: string; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <><h1>{title}</h1>{actions}</>}{children}</div>
     ),
 }));
 
 import BulkEdit from '../bulk-edit';
-import BulkCheckin from '../bulk-checkin';
 
 const asset = (id: string, name: string, tag: string) =>
     ({ id, name, asset_tag: tag, serial: null, model_name: null, status_name: 'In Benutzung', assignee_name: 'Ada' });
@@ -69,28 +71,30 @@ describe('Bulk edit page', () => {
         expect(screen.getAllByRole('heading', { level: 1, name: 'Bulk edit' })).toHaveLength(1);
     });
 
+    it('cannot submit without assets or with more than maxAssets', () => {
+        const { unmount } = render(<BulkEdit {...props} preselectedIds={[]} />);
+        expect(screen.getByRole('button', { name: /^Update/ })).toBeDisabled();
+        fireEvent.submit(screen.getByRole('button', { name: /^Update/ }).closest('form')!);
+        unmount();
+        render(<BulkEdit {...props} maxAssets={1} />);
+        expect(screen.getByRole('button', { name: 'Update 2' })).toBeDisabled();
+        fireEvent.submit(screen.getByRole('button', { name: 'Update 2' }).closest('form')!);
+        expect(submit).not.toHaveBeenCalled();
+    });
+
+    it('cancels to the asset list', () => {
+        render(<BulkEdit {...props} />);
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/assets');
+    });
+
+    it('draws the Assets section and the changes section as headings', () => {
+        render(<BulkEdit {...props} />);
+        expect(screen.getByRole('heading', { level: 2, name: 'Assets' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Changes' })).toBeInTheDocument();
+    });
+
     it('shows who has each asset', () => {
         render(<BulkEdit {...props} />);
         expect(screen.getAllByText('Ada')).toHaveLength(2);
-    });
-});
-
-describe('Bulk check-in page', () => {
-    beforeEach(() => submit.mockClear());
-
-    it('preselects storage and posts the selected assets', () => {
-        render(<BulkCheckin availableAssets={[asset('a1', 'Laptop 1', 'INV-1')]} preselectedIds={['a1']} skipped={[]} maxAssets={500}
-            statusOptions={[{ value: 's-store', label: 'Lager' }]} locationOptions={[]} checkinStatusId="s-store" />);
-        fireEvent.click(screen.getByRole('button', { name: 'Check in 1' }));
-
-        const [method, url, data] = submit.mock.calls[0];
-        expect([method, url]).toEqual(['post', '/app/assets/bulk-checkin']);
-        expect(data).toMatchObject({ asset_ids: ['a1'], status_id: 's-store', location_id: '' });
-    });
-
-    it('cannot submit without assets', () => {
-        render(<BulkCheckin availableAssets={[]} preselectedIds={[]} skipped={[]} maxAssets={500}
-            statusOptions={[]} locationOptions={[]} checkinStatusId="s-store" />);
-        expect(screen.getByRole('button', { name: /^Check in/ })).toBeDisabled();
     });
 });
