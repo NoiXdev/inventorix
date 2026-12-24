@@ -4,27 +4,29 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 const post = vi.fn();
 const transform = vi.fn();
 const reset = vi.fn();
-const formState = vi.hoisted(() => ({ processing: false, isDirty: false, errors: {} as Record<string, string> }));
-vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ url: '/app/manufacturers/create', props: { auth: { user: null, can: {} } } }),
-    Link: ({ children, href, className }: any) => <a href={href} className={className}>{children}</a>,
-    useForm: (initial: Record<string, unknown>) => {
-        const data: Record<string, unknown> = { ...initial };
-        return {
-            data,
-            setData: (k: string | ((d: Record<string, unknown>) => Record<string, unknown>), v?: unknown) => {
-                if (typeof k === 'function') Object.assign(data, k(data));
-                else data[k] = v;
-            },
-            transform: (fn: unknown) => transform(fn),
-            post: (...a: unknown[]) => post(...a),
-            reset: () => reset(),
-            processing: formState.processing,
-            isDirty: formState.isDirty,
-            errors: formState.errors,
-        };
-    },
-}));
+const formState = vi.hoisted(() => ({ processing: false, isDirty: false, errors: {} as Record<string, string>, data: {} as Record<string, unknown> }));
+vi.mock('@inertiajs/react', async () => {
+    const { useState } = await import('react');
+    return {
+        usePage: () => ({ url: '/app/manufacturers/create', props: { auth: { user: null, can: {} } } }),
+        Link: ({ children, href, className }: any) => <a href={href} className={className}>{children}</a>,
+        useForm: (initial: Record<string, unknown>) => {
+            const [data, setState] = useState<Record<string, unknown>>({ ...initial });
+            formState.data = data;
+            return {
+                data,
+                setData: (k: string | ((d: Record<string, unknown>) => Record<string, unknown>), v?: unknown) =>
+                    setState((d) => (typeof k === 'function' ? { ...d, ...k(d) } : { ...d, [k]: v })),
+                transform: (fn: unknown) => transform(fn),
+                post: (...a: unknown[]) => post(...a),
+                reset: () => reset(),
+                processing: formState.processing,
+                isDirty: formState.isDirty,
+                errors: formState.errors,
+            };
+        },
+    };
+});
 vi.mock('@/layouts/app-layout', () => ({
     default: ({ children }: any) => <div>{children}</div>,
 }));
@@ -114,12 +116,14 @@ describe('ManufacturerForm on the form page', () => {
     });
 
     it('sends the removal of the stored image', () => {
-        renderEdit();
+        const { container } = renderEdit();
+        expect(container.querySelector('img')).not.toBeNull();
         fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+        expect(container.querySelector('img')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
         expect(post).toHaveBeenCalledWith('/app/manufacturers/m1', { forceFormData: true });
         const apply = transform.mock.calls[0][0] as (d: Record<string, unknown>) => Record<string, unknown>;
-        expect(apply({ remove_image: true })).toMatchObject({ _method: 'put', remove_image: '1' });
+        expect(apply(formState.data)).toMatchObject({ _method: 'put', remove_image: '1' });
     });
 
     it('discards changes', () => {
