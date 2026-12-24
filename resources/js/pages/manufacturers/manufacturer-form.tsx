@@ -88,9 +88,11 @@ export function ManufacturerForm({ initial, submitUrl, method, title, breadcrumb
                 <TextField id="support_url" label={t('manufacturers.support_page')}
                     value={form.data.support_url} onChange={(v) => form.setData('support_url', v)}
                     error={form.errors.support_url} />
-                <TextField id="warranty_lookup_url" label={t('manufacturers.warranty_lookup')}
-                    value={form.data.warranty_lookup_url} onChange={(v) => form.setData('warranty_lookup_url', v)}
-                    error={form.errors.warranty_lookup_url} />
+                <div className="md:col-span-2">
+                    <TextField id="warranty_lookup_url" label={t('manufacturers.warranty_lookup')}
+                        value={form.data.warranty_lookup_url} onChange={(v) => form.setData('warranty_lookup_url', v)}
+                        error={form.errors.warranty_lookup_url} />
+                </div>
             </FormSection>
 
             <FormSection title={t('manufacturers.support_contact')}>
