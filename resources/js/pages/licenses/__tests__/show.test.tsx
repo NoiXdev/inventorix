@@ -78,6 +78,14 @@ describe('License page', () => {
         expect(band().querySelector('svg')).not.toBeNull();
     });
 
+    it('counts the expiry day itself as expired, like the list', () => {
+        const d = new Date();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        render(<ShowLicense license={{ ...license, expiration_date: today }} seats={seats} history={[]} />);
+        expect(within(head()).getByText('Expired')).toBeInTheDocument();
+    });
+
     it('badges an expired license in the head, and no other', () => {
         const { unmount } = render(<ShowLicense license={{ ...license, expiration_date: '2000-01-01' }} seats={seats} history={[]} />);
         expect(within(head()).getByText('Expired')).toBeInTheDocument();
@@ -111,7 +119,7 @@ describe('License page', () => {
 
     it('asks before deleting, then deletes /app/licenses/{id}', async () => {
         setCan({ 'licenses.edit': true, 'licenses.delete': true });
-        render(<><ConfirmProvider /><ShowLicense license={license} seats={seats} history={[]} /></>);
+        render(<><ConfirmProvider /><ShowLicense license={license} seats={seats.filter((s) => !s.holder)} history={[]} /></>);
         const buttons = within(head()).getAllByRole('button').filter((b) => !b.closest('[data-slot="status-band"]'));
         expect(buttons[buttons.length - 1]).toHaveAccessibleName('Delete');
         fireEvent.click(buttons[buttons.length - 1]);
@@ -119,6 +127,17 @@ describe('License page', () => {
         expect(del).not.toHaveBeenCalled();
         fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
         await vi.waitFor(() => expect(del).toHaveBeenCalledWith('/app/licenses/l1'));
+    });
+
+    it('draws Delete disabled with the reason while a seat has a holder', () => {
+        setCan({ 'licenses.delete': true });
+        render(<><ConfirmProvider /><ShowLicense license={license} seats={seats} history={[]} /></>);
+        const button = within(head()).getByRole('button', { name: 'Delete' });
+        expect(button).toBeDisabled();
+        expect(button).toHaveAccessibleDescription('Check all seats in before deleting the license.');
+        fireEvent.click(button);
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(del).not.toHaveBeenCalled();
     });
 
     it('draws Delete only with licenses.delete', () => {

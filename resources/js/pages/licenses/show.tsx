@@ -200,7 +200,7 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
         { value: 'history', label: t('history.tab'), panel: <AssetHistory history={history} /> },
     ];
 
-    const expired = license.expiration_date !== null && license.expiration_date < localToday();
+    const expired = license.expiration_date !== null && license.expiration_date <= localToday();
     const state = (
         <span className={license.low ? 'text-destructive inline-flex items-center gap-1 font-medium' : undefined}>
             {license.low && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -218,7 +218,7 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
             actions={(
                 <>
                     {can('licenses.edit') && <Button asChild><Link href={`/app/licenses/${license.id}/edit`}>{t('common.edit')}</Link></Button>}
-                    {can('licenses.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: license.name })} url={`/app/licenses/${license.id}`} />}
+                    {can('licenses.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: license.name })} url={`/app/licenses/${license.id}`} blockedReason={seats.some((s) => s.holder) ? t('licenses.errors.seats_out') : null} />}
                 </>
             )}
             band={(

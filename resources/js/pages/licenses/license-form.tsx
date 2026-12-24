@@ -99,45 +99,49 @@ export function LicenseForm({ initial, options, submitUrl, method, title, breadc
             state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
             error={hasErrors ? t('common.form_has_errors') : undefined}>
             <FormSection title={t('common.general')}>
+                <div className="md:col-span-2">
                     <TextField id="name" label={t('common.name')} required autoFocus value={form.data.name} onChange={set('name')} error={errors.name} />
-                    <NumberField id="seats" label={t('licenses.seats')} required step="1" min="1" value={form.data.seats} onChange={set('seats')} error={errors.seats} />
-                    {canKeys && (
-                        <div className="md:col-span-2">
-                            <TextareaField id="product_key" label={t('licenses.product_key')} rows={2}
-                                value={(form.data as { product_key?: string }).product_key ?? ''} onChange={set('product_key' as never)} error={errors.product_key} />
-                        </div>
-                    )}
-                    <ComboboxField id="category_id" label={t('common.category')} nullable options={options.categoryOptions}
-                        value={form.data.category_id} onChange={set('category_id')} error={errors.category_id} />
-                    <ComboboxField id="manufacturer_id" label={t('common.manufacturer')} nullable options={options.manufacturerOptions}
-                        value={form.data.manufacturer_id} onChange={set('manufacturer_id')} error={errors.manufacturer_id} />
-                    <TextField id="licensed_to_name" label={t('licenses.licensed_to_name')} value={form.data.licensed_to_name} onChange={set('licensed_to_name')} error={errors.licensed_to_name} />
-                    <TextField id="licensed_to_email" label={t('licenses.licensed_to_email')} value={form.data.licensed_to_email} onChange={set('licensed_to_email')} error={errors.licensed_to_email} />
-                    <SwitchField id="reassignable" label={t('licenses.reassignable')} description={t('licenses.reassignable_desc')}
-                        checked={form.data.reassignable} onChange={(v) => form.setData('reassignable', v)} error={errors.reassignable} />
-                    <SwitchField id="maintained" label={t('licenses.maintained')} description={t('licenses.maintained_desc')}
-                        checked={form.data.maintained} onChange={(v) => form.setData('maintained', v)} error={errors.maintained} />
-                    <NumberField id="min_amt" label={t('licenses.min_free_seats')} step="1" min="0" value={form.data.min_amt} onChange={set('min_amt')} error={errors.min_amt} />
-                    <SwitchField id="requestable" label={t('assets.field.requestable')} description={t('licenses.requestable_desc')}
-                        checked={form.data.requestable} onChange={(v) => form.setData('requestable', v)} error={errors.requestable} />
-                </FormSection>
+                </div>
+                <NumberField id="seats" label={t('licenses.seats')} required step="1" min="1" value={form.data.seats} onChange={set('seats')} error={errors.seats} />
+                {canKeys && (
+                    <div className="md:col-span-2">
+                        <TextareaField id="product_key" label={t('licenses.product_key')} rows={2}
+                            value={(form.data as { product_key?: string }).product_key ?? ''} onChange={set('product_key' as never)} error={errors.product_key} />
+                    </div>
+                )}
+                <ComboboxField id="category_id" label={t('common.category')} nullable options={options.categoryOptions}
+                    value={form.data.category_id} onChange={set('category_id')} error={errors.category_id} />
+                <ComboboxField id="manufacturer_id" label={t('common.manufacturer')} nullable options={options.manufacturerOptions}
+                    value={form.data.manufacturer_id} onChange={set('manufacturer_id')} error={errors.manufacturer_id} />
+                <TextField id="licensed_to_name" label={t('licenses.licensed_to_name')} value={form.data.licensed_to_name} onChange={set('licensed_to_name')} error={errors.licensed_to_name} />
+                <TextField id="licensed_to_email" label={t('licenses.licensed_to_email')} value={form.data.licensed_to_email} onChange={set('licensed_to_email')} error={errors.licensed_to_email} />
+                <SwitchField id="reassignable" label={t('licenses.reassignable')} description={t('licenses.reassignable_desc')}
+                    checked={form.data.reassignable} onChange={(v) => form.setData('reassignable', v)} error={errors.reassignable} />
+                <SwitchField id="maintained" label={t('licenses.maintained')} description={t('licenses.maintained_desc')}
+                    checked={form.data.maintained} onChange={(v) => form.setData('maintained', v)} error={errors.maintained} />
+                <NumberField id="min_amt" label={t('licenses.min_free_seats')} step="1" min="0" value={form.data.min_amt} onChange={set('min_amt')} error={errors.min_amt} />
+                <SwitchField id="requestable" label={t('assets.field.requestable')} description={t('licenses.requestable_desc')}
+                    checked={form.data.requestable} onChange={(v) => form.setData('requestable', v)} error={errors.requestable} />
+            </FormSection>
 
             <FormSection title={t('licenses.purchasing_term')}>
-                    <ComboboxField id="supplier_id" label={t('common.supplier')} nullable options={options.supplierOptions}
-                        value={form.data.supplier_id} onChange={set('supplier_id')} error={errors.supplier_id} />
-                    <ComboboxField id="depreciation_id" label={t('licenses.depreciation')} nullable options={options.depreciationOptions}
-                        value={form.data.depreciation_id} onChange={set('depreciation_id')} error={errors.depreciation_id} />
-                    <DateField id="purchase_date" label={t('assets.field.purchase_date')} value={form.data.purchase_date} onChange={set('purchase_date')} error={errors.purchase_date} />
-                    <NumberField id="purchase_cost" label={t('assets.field.purchase_cost')} min="0" value={form.data.purchase_cost} onChange={set('purchase_cost')} error={errors.purchase_cost} />
-                    <TextField id="order_number" label={t('assets.field.order_number')} value={form.data.order_number} onChange={set('order_number')} error={errors.order_number} />
-                    <TextField id="purchase_order" label={t('licenses.purchase_order')} value={form.data.purchase_order} onChange={set('purchase_order')} error={errors.purchase_order} />
-                    <DateField id="expiration_date" label={t('licenses.expiration_date')} value={form.data.expiration_date} onChange={set('expiration_date')} error={errors.expiration_date} />
-                    <DateField id="termination_date" label={t('licenses.termination_date')} value={form.data.termination_date} onChange={set('termination_date')} error={errors.termination_date} />
-                </FormSection>
+                <ComboboxField id="supplier_id" label={t('common.supplier')} nullable options={options.supplierOptions}
+                    value={form.data.supplier_id} onChange={set('supplier_id')} error={errors.supplier_id} />
+                <ComboboxField id="depreciation_id" label={t('licenses.depreciation')} nullable options={options.depreciationOptions}
+                    value={form.data.depreciation_id} onChange={set('depreciation_id')} error={errors.depreciation_id} />
+                <DateField id="purchase_date" label={t('assets.field.purchase_date')} value={form.data.purchase_date} onChange={set('purchase_date')} error={errors.purchase_date} />
+                <NumberField id="purchase_cost" label={t('assets.field.purchase_cost')} min="0" value={form.data.purchase_cost} onChange={set('purchase_cost')} error={errors.purchase_cost} />
+                <TextField id="order_number" label={t('assets.field.order_number')} value={form.data.order_number} onChange={set('order_number')} error={errors.order_number} />
+                <TextField id="purchase_order" label={t('licenses.purchase_order')} value={form.data.purchase_order} onChange={set('purchase_order')} error={errors.purchase_order} />
+                <DateField id="expiration_date" label={t('licenses.expiration_date')} value={form.data.expiration_date} onChange={set('expiration_date')} error={errors.expiration_date} />
+                <DateField id="termination_date" label={t('licenses.termination_date')} value={form.data.termination_date} onChange={set('termination_date')} error={errors.termination_date} />
+            </FormSection>
 
             <FormSection title={t('common.notes')}>
+                <div className="md:col-span-2">
                     <TextareaField id="notes" label={t('common.notes')} rows={5} value={form.data.notes} onChange={set('notes')} error={errors.notes} />
-                </FormSection>
+                </div>
+            </FormSection>
         </FormPage>
     );
 }
