@@ -1,9 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import {
-    Badge, Button, Callout, Card, CardContent, CardDescription, CardHeader, CardTitle,
-    Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@noix-dev/brix-react';
+import { useForm } from '@inertiajs/react';
+import { Badge, Callout } from '@noix-dev/brix-react';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { UserPicker } from '@/components/form/user-picker';
@@ -66,75 +64,59 @@ export default function KitCheckout({ kit, lines, blocked, userOptions, userCrea
     const typeLabel = (type: LineType | null) => lineTypes().find((o) => o.value === type)?.label ?? '—';
     const complete = form.data.user_id !== '' && chosen.length === modelLines.reduce((n, l) => n + l.qty, 0);
 
-    return (
-        <AppLayout title={t('kits.checkout_title', { name: kit.name })} breadcrumbs={[{ label: t('nav.item.kits'), href: '/app/kits' }, { label: kit.name, href: `/app/kits/${kit.id}` }, { label: t('kits.checkout') }]}>
-            {blocked.length > 0 && (
-                <Callout role="alert" tone="danger" title={t('kits.blocked')} className="mb-4">
-                    <ul className="list-disc pl-5">{blocked.map((b) => <li key={b}>{b}</li>)}</ul>
-                </Callout>
-            )}
+    const eyebrow = useRecordEyebrow(kit.name, `/app/kits/${kit.id}`);
+    const hasErrors = Object.keys(form.errors).length > 0;
 
-            <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-                <div className="space-y-4">
+    return (
+        <FormPage
+            title={t('kits.checkout_title', { name: kit.name })}
+            breadcrumbs={[{ label: t('nav.item.kits'), href: '/app/kits' }, { label: kit.name, href: `/app/kits/${kit.id}` }, { label: t('kits.checkout') }]}
+            eyebrow={eyebrow} cancelHref={`/app/kits/${kit.id}`} onSubmit={submit}
+            state={saveBarState({ processing: form.processing, isDirty: false, hasErrors })}
+            error={hasErrors ? t('common.form_has_errors') : undefined}
+            action={{ label: t('kits.checkout_kit'), disabled: blocked.length > 0 || !complete }}
+        >
+            <FormSection title={t('kits.contents')}>
+                <div className="space-y-3 md:col-span-2">
+                    {blocked.length > 0 && (
+                        <Callout role="alert" tone="danger" title={t('kits.blocked')}>
+                            <ul className="list-disc pl-5">{blocked.map((b) => <li key={b}>{b}</li>)}</ul>
+                        </Callout>
+                    )}
                     <FormError message={errors.kit} />
                     {modelLines.map((line) => (
-                        <Card key={line.id}>
-                            <CardHeader>
-                                <CardTitle>{line.name ?? '—'} × {line.qty}</CardTitle>
-                                <CardDescription>{line.available ? t('kits.stock_available', { stock: line.stock }) : t('common.deleted')}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                {assets[line.id].map((value, slot) => (
-                                    <ComboboxField key={slot} id={`asset_${line.id}_${slot}`} label={`${line.name ?? t('common.asset')} ${slot + 1}`} nullable
-                                        options={(line.candidates ?? []).filter((o) => o.value === value || !chosen.includes(o.value))}
-                                        value={value} onChange={(v) => setAsset(line.id, slot, v)} />
-                                ))}
-                            </CardContent>
-                        </Card>
+                        <div key={line.id} className="space-y-3 rounded-lg border border-border p-4">
+                            <div>
+                                <p className="font-medium">{line.name ?? '—'} × {line.qty}</p>
+                                <p className="text-sm text-muted-foreground">{line.available ? t('kits.stock_available', { stock: line.stock }) : t('common.deleted')}</p>
+                            </div>
+                            {assets[line.id].map((value, slot) => (
+                                <ComboboxField key={slot} id={`asset_${line.id}_${slot}`} label={`${line.name ?? t('common.asset')} ${slot + 1}`} nullable
+                                    options={(line.candidates ?? []).filter((o) => o.value === value || !chosen.includes(o.value))}
+                                    value={value} onChange={(v) => setAsset(line.id, slot, v)} />
+                            ))}
+                        </div>
                     ))}
                     <FormError message={errors.assets} />
-                    {otherLines.length > 0 && (
-                        <Card>
-                            <CardContent>
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow><TableHead>{t('common.type')}</TableHead><TableHead>{t('common.item')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('kits.stock')}</TableHead></TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {otherLines.map((l) => (
-                                            <TableRow key={l.id}>
-                                                <TableCell>{typeLabel(l.type)}</TableCell>
-                                                <TableCell>{l.name ?? '—'}</TableCell>
-                                                <TableCell>{l.qty}</TableCell>
-                                                <TableCell>
-                                                    <Badge tone={l.available && l.stock >= l.qty ? 'neutral' : 'danger'}>{l.available ? t('kits.in_stock', { stock: l.stock }) : t('common.deleted')}</Badge>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </CardContent>
-                        </Card>
-                    )}
-                </div>
-
-                <Card className="h-fit">
-                    <CardHeader>
-                        <CardTitle>{t('kits.checkout')}</CardTitle>
-                        <CardDescription>{t('kits.checkout_desc')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <UserPicker id="user_id" label={t('common.user')} options={userOptions} createUrl={userCreateUrl}
-                            value={form.data.user_id} onChange={(v) => form.setData('user_id', v)} error={errors.user_id} />
-                        <TextareaField id="note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
-                            hint={t('kits.note_hint', { name: kit.name })} />
-                        <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="ghost" asChild><Link href={`/app/kits/${kit.id}`}>{t('common.cancel')}</Link></Button>
-                            <Button type="submit" loading={form.processing} disabled={blocked.length > 0 || !complete}>{t('kits.checkout_kit')}</Button>
+                    {otherLines.map((l) => (
+                        <div key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border p-4">
+                            <span className="text-sm text-muted-foreground">{typeLabel(l.type)}</span>
+                            <span className="font-medium">{l.name ?? '—'}</span>
+                            <span>× {l.qty}</span>
+                            <span className="ml-auto">
+                                <Badge tone={l.available && l.stock >= l.qty ? 'neutral' : 'danger'}>{l.available ? t('kits.in_stock', { stock: l.stock }) : t('common.deleted')}</Badge>
+                            </span>
                         </div>
-                    </CardContent>
-                </Card>
-            </form>
-        </AppLayout>
+                    ))}
+                </div>
+            </FormSection>
+
+            <FormSection title={t('kits.checkout')} description={t('kits.checkout_desc')}>
+                <UserPicker id="user_id" label={t('common.user')} options={userOptions} createUrl={userCreateUrl}
+                    value={form.data.user_id} onChange={(v) => form.setData('user_id', v)} error={errors.user_id} />
+                <TextareaField id="note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
+                    hint={t('kits.note_hint', { name: kit.name })} />
+            </FormSection>
+        </FormPage>
     );
 }

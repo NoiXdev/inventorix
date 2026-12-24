@@ -12,6 +12,10 @@ return [
     'contents' => 'Contents',
     'contents_desc' => 'What is checked out together when this kit is used.',
     'empty' => 'The kit is empty.',
+    'band' => [
+        'ready' => 'All :count items available',
+        'missing' => ':missing of :count items no longer exist',
+    ],
     'remove_line' => 'Remove line',
     'add_line' => 'Add line',
     'available' => 'Available',

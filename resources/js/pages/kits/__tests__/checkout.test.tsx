@@ -13,14 +13,15 @@ vi.mock('@inertiajs/react', () => ({
             transform: (fn: (d: T) => unknown) => { transform.current = fn; },
             post: (url: string) => post(url, transform.current(data)),
             processing: false,
+            isDirty: false,
             errors: {},
         };
     },
     Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
-    usePage: () => ({ props: {} }),
+    usePage: () => ({ url: '/app/kits/k1/checkout', props: {} }),
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, children }: { title: string; children: React.ReactNode }) => <div><h1>{title}</h1>{children}</div>,
+    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 import KitCheckout from '../checkout';
@@ -75,6 +76,22 @@ describe('Kit check-out page', () => {
         expect(post).toHaveBeenCalledWith('/app/kits/k1/checkout', { user_id: 'u1', assets: { l1: ['a1', 'a3'] }, note: '' });
     });
 
+    it('draws the lines and the user fields in two sections', () => {
+        render(<KitCheckout {...props} />);
+        expect(screen.getByRole('heading', { name: 'Contents' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Check out' })).toBeInTheDocument();
+        expect(screen.getByText('ThinkPad × 2')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/kits/k1');
+    });
+
+    it('disables the task button until a user is chosen', () => {
+        render(<KitCheckout {...props} />);
+        expect(screen.getByRole('button', { name: 'Check out kit' })).toBeDisabled();
+        fireEvent.click(screen.getByLabelText('User'));
+        fireEvent.click(screen.getByRole('option', { name: 'Nina New' }));
+        expect(screen.getByRole('button', { name: 'Check out kit' })).toBeEnabled();
+    });
+
     it('shows blockers and disables submit', () => {
         render(<KitCheckout {...props} blocked={['You may not check out licenses.']} />);
         const alert = screen.getByRole('alert');
@@ -82,6 +99,11 @@ describe('Kit check-out page', () => {
         expect(alert).toHaveTextContent('The kit cannot be checked out:');
         expect(alert).toHaveTextContent('You may not check out licenses.');
         expect(screen.getByRole('button', { name: 'Check out kit' })).toBeDisabled();
+    });
+
+    it('shows no blocked callout when nothing blocks the kit', () => {
+        render(<KitCheckout {...props} />);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('warns about lines without enough stock', () => {

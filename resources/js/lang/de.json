@@ -2141,6 +2141,8 @@
     "imports.warnings.product_keys_ignored": "Produktschlüssel werden nur mit der Berechtigung importiert, sie zu sehen; sie wurden ignoriert",
     "kits.add_line": "Position hinzufügen",
     "kits.available": "Verfügbar",
+    "kits.band.missing": ":missing von :count Positionen gibt es nicht mehr",
+    "kits.band.ready": "Alle :count Positionen verfügbar",
     "kits.blocked": "Das Kit kann nicht ausgegeben werden:",
     "kits.checkout": "Ausgeben",
     "kits.checkout_desc": "Alles wird gemeinsam ausgegeben. Schlägt ein Gegenstand fehl, wird nichts geändert.",

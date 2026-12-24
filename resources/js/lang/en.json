@@ -2141,6 +2141,8 @@
     "imports.warnings.product_keys_ignored": "product keys are only imported with the permission to see them; they were ignored",
     "kits.add_line": "Add line",
     "kits.available": "Available",
+    "kits.band.missing": ":missing of :count items no longer exist",
+    "kits.band.ready": "All :count items available",
     "kits.blocked": "The kit cannot be checked out:",
     "kits.checkout": "Check out",
     "kits.checkout_desc": "Everything is checked out together. If one item fails, nothing is changed.",

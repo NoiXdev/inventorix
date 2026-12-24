@@ -12,6 +12,10 @@ return [
     'contents' => 'Inhalt',
     'contents_desc' => 'Was gemeinsam ausgegeben wird, wenn dieses Kit verwendet wird.',
     'empty' => 'Das Kit ist leer.',
+    'band' => [
+        'ready' => 'Alle :count Positionen verfügbar',
+        'missing' => ':missing von :count Positionen gibt es nicht mehr',
+    ],
     'remove_line' => 'Position entfernen',
     'add_line' => 'Position hinzufügen',
     'available' => 'Verfügbar',
