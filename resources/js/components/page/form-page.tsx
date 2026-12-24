@@ -85,7 +85,7 @@ export function FormPage({
                     {action ? (
                         <div
                             data-slot="task-bar"
-                            className="bg-card border-border sticky bottom-0 z-10 flex items-center gap-3 rounded-b-xl border-t px-[18px] pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-8px_rgb(0_0_0/0.15)]"
+                            className="bg-card border-border sticky bottom-0 z-10 flex items-center gap-3 rounded-b-xl border-t px-[18px] pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]"
                         >
                             {state === 'error' && error && (
                                 <p role="alert" className="text-destructive text-[13px]">
