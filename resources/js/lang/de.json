@@ -2528,7 +2528,6 @@
     "status_labels.used_by_handovers": "Von Übergaben verwendet",
     "stock.available_qty": "Verfügbar / Menge",
     "stock.available_quantity": "Verfügbar / Menge",
-    "stock.checked_out_tab": "Ausgegeben (:count)",
     "stock.checked_out_to": "Ausgegeben an",
     "stock.checkin_unit": "Einheit von :name zurücknehmen",
     "stock.checkin_unit_title": "Einheit von :name zurücknehmen?",

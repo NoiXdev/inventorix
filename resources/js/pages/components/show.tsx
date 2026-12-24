@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, LogIn, LogOut } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, EmptyState, Tabs,
-    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
+    Badge, Button, DescriptionList, Dialog, EmptyState, RecordAvatar,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
+import { DetailPage, type DetailTab } from '@/components/page/detail-page';
+import { DeleteAction } from '@/components/page/delete-action';
+import { FactGrid, FactGroup } from '@/components/page/fact-group';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { NumberField } from '@/components/form/number-field';
 import { TextareaField } from '@/components/form/textarea-field';
@@ -13,6 +15,9 @@ import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-histo
 import { ComponentCheckinDialog } from '@/components/components/component-checkin-dialog';
 import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
+import { blockedSignal } from '@/lib/signals';
+import { initialsOf } from '@/lib/text';
 import { t } from '@/lib/i18n';
 
 type Option = { value: string; label: string };
@@ -40,12 +45,15 @@ interface Props {
     checkoutOptions?: Option[] | null;
 }
 
-/** A fact whose value is drawn by the page (a multi-line text) rather than as text. */
-type Fact = DescriptionItem & { node?: React.ReactNode };
+/** Why this component cannot be checked out right now. */
+function checkoutBlocker(component: ComponentRecord): string | null {
+    return component.remaining === 0 ? t('stock.none_left') : null;
+}
 
 function CheckoutDialog({ component, options }: { component: ComponentRecord; options?: Option[] | null }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ asset_id: '', qty: '1', note: '' });
+    const blocker = checkoutBlocker(component);
     const openDialog = () => {
         setOpen(true);
         if (!options) router.reload({ only: ['checkoutOptions'] });
@@ -57,9 +65,9 @@ function CheckoutDialog({ component, options }: { component: ComponentRecord; op
 
     return (
         <>
-            <DisabledReason reason={component.remaining === 0 ? t('stock.none_left') : null}>
+            <DisabledReason reason={blocker}>
                 {(describedBy) => (
-                    <Button variant="outline" onClick={openDialog} disabled={component.remaining === 0} aria-describedby={describedBy}>
+                    <Button variant="outline" onClick={openDialog} disabled={blocker !== null} aria-describedby={describedBy}>
                         <LogOut className="h-4 w-4" /> {t('assets.checkout')}
                     </Button>
                 )}
@@ -89,112 +97,101 @@ function CheckoutDialog({ component, options }: { component: ComponentRecord; op
 export default function ShowComponent({ component, checkouts, history, checkoutOptions }: Props) {
     const can = useCan();
     const [checkingIn, setCheckingIn] = useState<Checkout | null>(null);
+    const title = component.name;
+    const eyebrow = useRecordEyebrow();
 
-    const summary = (
-        <Card>
-            <CardContent className="space-y-4">
-                {component.image_url && <img src={component.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
-                <DescriptionList columns={1} items={[
+    const overview = (
+        <div className="space-y-5">
+            <FactGrid>
+                <FactGroup title={t('common.general')} items={[
                     { label: t('common.category'), value: component.category_name },
                     { label: t('common.manufacturer'), value: component.manufacturer_name },
                     { label: t('stock.model_number'), value: component.model_number },
                     { label: t('stock.serial_number'), value: component.serial },
                     { label: t('common.location'), value: component.location_name },
                 ]} />
-            </CardContent>
-        </Card>
+                <FactGroup title={t('stock.stock')} items={[
+                    { label: t('stock.available_quantity'), value: `${component.remaining} / ${component.qty}` },
+                    { label: t('stock.min_qty'), value: component.min_amt },
+                ]} />
+                <FactGroup title={t('stock.purchasing')} items={[
+                    { label: t('common.supplier'), value: component.supplier_name },
+                    { label: t('assets.field.purchase_date'), value: component.purchase_date },
+                    { label: t('assets.field.purchase_cost'), value: component.purchase_cost },
+                    { label: t('assets.field.order_number'), value: component.order_number },
+                ]} />
+            </FactGrid>
+            {component.notes && (
+                <DescriptionList items={[
+                    { label: t('common.notes'), value: component.notes },
+                ]} value={() => <span className="min-w-0 break-words whitespace-pre-line">{component.notes}</span>} />
+            )}
+        </div>
     );
 
-    const checkoutList = (
-        <Card>
-            <CardContent>
-                {checkouts.length === 0 ? (
-                    <EmptyState size="block" title={t('stock.nothing_checked_out')} />
-                ) : (
-                    <Table>
-                        <TableHeader>
-                            <TableRow><TableHead>{t('common.asset')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('stock.since')}</TableHead><TableHead>{t('common.note')}</TableHead><TableHead /></TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {checkouts.map((c) => (
-                                <TableRow key={c.id}>
-                                    <TableCell>{c.asset.url ? <Link href={c.asset.url} className="hover:underline">{c.asset.name}</Link> : (c.asset.name ?? '—')}</TableCell>
-                                    <TableCell>{c.qty}</TableCell>
-                                    <TableCell>{c.checked_out_at ?? '—'}</TableCell>
-                                    <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
-                                    <TableCell className="text-right">
-                                        {can('components.checkin') && (
-                                            <Button size="sm" variant="ghost" aria-label={t('components.checkin_from', { name: c.asset.name ?? t('components.this_asset') })} onClick={() => setCheckingIn(c)}>
-                                                <LogIn className="h-4 w-4" /> {t('assets.checkin')}
-                                            </Button>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                )}
-            </CardContent>
-        </Card>
+    const checkoutList = checkouts.length === 0 ? (
+        <EmptyState size="block" title={t('stock.nothing_checked_out')} />
+    ) : (
+        <Table>
+            <TableHeader>
+                <TableRow><TableHead>{t('common.asset')}</TableHead><TableHead>{t('common.quantity')}</TableHead><TableHead>{t('stock.since')}</TableHead><TableHead>{t('common.note')}</TableHead><TableHead /></TableRow>
+            </TableHeader>
+            <TableBody>
+                {checkouts.map((c) => (
+                    <TableRow key={c.id}>
+                        <TableCell>{c.asset.url ? <Link href={c.asset.url} className="hover:underline">{c.asset.name}</Link> : (c.asset.name ?? '—')}</TableCell>
+                        <TableCell>{c.qty}</TableCell>
+                        <TableCell>{c.checked_out_at ?? '—'}</TableCell>
+                        <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
+                        <TableCell className="text-right">
+                            {can('components.checkin') && (
+                                <Button size="sm" variant="ghost" aria-label={t('components.checkin_from', { name: c.asset.name ?? t('components.this_asset') })} onClick={() => setCheckingIn(c)}>
+                                    <LogIn className="h-4 w-4" /> {t('assets.checkin')}
+                                </Button>
+                            )}
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
     );
 
-    const detailsFacts: Fact[] = [
-        { label: t('stock.available_quantity'), value: `${component.remaining} / ${component.qty}` },
-        { label: t('stock.min_qty'), value: component.min_amt },
-        { label: t('common.supplier'), value: component.supplier_name },
-        { label: t('assets.field.purchase_date'), value: component.purchase_date },
-        { label: t('assets.field.purchase_cost'), value: component.purchase_cost },
-        { label: t('assets.field.order_number'), value: component.order_number },
-        ...(component.notes ? [{ label: t('common.notes'), value: component.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{component.notes}</span> }] : []),
+    const tabs: DetailTab[] = [
+        { value: 'overview', label: t('detail.overview'), panel: overview },
+        { value: 'checkouts', label: t('stock.tab.checked_out'), count: checkouts.length, panel: checkoutList },
     ];
-
-    const details = (
-        <Card>
-            <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
-            <CardContent>
-                <DescriptionList
-                    items={detailsFacts}
-                    value={(item) => (item as Fact).node}
-                />
-            </CardContent>
-        </Card>
-    );
-
-    const tabs: TabItem[] = [
-        { value: 'checkouts', label: t('stock.checked_out_tab', { count: checkouts.length }) },
-        { value: 'details', label: t('common.details') },
-        { value: 'history', label: t('history.tab') },
+    const activity: DetailTab[] = [
+        { value: 'history', label: t('history.tab'), panel: <AssetHistory history={history} /> },
     ];
 
     return (
-        <AppLayout
-            title={component.name}
-            breadcrumbs={[{ label: t('components.title'), href: '/app/components' }, { label: component.name }]}
-            badges={(
-                <Badge tone={component.low_stock ? 'danger' : 'neutral'}>
-                    {component.low_stock && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{t('stock.of_available', { remaining: component.remaining, qty: component.qty })}
-                </Badge>
-            )}
-            actions={(
-                <>
-                    {can('components.checkout') && <CheckoutDialog component={component} options={checkoutOptions} />}
-                    {can('components.edit') && <Button asChild><Link href={`/app/components/${component.id}/edit`}>{t('common.edit')}</Link></Button>}
-                </>
-            )}
-        >
-            <DetailLayout nav={summary}>
-                <Tabs
-                    className="gap-4"
-                    listLabel={t('components.sections')}
-                    items={tabs}
-                    defaultValue="checkouts"
-                    panels={{ checkouts: checkoutList, details, history: <AssetHistory history={history} /> }}
-                />
-            </DetailLayout>
+        <>
+            <DetailPage
+                title={title}
+                breadcrumbs={[{ label: t('components.title'), href: '/app/components' }, { label: title }]}
+                eyebrow={eyebrow}
+                leading={<RecordAvatar src={component.image_url ?? undefined} initials={initialsOf(title)} />}
+                badges={(
+                    <Badge tone={component.low_stock ? 'danger' : 'neutral'}>
+                        {component.low_stock && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{t('stock.of_available', { remaining: component.remaining, qty: component.qty })}
+                    </Badge>
+                )}
+                actions={(
+                    <>
+                        {can('components.checkout') && <CheckoutDialog component={component} options={checkoutOptions} />}
+                        {can('components.edit') && <Button asChild><Link href={`/app/components/${component.id}/edit`}>{t('common.edit')}</Link></Button>}
+                        {can('components.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: title })} url={`/app/components/${component.id}`} />}
+                    </>
+                )}
+                signals={can('components.checkout') ? blockedSignal(checkoutBlocker(component)) : undefined}
+                tabs={tabs}
+                activity={activity}
+                listLabel={t('components.sections')}
+            />
 
             {checkingIn && (
                 <ComponentCheckinDialog rowId={checkingIn.id} qty={checkingIn.qty} where={checkingIn.asset.name ?? t('components.this_asset')} onClose={() => setCheckingIn(null)} />
             )}
-        </AppLayout>
+        </>
     );
 }

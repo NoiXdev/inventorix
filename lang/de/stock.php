@@ -22,7 +22,6 @@ return [
     'holder' => ':type: :name',
     'former_holder' => 'Früherer Inhaber',
     'this_holder' => 'diesem Inhaber',
-    'checked_out_tab' => 'Ausgegeben (:count)',
     'tab' => [
         'checked_out' => 'Ausgegeben',
     ],

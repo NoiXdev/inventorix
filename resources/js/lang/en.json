@@ -2528,7 +2528,6 @@
     "status_labels.used_by_handovers": "Used by handovers",
     "stock.available_qty": "Available / qty",
     "stock.available_quantity": "Available / quantity",
-    "stock.checked_out_tab": "Checked out (:count)",
     "stock.checked_out_to": "Checked out to",
     "stock.checkin_unit": "Check in the unit of :name",
     "stock.checkin_unit_title": "Check in the unit of :name?",
