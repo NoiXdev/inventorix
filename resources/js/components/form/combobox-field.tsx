@@ -22,6 +22,7 @@ export function ComboboxField({ id, label, value, onChange, options, error, requ
             {(field) => (
                 <SearchSelect
                     {...field.attrs}
+                    className="min-w-0"
                     options={options}
                     value={value === '' ? null : value}
                     onValueChange={(v) => onChange(v === null ? '' : String(v))}

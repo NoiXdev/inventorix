@@ -49,4 +49,9 @@ describe('ComboboxField', () => {
         render(<ComboboxField id="p" label="Person" value="" onChange={() => {}} options={options} hint="Empty: nobody." />);
         expect(screen.getByLabelText('Person')).toHaveAccessibleDescription('Empty: nobody.');
     });
+
+    it('lets the select shrink inside its column', () => {
+        render(<ComboboxField id="p" label="Person" value="" onChange={() => {}} options={options} />);
+        expect(screen.getByLabelText('Person').closest('.relative')).toHaveClass('min-w-0');
+    });
 });
