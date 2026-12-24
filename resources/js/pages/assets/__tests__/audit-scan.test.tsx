@@ -9,11 +9,13 @@ vi.mock('axios', () => ({
     },
 }));
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ url: '/app/assets/audit', props: {} }),
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
+// Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{actions}{children}</div>
+    default: ({ title, actions, pageHeader = true, children }: { title: string; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <><h1>{title}</h1>{actions}</>}{children}</div>
     ),
 }));
 
@@ -39,6 +41,14 @@ describe('Audit scan page', () => {
         expect(screen.getByText('1 asset audited in this session.')).toBeInTheDocument();
         expect(screen.getByLabelText('Asset tag or serial')).toHaveValue('');
         expect(screen.getAllByRole('heading', { level: 1, name: 'Audit' })).toHaveLength(1);
+    });
+
+    it('lays the page out as one card with a section per block', () => {
+        render(<AuditScan locationOptions={[]} nextAuditDate={null} />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('heading', { level: 2, name: 'For every scanned asset' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Scan' })).toBeInTheDocument();
+        expect(document.querySelectorAll('[data-slot="form-section"]')).toHaveLength(2);
     });
 
     it('shows the server message for a failed scan and does not count it', async () => {
