@@ -13,6 +13,8 @@ use App\Models\Maintenance;
 use App\Models\Manufacturer;
 use App\Models\StatusLabel;
 use App\Models\User;
+use App\Settings\AlertSettings;
+use App\Settings\WarrantySettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -218,6 +220,41 @@ class AssetControllerTest extends TestCase
                     ->where('type', 'document')->where('original_name', 'z.pdf')
                     ->where('size_label', '2 KB')->has('url')->etc())
                 ->has('attachmentCategoryOptions')
+                ->etc());
+    }
+
+    public function test_show_returns_signal_windows(): void
+    {
+        $alerts = app(AlertSettings::class);
+        $alerts->audit_warning_days = 14;
+        $alerts->checkin_warning_days = 7;
+        $alerts->save();
+        $warranty = app(WarrantySettings::class);
+        $warranty->lead_days = [30, 90, 60];
+        $warranty->save();
+        $asset = Asset::factory()->create();
+
+        $this->actingAs(User::factory()->superuser()->create(['login_enabled' => true]))
+            ->get("/app/assets/{$asset->id}")
+            ->assertInertia(fn (Assert $p) => $p
+                ->component('assets/show')
+                ->where('signalWindows.audit', 14)
+                ->where('signalWindows.checkin', 7)
+                ->where('signalWindows.warranty', 90)
+                ->etc());
+    }
+
+    public function test_show_signal_windows_warranty_is_zero_without_lead_days(): void
+    {
+        $warranty = app(WarrantySettings::class);
+        $warranty->lead_days = [];
+        $warranty->save();
+        $asset = Asset::factory()->create();
+
+        $this->actingAs(User::factory()->superuser()->create(['login_enabled' => true]))
+            ->get("/app/assets/{$asset->id}")
+            ->assertInertia(fn (Assert $p) => $p
+                ->where('signalWindows.warranty', 0)
                 ->etc());
     }
 

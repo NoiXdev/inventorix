@@ -32,6 +32,7 @@ use App\Support\Assets\CheckoutOptions;
 use App\Support\CustomFields\AssetCustomFields;
 use App\Support\Import\ImportRegistry;
 use App\Support\Locale\Formats;
+use App\Support\SignalWindows;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -168,6 +169,7 @@ class AssetController extends Controller
         $props = [
             'asset' => $this->detail($asset, $request->user()->can('maintenances.view')),
             'history' => AssetHistory::for($asset),
+            'signalWindows' => SignalWindows::current(),
             'licenses' => $request->user()->can('licenses.view') ? LicenseSeat::heldBy($asset) : null,
             'accessories' => $request->user()->can('accessories.view') ? AccessoryCheckout::heldBy($asset) : null,
             'components' => $request->user()->can('components.view') ? ComponentAsset::installedIn($asset) : null,
