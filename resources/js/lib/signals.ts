@@ -9,7 +9,7 @@ export interface SignalWindows {
 }
 
 export interface Signal {
-    key: 'audit' | 'checkin' | 'warranty';
+    key: 'audit' | 'checkin' | 'warranty' | 'blocked';
     tone: 'danger' | 'warning';
     text: string;
 }
@@ -31,13 +31,13 @@ function dayNumber(iso: string): number | null {
 }
 
 /** The text keys of each signal: before today, then from today to the end of the window. */
-const TEXTS: Record<Signal['key'], { danger: string; warning: string }> = {
+const TEXTS: Record<Exclude<Signal['key'], 'blocked'>, { danger: string; warning: string }> = {
     audit: { danger: 'signals.audit.overdue', warning: 'signals.audit.due' },
     checkin: { danger: 'signals.checkin.overdue', warning: 'signals.checkin.due' },
     warranty: { danger: 'signals.warranty.ended', warning: 'signals.warranty.ending' },
 };
 
-function signalFor(key: Signal['key'], iso: string | null, window: number, today: number): Signal | null {
+function signalFor(key: Exclude<Signal['key'], 'blocked'>, iso: string | null, window: number, today: number): Signal | null {
     if (!iso) return null;
     const day = dayNumber(iso);
     if (day === null) return null;
@@ -62,4 +62,16 @@ export function assetSignals(dates: SignalDates, windows: SignalWindows, today: 
         signalFor('checkin', dates.expectedCheckin, windows.checkin, now),
         signalFor('warranty', dates.warrantyEnd, windows.warranty, now),
     ].filter((signal): signal is Signal => signal !== null);
+}
+
+/** An action refused right now, as a signal: one warning carrying the reason, nothing without one. */
+export function blockedSignal(reason: string | null): Signal[] {
+    return reason === null ? [] : [{ key: 'blocked', tone: 'warning', text: reason }];
+}
+
+/** The browser's own calendar day as yyyy-mm-dd; `toISOString()` would give the UTC day. */
+export function localToday(): string {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

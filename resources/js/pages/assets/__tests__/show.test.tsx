@@ -193,8 +193,21 @@ describe('ShowAsset status band and signals', () => {
     });
 
     it('shows no signal row when nothing is due', () => {
-        render(<ShowAsset {...withAsset({ expected_checkin: null })} />);
+        render(<ShowAsset {...withAsset({ archived: false, next_audit_date: null, expected_checkin: null })} />);
         expect(document.querySelector('[data-slot="signal-row"]')).toBeNull();
+    });
+});
+
+describe('ShowAsset delete', () => {
+    it('draws Delete last in the head only with assets.delete', () => {
+        setCan({ 'assets.edit': true });
+        const { unmount } = render(<ShowAsset {...props} />);
+        expect(within(head()).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+        unmount();
+        setCan({ 'assets.edit': true, 'assets.delete': true });
+        render(<ShowAsset {...props} />);
+        const buttons = within(head()).getAllByRole('button').filter((b) => !b.closest('[data-slot="status-band"]'));
+        expect(buttons[buttons.length - 1]).toHaveAccessibleName('Delete');
     });
 });
 

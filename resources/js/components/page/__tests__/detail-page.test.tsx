@@ -144,3 +144,28 @@ describe('StatusBand', () => {
         expect(screen.getByRole('button', { name: 'Check in' })).toBeInTheDocument();
     });
 });
+
+describe('DetailPage with one tab', () => {
+    it('draws the panel without a tab bar', () => {
+        visit('');
+        render(<DetailPage {...base} tabs={[tabs[0]]} />);
+        expect(screen.queryByRole('tablist', { name: 'Asset sections' })).not.toBeInTheDocument();
+        expect(screen.getByText('overview panel')).toBeInTheDocument();
+    });
+});
+
+describe('SignalRow tint', () => {
+    const row = () => document.querySelector('[data-slot="signal-row"]') as HTMLElement;
+
+    it('is destructive when any signal is danger', () => {
+        render(<SignalRow signals={[{ key: 'audit', tone: 'danger', text: 'Overdue' }, { key: 'warranty', tone: 'warning', text: 'Ending' }]} />);
+        expect(row().className).toContain('var(--destructive)');
+        expect(row().className).not.toContain('var(--warning)');
+    });
+
+    it('is warning when all signals are warnings, also for a blocked one', () => {
+        render(<SignalRow signals={[{ key: 'blocked', tone: 'warning', text: 'None left' }]} />);
+        expect(row().className).toContain('var(--warning)');
+        expect(screen.getByText('None left')).toBeInTheDocument();
+    });
+});

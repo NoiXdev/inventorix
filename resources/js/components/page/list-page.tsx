@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { ImportResult } from '@/components/import/import-result';
-import { navEntryFor } from '@/config/nav';
+import { useNavEntry } from '@/hooks/use-nav-entry';
 import type { BreadcrumbItem, PageProps } from '@/types';
 import { PageCard } from './page-card';
 import { IconTile, PageHead } from './page-head';
@@ -13,14 +13,16 @@ export interface ListPageProps {
     /** Pass pagination.total. */
     count?: number | null;
     actions?: ReactNode;
+    /** Drawn between the head and the import result. */
+    notice?: ReactNode;
     /** The `<DataTable embedded … />`. */
     children: ReactNode;
 }
 
-/** A list page: one card holding the head, the import result and the embedded table. */
-export function ListPage({ title, breadcrumbs, count, actions, children }: ListPageProps) {
-    const { url, props } = usePage<PageProps>();
-    const entry = navEntryFor(url.split('?')[0]);
+/** A list page: one card holding the head, the notice, the import result and the embedded table. */
+export function ListPage({ title, breadcrumbs, count, actions, notice, children }: ListPageProps) {
+    const { props } = usePage<PageProps>();
+    const entry = useNavEntry();
 
     return (
         <AppLayout title={title} breadcrumbs={breadcrumbs} pageHeader={false}>
@@ -32,6 +34,7 @@ export function ListPage({ title, breadcrumbs, count, actions, children }: ListP
                     count={count}
                     actions={actions}
                 />
+                {notice}
                 {props.importResult && <ImportResult result={props.importResult} />}
                 {children}
             </PageCard>

@@ -51,6 +51,12 @@ describe('PageHead', () => {
         expect(document.querySelector('[data-slot="page-head-count"]')).toBeNull();
     });
 
+    it('hides the visible count from screen readers and speaks it in words', () => {
+        render(<PageHead title="Assets" count={3} />);
+        expect(document.querySelector('[data-slot="page-head-count"]')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByText('3 entries')).toHaveClass('sr-only');
+    });
+
     it('navEntryFor finds the asset entry for a nested path', () => {
         const hit = navEntryFor('/app/assets/a1/edit');
         expect(hit?.item.href).toBe('/app/assets');

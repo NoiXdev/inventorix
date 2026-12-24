@@ -3,13 +3,15 @@ import { Link } from '@inertiajs/react';
 import { Lock, QrCode } from 'lucide-react';
 import {
     Badge, Button, DescriptionList, RecordAvatar,
-    type DescriptionItem, type StateTone,
+    type StateTone,
 } from '@noix-dev/brix-react';
 import { DetailPage, StatusBand, type DetailTab } from '@/components/page/detail-page';
+import { DeleteAction } from '@/components/page/delete-action';
+import { FactGrid, FactGroup } from '@/components/page/fact-group';
 import { StatusBadge, type AssetStatus } from '@/components/assets/status-badge';
 import { QrPrintModal } from '@/components/qr-print/qr-print-modal';
 import { formatDate } from '@/lib/format';
-import { assetSignals, type SignalWindows } from '@/lib/signals';
+import { assetSignals, localToday, type SignalWindows } from '@/lib/signals';
 import { AssetAttachments, type AttachmentItem } from '@/components/assets/asset-attachments';
 import { AssetMaintenances } from '@/components/assets/asset-maintenances';
 import type { MaintenanceRow, Option } from '@/components/maintenances/types';
@@ -21,7 +23,7 @@ import { HeldLicenses, type HeldLicense } from '@/components/licenses/held-licen
 import { HeldAccessories, type HeldAccessory } from '@/components/accessories/held-accessories';
 import { InstalledComponents, type InstalledComponent } from '@/components/components/installed-components';
 import { t, tc } from '@/lib/i18n';
-import { firstFilled } from '@/lib/text';
+import { firstFilled, initialsOf } from '@/lib/text';
 
 interface AssetDetail {
     id: string; name: string | null; asset_tag: string | null; status: AssetStatus | null;
@@ -71,35 +73,10 @@ interface Props {
     signalWindows: SignalWindows;
 }
 
-/** A fact whose value is drawn by the page (a link, badges, a multi-line text) rather than as text. */
-type Fact = DescriptionItem & { node?: ReactNode };
-
-/** One titled group of the overview grid. A fact with a `node` is drawn as that node; one without falls back to its text. */
-function FactGroup({ title, items }: { title: string; items: Fact[] }) {
-    return (
-        <section data-slot="overview-group" className="min-w-0">
-            <h2 className="text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase">{title}</h2>
-            <DescriptionList layout="columns" items={items} value={(item) => (item as Fact).node} />
-        </section>
-    );
-}
-
 function acceptanceFor(state: string): { label: string; tone: StateTone } {
     if (state === 'accepted') return { label: t('acceptance.status.accepted'), tone: 'success' };
     if (state === 'declined') return { label: t('acceptance.status.declined'), tone: 'danger' };
     return { label: t('acceptance.status.pending'), tone: 'warning' };
-}
-
-/** The first letters of the first two words, for the avatar of a record without a picture. */
-function initialsOf(title: string): string {
-    return title.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase();
-}
-
-/** The browser's own calendar day as yyyy-mm-dd; `toISOString()` would give the UTC day. */
-function localToday(): string {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 /** A translated line with `node` drawn where its `:placeholder` stands. */
@@ -178,7 +155,7 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
 
     const overview = (
         <div className="space-y-6">
-            <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+            <FactGrid>
                 <FactGroup title={t('assets.group.general')} items={[
                     { label: t('assets.field.asset_tag'), value: asset.asset_tag, copy: asset.asset_tag !== null },
                     { label: t('common.serial'), value: asset.serial },
@@ -238,7 +215,7 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
                         ) : undefined,
                     }))} />
                 )}
-            </div>
+            </FactGrid>
             {asset.notes && (
                 <DescriptionList items={[
                     { label: t('common.notes'), value: asset.notes },
@@ -289,6 +266,7 @@ export default function ShowAsset({ asset, attachments, attachmentCategoryOption
                     <>
                         <Button variant="outline" onClick={() => setPrinting(true)}><QrCode className="h-4 w-4" /> {t('assets.print_qr')}</Button>
                         {can('assets.edit') && <Button asChild><Link href={`/app/assets/${asset.id}/edit`}>{t('common.edit')}</Link></Button>}
+                        {can('assets.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('assets.delete_title')} url={`/app/assets/${asset.id}`} />}
                     </>
                 )}
                 band={<StatusBand actions={bandActions}>{state}</StatusBand>}

@@ -105,8 +105,10 @@ export const navGroups: NavGroup[] = [
     },
 ];
 
+export type NavEntry = { group: NavGroup; item: NavItem };
+
 /** The nav entry that owns a path: the first item whose `match` accepts it. */
-export function navEntryFor(path: string): { group: NavGroup; item: NavItem } | null {
+export function navEntryFor(path: string): NavEntry | null {
     for (const group of navGroups) {
         const item = group.items.find((i) => i.match(path));
         if (item) return { group, item };

@@ -25,6 +25,15 @@ describe('ListPage', () => {
         expect(screen.getByTestId('layout')).toHaveAttribute('data-page-header', 'false');
     });
 
+    it('draws the notice under the head, before the children', () => {
+        page.props = {};
+        render(<ListPage title="Assets" breadcrumbs={[]} notice={<p>careful</p>}><p>table</p></ListPage>);
+        const notice = screen.getByText('careful');
+        const head = document.querySelector('[data-slot="page-head-root"]') as HTMLElement;
+        expect(head.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(notice.compareDocumentPosition(screen.getByText('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it('renders the import result inside the card', () => {
         page.props = { importResult: { imported: 3, failed: [], warnings: [] } };
         const { container } = render(<ListPage title="Assets" breadcrumbs={[]}><p>table</p></ListPage>);

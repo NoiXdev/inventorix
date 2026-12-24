@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { Ban, CalendarClock, ClipboardCheck, ShieldAlert, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Tabs, type TabItem } from '@noix-dev/brix-react';
 import AppLayout from '@/layouts/app-layout';
@@ -26,6 +26,7 @@ const SIGNAL_ICONS: Record<Signal['key'], LucideIcon> = {
     audit: ClipboardCheck,
     checkin: CalendarClock,
     warranty: ShieldAlert,
+    blocked: Ban,
 };
 
 const SIGNAL_TONES: Record<Signal['tone'], string> = {
@@ -36,10 +37,13 @@ const SIGNAL_TONES: Record<Signal['tone'], string> = {
 /** What must not be missed before acting, as one line; nothing for no signals. */
 export function SignalRow({ signals }: { signals: Signal[] }) {
     if (signals.length === 0) return null;
+    const tint = signals.some((signal) => signal.tone === 'danger')
+        ? 'bg-[color-mix(in_oklab,var(--destructive)_7%,var(--card))]'
+        : 'bg-[color-mix(in_oklab,var(--warning)_7%,var(--card))]';
     return (
         <div
             data-slot="signal-row"
-            className="border-border flex flex-wrap items-center gap-4 border-t bg-[color-mix(in_oklab,var(--warning)_7%,var(--card))] px-4 py-2.5 text-[12.5px]"
+            className={`border-border flex flex-wrap items-center gap-4 border-t px-4 py-2.5 text-[12.5px] ${tint}`}
         >
             {signals.map((signal) => {
                 const Icon = SIGNAL_ICONS[signal.key];
@@ -75,7 +79,7 @@ export interface DetailPageProps {
     /** A `<StatusBand>`, or left out for a record without a state model. */
     band?: ReactNode;
     signals?: Signal[];
-    /** The main bar, underlined; `tabs[0]` is the overview and opens by default. */
+    /** The main bar, underlined; `tabs[0]` is the overview and opens by default. One tab draws no bar. */
     tabs: DetailTab[];
     /** The lower bar, pills, below a thick separator: what happened around the record. */
     activity?: DetailTab[];
@@ -117,16 +121,20 @@ export function DetailPage({
                 <PageHead title={title} eyebrow={eyebrow} leading={leading} badges={badges} actions={actions} />
                 {band}
                 <SignalRow signals={signals} />
-                <Tabs
-                    variant="underline"
-                    kind="tabs"
-                    items={itemsOf(tabs)}
-                    value={tab}
-                    onValueChange={(value) => setTab(value)}
-                    listLabel={listLabel}
-                    panels={panelsOf(tabs)}
-                    barClass="border-t"
-                />
+                {tabs.length === 1 ? (
+                    <div className="border-border border-t p-4">{tabs[0].panel}</div>
+                ) : (
+                    <Tabs
+                        variant="underline"
+                        kind="tabs"
+                        items={itemsOf(tabs)}
+                        value={tab}
+                        onValueChange={(value) => setTab(value)}
+                        listLabel={listLabel}
+                        panels={panelsOf(tabs)}
+                        barClass="border-t"
+                    />
+                )}
                 {activity && activity.length > 0 && (
                     <div data-slot="detail-activity" className="border-muted border-t-8 pt-3">
                         <Tabs

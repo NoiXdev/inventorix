@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assetSignals, type SignalWindows } from '../signals';
+import { assetSignals, blockedSignal, localToday, type SignalWindows } from '../signals';
 
 const today = '2026-12-23';
 const windows: SignalWindows = { audit: 14, checkin: 7, warranty: 90 };
@@ -57,5 +57,21 @@ describe('assetSignals', () => {
 
     it('says nothing when no date is set', () => {
         expect(assetSignals(none, windows, today)).toEqual([]);
+    });
+});
+
+describe('blockedSignal', () => {
+    it('is empty without a reason', () => {
+        expect(blockedSignal(null)).toEqual([]);
+    });
+
+    it('is one blocked warning carrying the reason', () => {
+        expect(blockedSignal('None left')).toEqual([{ key: 'blocked', tone: 'warning', text: 'None left' }]);
+    });
+});
+
+describe('localToday', () => {
+    it('is the local calendar day as yyyy-mm-dd', () => {
+        expect(localToday()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 });

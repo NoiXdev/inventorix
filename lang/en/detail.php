@@ -2,4 +2,5 @@
 
 return [
     'activity' => 'Activity',
+    'overview' => 'Overview',
 ];

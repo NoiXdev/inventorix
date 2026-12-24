@@ -3,6 +3,7 @@
 return [
     'save' => 'Save',
     'cancel' => 'Cancel',
+    'results_count' => ':count entries',
     'delete' => 'Delete',
     'edit' => 'Edit',
     'create' => 'Create',

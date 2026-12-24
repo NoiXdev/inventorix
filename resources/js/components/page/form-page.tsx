@@ -1,8 +1,8 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { SaveBar } from '@noix-dev/brix-react';
 import type { ComponentProps, FormEvent, ReactNode } from 'react';
 import AppLayout from '@/layouts/app-layout';
-import { navEntryFor } from '@/config/nav';
+import { useNavEntry } from '@/hooks/use-nav-entry';
 import { t } from '@/lib/i18n';
 import type { BreadcrumbItem } from '@/types';
 import { PageCard } from './page-card';
@@ -50,8 +50,7 @@ export function FormPage({
     onDiscard,
     children,
 }: FormPageProps) {
-    const { url } = usePage();
-    const entry = navEntryFor(url.split('?')[0]);
+    const entry = useNavEntry();
 
     return (
         <AppLayout title={title} breadcrumbs={breadcrumbs} pageHeader={false}>
