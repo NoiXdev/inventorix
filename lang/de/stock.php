@@ -23,6 +23,9 @@ return [
     'former_holder' => 'Früherer Inhaber',
     'this_holder' => 'diesem Inhaber',
     'checked_out_tab' => 'Ausgegeben (:count)',
+    'tab' => [
+        'checked_out' => 'Ausgegeben',
+    ],
     'of_available' => ':remaining von :qty verfügbar',
     'of_left' => ':remaining von :qty übrig',
     'deleted_suffix' => '(gelöscht)',

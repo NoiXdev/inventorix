@@ -2557,6 +2557,7 @@
     "stock.since": "Seit",
     "stock.stock": "Bestand",
     "stock.stock_hint": "Ein Hinweis wird angezeigt, sobald die Menge auf den Mindestbestand sinkt.",
+    "stock.tab.checked_out": "Ausgegeben",
     "stock.this_holder": "diesem Inhaber",
     "suppliers.edit_title": "Lieferant bearbeiten",
     "suppliers.flash.created": "Lieferant erstellt.",

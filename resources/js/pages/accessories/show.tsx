@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, LogIn, LogOut } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, EmptyState, Tabs,
-    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
+    Badge, Button, DescriptionList, Dialog, EmptyState, RecordAvatar,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
+import { DetailPage, type DetailTab } from '@/components/page/detail-page';
+import { DeleteAction } from '@/components/page/delete-action';
+import { FactGrid, FactGroup } from '@/components/page/fact-group';
 import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { NumberField } from '@/components/form/number-field';
@@ -15,6 +17,9 @@ import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-histo
 import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
+import { blockedSignal } from '@/lib/signals';
+import { initialsOf } from '@/lib/text';
 import { t } from '@/lib/i18n';
 
 type Option = { value: string; label: string };
@@ -45,13 +50,16 @@ interface Props {
 const typeLabel = (type: TargetType): string => ({ user: t('common.user'), location: t('common.location'), asset: t('common.asset') })[type];
 const TARGET_TYPES: TargetType[] = ['user', 'location', 'asset'];
 
-/** A fact whose value is drawn by the page (a multi-line text) rather than as text. */
-type Fact = DescriptionItem & { node?: React.ReactNode };
+/** Why this accessory cannot be checked out right now; archived wins over none left. */
+function checkoutBlocker(accessory: Accessory): string | null {
+    if (accessory.archived) return t('accessories.archived_blocked');
+    return accessory.remaining === 0 ? t('stock.none_left') : null;
+}
 
 function CheckoutDialog({ accessory, options }: { accessory: Accessory; options?: Props['checkoutOptions'] }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ assignee_type: 'user' as TargetType, assignee_id: '', qty: '1', note: '' });
-    const blocker = accessory.archived ? t('accessories.archived_blocked') : accessory.remaining === 0 ? t('stock.none_left') : null;
+    const blocker = checkoutBlocker(accessory);
     const openDialog = () => {
         setOpen(true);
         if (!options) router.reload({ only: ['checkoutOptions'] });
@@ -108,6 +116,7 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
     const can = useCan();
     const ask = useConfirm();
     const title = accessory.name ?? t('accessories.singular');
+    const eyebrow = useRecordEyebrow();
 
     const checkin = async (c: Checkout) => {
         if (await ask({ title: t('stock.checkin_unit_title', { name: c.holder.name ?? t('stock.this_holder') }), confirmLabel: t('assets.checkin') })) {
@@ -115,88 +124,78 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
         }
     };
 
-    const summary = (
-        <Card>
-            <CardContent className="space-y-4">
-                {accessory.image_url && <img src={accessory.image_url} alt="" className="h-32 w-full rounded-md border object-contain" />}
-                <DescriptionList columns={1} items={[
+    const overview = (
+        <div className="space-y-5">
+            <FactGrid>
+                <FactGroup title={t('common.general')} items={[
                     { label: t('common.category'), value: accessory.category_name },
                     { label: t('common.manufacturer'), value: accessory.manufacturer_name },
                     { label: t('stock.model_number'), value: accessory.model_number },
                     { label: t('common.location'), value: accessory.location_name },
                 ]} />
-            </CardContent>
-        </Card>
+                <FactGroup title={t('stock.stock')} items={[
+                    { label: t('common.quantity'), value: accessory.qty },
+                    { label: t('stock.min_qty'), value: accessory.min_amt },
+                    { label: t('assets.field.requestable'), value: accessory.requestable ? t('common.yes') : t('common.no') },
+                ]} />
+                <FactGroup title={t('stock.purchasing')} items={[
+                    { label: t('stock.default_supplier'), value: accessory.supplier_name },
+                    { label: t('stock.default_purchase_cost'), value: accessory.default_purchase_cost },
+                ]} />
+            </FactGrid>
+            {accessory.notes && (
+                <DescriptionList items={[
+                    { label: t('common.notes'), value: accessory.notes },
+                ]} value={() => <span className="min-w-0 break-words whitespace-pre-line">{accessory.notes}</span>} />
+            )}
+        </div>
     );
 
-    const checkoutList = (
-        <Card>
-            <CardContent>
-                {checkouts.length === 0 ? (
-                    <EmptyState size="block" title={t('stock.nothing_checked_out')} />
-                ) : (
-                    <Table>
-                        <TableHeader>
-                            <TableRow><TableHead>{t('stock.checked_out_to')}</TableHead><TableHead>{t('stock.since')}</TableHead><TableHead>{t('common.note')}</TableHead><TableHead /></TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {checkouts.map((c) => {
-                                const label = c.holder.type
-                                    ? t('stock.holder', { type: typeLabel(c.holder.type), name: c.holder.name ?? '—' })
-                                    : `${t('stock.former_holder')}: ${c.holder.name ?? '—'}`;
-                                return (
-                                    <TableRow key={c.id}>
-                                        <TableCell>{c.holder.url ? <Link href={c.holder.url} className="hover:underline">{label}</Link> : label}</TableCell>
-                                        <TableCell>{c.checked_out_at ?? '—'}</TableCell>
-                                        <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
-                                        <TableCell className="text-right">
-                                            {can('accessories.checkin') && (
-                                                <Button size="sm" variant="ghost" aria-label={t('stock.checkin_unit', { name: c.holder.name ?? t('stock.this_holder') })} onClick={() => void checkin(c)}>
-                                                    <LogIn className="h-4 w-4" /> {t('assets.checkin')}
-                                                </Button>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                            })}
-                        </TableBody>
-                    </Table>
-                )}
-            </CardContent>
-        </Card>
+    const checkoutList = checkouts.length === 0 ? (
+        <EmptyState size="block" title={t('stock.nothing_checked_out')} />
+    ) : (
+        <Table>
+            <TableHeader>
+                <TableRow><TableHead>{t('stock.checked_out_to')}</TableHead><TableHead>{t('stock.since')}</TableHead><TableHead>{t('common.note')}</TableHead><TableHead /></TableRow>
+            </TableHeader>
+            <TableBody>
+                {checkouts.map((c) => {
+                    const label = c.holder.type
+                        ? t('stock.holder', { type: typeLabel(c.holder.type), name: c.holder.name ?? '—' })
+                        : `${t('stock.former_holder')}: ${c.holder.name ?? '—'}`;
+                    return (
+                        <TableRow key={c.id}>
+                            <TableCell>{c.holder.url ? <Link href={c.holder.url} className="hover:underline">{label}</Link> : label}</TableCell>
+                            <TableCell>{c.checked_out_at ?? '—'}</TableCell>
+                            <TableCell className="max-w-64 truncate">{c.note ?? ''}</TableCell>
+                            <TableCell className="text-right">
+                                {can('accessories.checkin') && (
+                                    <Button size="sm" variant="ghost" aria-label={t('stock.checkin_unit', { name: c.holder.name ?? t('stock.this_holder') })} onClick={() => void checkin(c)}>
+                                        <LogIn className="h-4 w-4" /> {t('assets.checkin')}
+                                    </Button>
+                                )}
+                            </TableCell>
+                        </TableRow>
+                    );
+                })}
+            </TableBody>
+        </Table>
     );
 
-    const detailsFacts: Fact[] = [
-        { label: t('common.quantity'), value: accessory.qty },
-        { label: t('stock.min_qty'), value: accessory.min_amt },
-        { label: t('stock.default_supplier'), value: accessory.supplier_name },
-        { label: t('stock.default_purchase_cost'), value: accessory.default_purchase_cost },
-        { label: t('assets.field.requestable'), value: accessory.requestable ? t('common.yes') : t('common.no') },
-        ...(accessory.notes ? [{ label: t('common.notes'), value: accessory.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{accessory.notes}</span> }] : []),
+    const tabs: DetailTab[] = [
+        { value: 'overview', label: t('detail.overview'), panel: overview },
+        { value: 'checkouts', label: t('stock.tab.checked_out'), count: checkouts.length, panel: checkoutList },
     ];
-
-    const details = (
-        <Card>
-            <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
-            <CardContent>
-                <DescriptionList
-                    items={detailsFacts}
-                    value={(item) => (item as Fact).node}
-                />
-            </CardContent>
-        </Card>
-    );
-
-    const tabs: TabItem[] = [
-        { value: 'checkouts', label: t('stock.checked_out_tab', { count: checkouts.length }) },
-        { value: 'details', label: t('common.details') },
-        { value: 'history', label: t('history.tab') },
+    const activity: DetailTab[] = [
+        { value: 'history', label: t('history.tab'), panel: <AssetHistory history={history} /> },
     ];
 
     return (
-        <AppLayout
+        <DetailPage
             title={title}
             breadcrumbs={[{ label: t('accessories.title'), href: '/app/accessories' }, { label: title }]}
+            eyebrow={eyebrow}
+            leading={<RecordAvatar src={accessory.image_url ?? undefined} initials={initialsOf(title)} />}
             badges={(
                 <>
                     <Badge tone={accessory.low_stock ? 'danger' : 'neutral'}>
@@ -209,18 +208,13 @@ export default function ShowAccessory({ accessory, checkouts, history, checkoutO
                 <>
                     {can('accessories.checkout') && <CheckoutDialog accessory={accessory} options={checkoutOptions} />}
                     {can('accessories.edit') && <Button asChild><Link href={`/app/accessories/${accessory.id}/edit`}>{t('common.edit')}</Link></Button>}
+                    {can('accessories.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: title })} url={`/app/accessories/${accessory.id}`} />}
                 </>
             )}
-        >
-            <DetailLayout nav={summary}>
-                <Tabs
-                    className="gap-4"
-                    listLabel={t('accessories.sections')}
-                    items={tabs}
-                    defaultValue="checkouts"
-                    panels={{ checkouts: checkoutList, details, history: <AssetHistory history={history} /> }}
-                />
-            </DetailLayout>
-        </AppLayout>
+            signals={can('accessories.checkout') ? blockedSignal(checkoutBlocker(accessory)) : undefined}
+            tabs={tabs}
+            activity={activity}
+            listLabel={t('accessories.sections')}
+        />
     );
 }

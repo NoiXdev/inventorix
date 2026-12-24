@@ -2557,6 +2557,7 @@
     "stock.since": "Since",
     "stock.stock": "Stock",
     "stock.stock_hint": "An alert is shown once the quantity drops to the minimum.",
+    "stock.tab.checked_out": "Checked out",
     "stock.this_holder": "this holder",
     "suppliers.edit_title": "Edit supplier",
     "suppliers.flash.created": "Supplier created.",

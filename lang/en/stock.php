@@ -23,6 +23,9 @@ return [
     'former_holder' => 'Former holder',
     'this_holder' => 'this holder',
     'checked_out_tab' => 'Checked out (:count)',
+    'tab' => [
+        'checked_out' => 'Checked out',
+    ],
     'of_available' => ':remaining of :qty available',
     'of_left' => ':remaining of :qty left',
     'deleted_suffix' => '(deleted)',
