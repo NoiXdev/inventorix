@@ -268,4 +268,11 @@ describe('DataTable embedded and rowActions', () => {
         await settle();
         expect(screen.getByRole('menuitem', { name: 'Archive row' })).toBeInTheDocument();
     });
+
+    it('rowLabel names each row menu and selection box after its row', () => {
+        renderTable({ rowActions: () => [{ label: 'Archive row', handler: () => {} }], rowLabel: (r) => r.name, enableSelection: true });
+        expect(screen.getByRole('button', { name: 'Actions for Alpha' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Actions for Bravo' })).toBeInTheDocument();
+        expect(screen.getByRole('checkbox', { name: 'Select Alpha' })).toBeInTheDocument();
+    });
 });

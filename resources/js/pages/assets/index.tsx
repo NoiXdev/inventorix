@@ -25,6 +25,10 @@ type Option = { value: string; label: string };
 /** True for a string with more than blanks in it. */
 const filled = (value: string | null | undefined): value is string => !!value && value.trim() !== '';
 
+/** The row's name for assistive technology: name, model name, asset tag, else the generic word. */
+const labelOf = (r: Row): string =>
+    [r.name, r.model_name, r.asset_tag].find(filled)?.trim() ?? t('common.asset');
+
 const itemFor = (r: Row): LabelItem => ({
     uuid: r.id,
     ...(r.model_name
@@ -136,6 +140,7 @@ export default function AssetsIndex({ assets, statusOptions, categoryOptions, ma
                 baseUrl="/app/assets"
                 rowHref={(r) => `/app/assets/${r.id}`}
                 rowActions={rowActions}
+                rowLabel={labelOf}
                 embedded
                 filters={[
                     { key: 'status_id', label: t('common.status'), options: statusOptions },

@@ -29,6 +29,8 @@ interface Props<T> {
     actions?: (row: T) => ReactNode;
     /** Per-row menu actions, drawn as a kebab menu by Brix. */
     rowActions?: (row: T) => RowMenuAction[];
+    /** The row's name, for its kebab ("Actions for …") and its selection box ("Select …"). */
+    rowLabel?: (row: T) => string;
     /** Drops the table's own card: a page card around it is the card, and the bulk bar sits inside. */
     embedded?: boolean;
     /** localStorage key for the user's column layout; defaults to `baseUrl`. */
@@ -49,7 +51,7 @@ const fromSort = (sort: TableSort): string => (sort ? `${sort.direction === 'des
 
 export function DataTable<T>({
     columns, rows, pagination, baseUrl, searchable = true, filters = [], enableSelection = false,
-    getRowId, renderBulkActions, rowHref, actions, rowActions, embedded = false, layoutKey, toolbar, toolbarFilters = [],
+    getRowId, renderBulkActions, rowHref, actions, rowActions, rowLabel, embedded = false, layoutKey, toolbar, toolbarFilters = [],
 }: Props<T>) {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
     const [search, setSearch] = useState(params.get('search') ?? '');
@@ -144,6 +146,7 @@ export function DataTable<T>({
                     cells={cells}
                     actions={actions ? ({ row }) => actions(row) : undefined}
                     rowActions={rowActions}
+                    rowLabel={rowLabel}
                     sort={toSort(params.get('sort'))}
                     sortCycle="asc-desc"
                     onSortChange={(s) => visitTable(baseUrl, { sort: fromSort(s) })}

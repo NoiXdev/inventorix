@@ -30,7 +30,7 @@ const openMenu = async (trigger: HTMLElement) => {
     fireEvent.click(trigger);
     await settle();
 };
-const rowMenu = () => openMenu(screen.getAllByRole('button', { name: 'More actions' })[0]);
+const rowMenu = () => openMenu(screen.getByRole('button', { name: 'Actions for Laptop' }));
 const menuItems = () => screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
 
 const meta = { current_page: 1, last_page: 1, per_page: 25, total: 1 } as never;
@@ -121,7 +121,7 @@ describe('AssetsIndex permissions', () => {
         const body = document.querySelector('tr[data-row-key="a1"]') as HTMLElement;
         expect(within(body).queryAllByRole('link')).toHaveLength(0);
         expect(within(body).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim()))
-            .toEqual(['More actions']);
+            .toEqual(['Actions for Laptop']);
         await rowMenu();
         expect(menuItems()).toEqual(['Print QR', 'Edit', 'Delete']);
     });
@@ -136,6 +136,16 @@ describe('AssetsIndex permissions', () => {
         unmount();
         render(<AssetsIndex {...indexProps} assets={{ data: [{ ...row, name: null }], meta }} />);
         expect(screen.getAllByText('X1').find((el) => el.classList.contains('font-semibold'))).toBeDefined();
+    });
+
+    it('names the row menu and selection box after the asset, falling back like the name cell', () => {
+        const blank = { ...row, id: 'a2', name: '  ', model_name: 'X2' };
+        const tagOnly = { ...row, id: 'a3', name: null, model_name: '', asset_tag: 'T3' };
+        const bare = { ...row, id: 'a4', name: null, model_name: null, asset_tag: ' ' };
+        render(<AssetsIndex {...indexProps} assets={{ data: [row, blank, tagOnly, bare], meta }} />);
+        expect(screen.getAllByRole('button', { name: /^Actions for / }).map((b) => b.getAttribute('aria-label') ?? b.textContent))
+            .toEqual(['Actions for Laptop', 'Actions for X2', 'Actions for T3', 'Actions for Asset']);
+        expect(screen.getByRole('checkbox', { name: 'Select Laptop' })).toBeInTheDocument();
     });
 
     it('deletes a row only after the question is confirmed', async () => {
