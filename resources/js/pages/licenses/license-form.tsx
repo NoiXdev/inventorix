@@ -1,14 +1,14 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Button } from '@noix-dev/brix-react';
+import { useForm } from '@inertiajs/react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { NumberField } from '@/components/form/number-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { SwitchField } from '@/components/form/switch-field';
 import { DateField } from '@/components/form/date-field';
-import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
 import { useCan } from '@/hooks/use-can';
 import { t } from '@/lib/i18n';
+import type { BreadcrumbItem } from '@/types';
 
 export type Option = { value: string; label: string };
 
@@ -48,11 +48,15 @@ interface Props {
     options: LicenseOptions;
     submitUrl: string;
     method: 'post' | 'put';
+    title: string;
+    breadcrumbs: BreadcrumbItem[];
+    eyebrow: { label: string; href: string };
+    cancelHref: string;
 }
 
 const str = (v: string | number | null | undefined) => (v == null ? '' : String(v));
 
-export function LicenseForm({ initial, options, submitUrl, method }: Props) {
+export function LicenseForm({ initial, options, submitUrl, method, title, breadcrumbs, eyebrow, cancelHref }: Props) {
     const can = useCan();
     const canKeys = can('licenses.keys');
     const form = useForm({
@@ -87,11 +91,14 @@ export function LicenseForm({ initial, options, submitUrl, method }: Props) {
         else form.post(submitUrl);
     };
 
+    const hasErrors = Object.keys(form.errors).length > 0;
+
     return (
-        <form onSubmit={submit} className="space-y-6">
-            <FormCard>
-                <FormCardHeader title={t('common.general')} />
-                <FormCardContent className="md:grid-cols-2">
+        <FormPage title={title} breadcrumbs={breadcrumbs} eyebrow={eyebrow} cancelHref={cancelHref}
+            onSubmit={submit} onDiscard={() => form.reset()}
+            state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
+            error={hasErrors ? t('common.form_has_errors') : undefined}>
+            <FormSection title={t('common.general')}>
                     <TextField id="name" label={t('common.name')} required autoFocus value={form.data.name} onChange={set('name')} error={errors.name} />
                     <NumberField id="seats" label={t('licenses.seats')} required step="1" min="1" value={form.data.seats} onChange={set('seats')} error={errors.seats} />
                     {canKeys && (
@@ -113,12 +120,9 @@ export function LicenseForm({ initial, options, submitUrl, method }: Props) {
                     <NumberField id="min_amt" label={t('licenses.min_free_seats')} step="1" min="0" value={form.data.min_amt} onChange={set('min_amt')} error={errors.min_amt} />
                     <SwitchField id="requestable" label={t('assets.field.requestable')} description={t('licenses.requestable_desc')}
                         checked={form.data.requestable} onChange={(v) => form.setData('requestable', v)} error={errors.requestable} />
-                </FormCardContent>
-            </FormCard>
+                </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('licenses.purchasing_term')} />
-                <FormCardContent className="md:grid-cols-2">
+            <FormSection title={t('licenses.purchasing_term')}>
                     <ComboboxField id="supplier_id" label={t('common.supplier')} nullable options={options.supplierOptions}
                         value={form.data.supplier_id} onChange={set('supplier_id')} error={errors.supplier_id} />
                     <ComboboxField id="depreciation_id" label={t('licenses.depreciation')} nullable options={options.depreciationOptions}
@@ -129,20 +133,11 @@ export function LicenseForm({ initial, options, submitUrl, method }: Props) {
                     <TextField id="purchase_order" label={t('licenses.purchase_order')} value={form.data.purchase_order} onChange={set('purchase_order')} error={errors.purchase_order} />
                     <DateField id="expiration_date" label={t('licenses.expiration_date')} value={form.data.expiration_date} onChange={set('expiration_date')} error={errors.expiration_date} />
                     <DateField id="termination_date" label={t('licenses.termination_date')} value={form.data.termination_date} onChange={set('termination_date')} error={errors.termination_date} />
-                </FormCardContent>
-            </FormCard>
+                </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('common.notes')} />
-                <FormCardContent>
+            <FormSection title={t('common.notes')}>
                     <TextareaField id="notes" label={t('common.notes')} rows={5} value={form.data.notes} onChange={set('notes')} error={errors.notes} />
-                </FormCardContent>
-            </FormCard>
-
-            <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>{method === 'put' ? t('common.save') : t('licenses.create')}</Button>
-                <Button type="button" variant="ghost" asChild><Link href={initial ? `/app/licenses/${initial.id}` : '/app/licenses'}>{t('common.cancel')}</Link></Button>
-            </div>
-        </form>
+                </FormSection>
+        </FormPage>
     );
 }

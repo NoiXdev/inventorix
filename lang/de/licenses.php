@@ -25,7 +25,6 @@ return [
     'used_up' => 'Verbraucht',
     'free' => 'Frei',
     'free_of' => ':free von :seats frei',
-    'tab_seats' => 'Plätze (:count)',
     'sections' => 'Lizenzbereiche',
     'reassignable' => 'Erneut vergebbar',
     'maintained' => 'Mit Wartung',

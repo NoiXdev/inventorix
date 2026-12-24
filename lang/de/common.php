@@ -51,6 +51,7 @@ return [
     'signature' => 'Unterschrift',
     'manufacturer' => 'Hersteller',
     'general' => 'Allgemein',
+    'form_has_errors' => 'Einige Felder brauchen Ihre Aufmerksamkeit.',
     'image' => 'Bild',
     'show' => 'Anzeigen',
     'hide' => 'Verbergen',

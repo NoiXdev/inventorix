@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, LogIn, LogOut } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, DetailLayout, Dialog, Tabs,
-    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type DescriptionItem, type TabItem,
+    Badge, Button, Dialog, RecordAvatar,
+    Table, TableBody, TableCell, TableHead, TableHeader, TableRow, DescriptionList,
 } from '@noix-dev/brix-react';
+import { DetailPage, StatusBand, type DetailTab } from '@/components/page/detail-page';
+import { DeleteAction } from '@/components/page/delete-action';
+import { FactGrid, FactGroup, type Fact } from '@/components/page/fact-group';
 import { SelectField } from '@/components/form/select-field';
 import { ComboboxField } from '@/components/form/combobox-field';
 import { UserPicker } from '@/components/form/user-picker';
@@ -14,6 +16,9 @@ import { AssetHistory, type HistoryEntry } from '@/components/assets/asset-histo
 import { DisabledReason } from '@/components/disabled-reason';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
+import { localToday } from '@/lib/signals';
+import { initialsOf } from '@/lib/text';
 import type { LicenseInitial } from './license-form';
 import { t } from '@/lib/i18n';
 
@@ -40,9 +45,6 @@ interface Props {
     /** Users and assets for the check-out dialog; loaded when it opens. */
     checkoutOptions?: { user: Option[]; asset: Option[] } | null;
 }
-
-/** A fact whose value is drawn by the page (a multi-line text, a control) rather than as text. */
-type Fact = DescriptionItem & { node?: React.ReactNode };
 
 const yesNo = (v: boolean) => (v ? t('common.yes') : t('common.no'));
 
@@ -103,6 +105,7 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
     const can = useCan();
     const ask = useConfirm();
     const [showKey, setShowKey] = useState(false);
+    const eyebrow = useRecordEyebrow();
 
     const checkin = async (seat: Seat) => {
         const holder = seat.holder?.name ?? t('stock.this_holder');
@@ -122,34 +125,46 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
         </span>
     ) : undefined;
 
-    const summaryFacts: Fact[] = [
-        {
-            label: t('licenses.product_key'),
-            value: license.product_key !== null ? '••••' : license.has_product_key ? t('licenses.key_hidden') : null,
-            node: productKey,
-        },
-        { label: t('common.category'), value: license.category_name },
-        { label: t('common.manufacturer'), value: license.manufacturer_name },
-        { label: t('licenses.licensed_to'), value: [license.licensed_to_name, license.licensed_to_email].filter(Boolean).join(' · ') || null },
-        { label: t('licenses.expiration_date'), value: license.expiration_date },
-    ];
-
-    const summary = (
-        <Card>
-            <CardContent>
-                <DescriptionList
-                    columns={1}
-                    items={summaryFacts}
-                    value={(item) => (item as Fact).node}
-                />
-            </CardContent>
-        </Card>
+    const overview = (
+        <div className="space-y-5">
+            <FactGrid>
+                <FactGroup title={t('common.general')} items={[
+                    {
+                        label: t('licenses.product_key'),
+                        value: license.product_key !== null ? '••••' : license.has_product_key ? t('licenses.key_hidden') : null,
+                        node: productKey,
+                    },
+                    { label: t('common.category'), value: license.category_name },
+                    { label: t('common.manufacturer'), value: license.manufacturer_name },
+                    { label: t('licenses.licensed_to'), value: [license.licensed_to_name, license.licensed_to_email].filter(Boolean).join(' · ') || null },
+                    { label: t('licenses.expiration_date'), value: license.expiration_date },
+                    { label: t('licenses.termination_date'), value: license.termination_date },
+                ]} />
+                <FactGroup title={t('licenses.purchasing_term')} items={[
+                    { label: t('common.supplier'), value: license.supplier_name },
+                    { label: t('assets.field.purchase_date'), value: license.purchase_date },
+                    { label: t('assets.field.purchase_cost'), value: license.purchase_cost },
+                    { label: t('assets.field.order_number'), value: license.order_number },
+                    { label: t('licenses.purchase_order'), value: license.purchase_order },
+                    { label: t('licenses.depreciation'), value: license.depreciation_name },
+                ]} />
+                <FactGroup title={t('licenses.seats')} items={[
+                    { label: t('licenses.reassignable'), value: yesNo(license.reassignable) },
+                    { label: t('licenses.maintained'), value: yesNo(license.maintained) },
+                    { label: t('licenses.min_free_seats'), value: license.min_amt },
+                    { label: t('assets.field.requestable'), value: yesNo(license.requestable) },
+                ]} />
+            </FactGrid>
+            {license.notes && (
+                <DescriptionList items={[
+                    { label: t('common.notes'), value: license.notes },
+                ]} value={() => <span className="min-w-0 break-words whitespace-pre-line">{license.notes}</span>} />
+            )}
+        </div>
     );
 
     const seatList = (
-        <Card>
-            <CardContent>
-                <Table>
+        <Table>
                     <TableHeader>
                         <TableRow><TableHead>{t('licenses.seat')}</TableHead><TableHead>{t('stock.checked_out_to')}</TableHead><TableHead>{t('stock.since')}</TableHead><TableHead>{t('common.note')}</TableHead><TableHead /></TableRow>
                     </TableHeader>
@@ -174,69 +189,46 @@ export default function ShowLicense({ license, seats, history, checkoutOptions }
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+        </Table>
     );
 
-    const detailsFacts: Fact[] = [
-        { label: t('licenses.reassignable'), value: yesNo(license.reassignable) },
-        { label: t('licenses.maintained'), value: yesNo(license.maintained) },
-        { label: t('licenses.min_free_seats'), value: license.min_amt },
-        { label: t('common.supplier'), value: license.supplier_name },
-        { label: t('assets.field.purchase_date'), value: license.purchase_date },
-        { label: t('assets.field.purchase_cost'), value: license.purchase_cost },
-        { label: t('assets.field.order_number'), value: license.order_number },
-        { label: t('licenses.purchase_order'), value: license.purchase_order },
-        { label: t('licenses.depreciation'), value: license.depreciation_name },
-        { label: t('licenses.termination_date'), value: license.termination_date },
-        { label: t('assets.field.requestable'), value: yesNo(license.requestable) },
-        ...(license.notes ? [{ label: t('common.notes'), value: license.notes, node: <span className="min-w-0 break-words whitespace-pre-line">{license.notes}</span> }] : []),
+    const tabs: DetailTab[] = [
+        { value: 'overview', label: t('detail.overview'), panel: overview },
+        { value: 'seats', label: t('licenses.seats'), count: seats.length, panel: seatList },
+    ];
+    const activity: DetailTab[] = [
+        { value: 'history', label: t('history.tab'), panel: <AssetHistory history={history} /> },
     ];
 
-    const details = (
-        <Card>
-            <CardHeader><CardTitle>{t('common.details')}</CardTitle></CardHeader>
-            <CardContent>
-                <DescriptionList
-                    items={detailsFacts}
-                    value={(item) => (item as Fact).node}
-                />
-            </CardContent>
-        </Card>
+    const expired = license.expiration_date !== null && license.expiration_date < localToday();
+    const state = (
+        <span className={license.low ? 'text-destructive inline-flex items-center gap-1 font-medium' : undefined}>
+            {license.low && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+            {t('licenses.free_of', { free: license.free_seats, seats: license.seats })}
+        </span>
     );
-
-    const tabs: TabItem[] = [
-        { value: 'seats', label: t('licenses.tab_seats', { count: seats.length }) },
-        { value: 'details', label: t('common.details') },
-        { value: 'history', label: t('history.tab') },
-    ];
 
     return (
-        <AppLayout
+        <DetailPage
             title={license.name}
             breadcrumbs={[{ label: t('licenses.title'), href: '/app/licenses' }, { label: license.name }]}
-            badges={(
-                <Badge tone={license.low ? 'danger' : 'neutral'}>
-                    {license.low && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}{t('licenses.free_of', { free: license.free_seats, seats: license.seats })}
-                </Badge>
-            )}
+            eyebrow={eyebrow}
+            leading={<RecordAvatar initials={initialsOf(license.name)} />}
+            badges={expired ? <Badge tone="danger">{t('licenses.expired')}</Badge> : undefined}
             actions={(
                 <>
-                    {can('licenses.checkout') && <CheckoutDialog licenseId={license.id} options={checkoutOptions} disabled={license.free_seats === 0} />}
                     {can('licenses.edit') && <Button asChild><Link href={`/app/licenses/${license.id}/edit`}>{t('common.edit')}</Link></Button>}
+                    {can('licenses.delete') && <DeleteAction label={t('common.delete')} confirmTitle={t('stock.delete_title', { name: license.name })} url={`/app/licenses/${license.id}`} />}
                 </>
             )}
-        >
-            <DetailLayout nav={summary}>
-                <Tabs
-                    className="gap-4"
-                    listLabel={t('licenses.sections')}
-                    items={tabs}
-                    defaultValue="seats"
-                    panels={{ seats: seatList, details, history: <AssetHistory history={history} /> }}
-                />
-            </DetailLayout>
-        </AppLayout>
+            band={(
+                <StatusBand actions={can('licenses.checkout') ? <CheckoutDialog licenseId={license.id} options={checkoutOptions} disabled={license.free_seats === 0} /> : undefined}>
+                    {state}
+                </StatusBand>
+            )}
+            tabs={tabs}
+            activity={activity}
+            listLabel={t('licenses.sections')}
+        />
     );
 }

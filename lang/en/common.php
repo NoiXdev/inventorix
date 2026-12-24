@@ -51,6 +51,7 @@ return [
     'signature' => 'Signature',
     'manufacturer' => 'Manufacturer',
     'general' => 'General',
+    'form_has_errors' => 'Some fields need your attention.',
     'image' => 'Image',
     'show' => 'Show',
     'hide' => 'Hide',

@@ -25,7 +25,6 @@ return [
     'used_up' => 'Used up',
     'free' => 'Free',
     'free_of' => ':free of :seats free',
-    'tab_seats' => 'Seats (:count)',
     'sections' => 'License sections',
     'reassignable' => 'Reassignable',
     'maintained' => 'Maintained',
