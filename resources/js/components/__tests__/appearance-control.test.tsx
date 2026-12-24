@@ -6,6 +6,8 @@ import { AppearanceControl } from '../appearance-control';
 const reset = () => {
     localStorage.clear();
     document.documentElement.classList.remove('dark');
+    document.documentElement.removeAttribute('data-brix-table-density');
+    document.documentElement.removeAttribute('data-brix-page-density');
 };
 
 beforeEach(reset);
@@ -34,5 +36,29 @@ describe('AppearanceControl', () => {
         render(<AppearanceControl />);
         open();
         expect(screen.getByRole('radio', { name: 'System' })).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('offers table and page density beside the colour mode', () => {
+        render(<AppearanceControl />);
+        open();
+        expect(screen.getByRole('radio', { name: 'Dark' })).toBeInTheDocument();
+        expect(screen.getByRole('radiogroup', { name: 'Table density' })).toBeInTheDocument();
+        expect(screen.getByRole('radiogroup', { name: 'Page density' })).toBeInTheDocument();
+    });
+
+    it('choosing compact table density sets the root attribute', () => {
+        render(<AppearanceControl />);
+        open();
+        fireEvent.click(screen.getAllByRole('radio', { name: 'Compact' })[0]);
+        expect(document.documentElement).toHaveAttribute('data-brix-table-density', 'compact');
+        expect(localStorage.getItem('inventorix.tableDensity')).toBe('compact');
+    });
+
+    it('choosing dense page density sets the page root attribute', () => {
+        render(<AppearanceControl />);
+        open();
+        fireEvent.click(screen.getAllByRole('radio', { name: 'Dense' }).at(-1)!);
+        expect(document.documentElement).toHaveAttribute('data-brix-page-density', 'dense');
+        expect(localStorage.getItem('inventorix.pageDensity')).toBe('dense');
     });
 });
