@@ -154,42 +154,81 @@ describe('asset models index', () => {
 });
 
 describe.each(cases)('$name index', (c) => {
+    const can = (perms: string[]) => { page.props = { errors: {}, auth: { user: null, can: Object.fromEntries(perms.map((p) => [`${c.section}.${p}`, true])) } }; };
+    // Groups sit behind the superuser route and carry no permission check.
+    const checked = c.section !== null;
     beforeEach(() => {
-        page.props = { errors: {}, auth: { user: null, can: c.section ? { [`${c.section}.create`]: true, [`${c.section}.edit`]: true, [`${c.section}.delete`]: true } : {} } };
+        can(['create', 'edit', 'delete']);
+        page.url = `/app/${c.slug}`;
         router.delete.mockClear();
+        router.visit.mockClear();
     });
 
-    it('has one heading, with New in the header', () => {
+    it('has one heading, with New in the head', () => {
         c.render();
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
         expect(screen.getByRole('heading', { level: 1, name: c.title })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: c.newLabel })).toHaveAttribute('href', `/app/${c.slug}/create`);
     });
 
-    it('names the row actions after the record', () => {
+    it('names the row menu after the record', async () => {
         c.render();
-        expect(screen.getByRole('link', { name: 'Edit Thing' })).toHaveAttribute('href', `/app/${c.slug}/r1/edit`);
-        expect(screen.getByRole('button', { name: 'Delete Thing' })).toBeInTheDocument();
+        await openMenu(screen.getByRole('button', { name: 'Actions for Thing' }));
+        expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('href', `/app/${c.slug}/r1/edit`);
+        expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
     });
 
     it('deletes only after the question is confirmed', async () => {
         render(<ConfirmProvider />);
         c.render();
-        fireEvent.click(screen.getByRole('button', { name: 'Delete Thing' }));
+        await openMenu(screen.getByRole('button', { name: 'Actions for Thing' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
         const dialog = await screen.findByRole('alertdialog', { name: 'Delete Thing?' });
         if (c.description) expect(dialog).toHaveTextContent(c.description);
         expect(router.delete).not.toHaveBeenCalled();
         fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
         await vi.waitFor(() => expect(router.delete).toHaveBeenCalledWith(`/app/${c.slug}/r1`));
     });
+
+    it.runIf(checked)('hides New, Edit and Delete without permissions', () => {
+        can([]);
+        c.render();
+        expect(screen.queryByRole('link', { name: c.newLabel })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Actions for Thing' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('Thing'));
+        expect(router.visit).not.toHaveBeenCalled();
+    });
+
+    it('opens the edit page when the row is activated with the edit permission', () => {
+        can(['edit']);
+        c.render();
+        fireEvent.click(screen.getByText('Thing'));
+        expect(router.visit).toHaveBeenCalledWith(`/app/${c.slug}/r1/edit`);
+    });
+
+    it.runIf(checked)('offers only Edit with only the edit permission', async () => {
+        can(['edit']);
+        c.render();
+        await openMenu(screen.getByRole('button', { name: 'Actions for Thing' }));
+        expect(screen.getAllByRole('menuitem').map((i) => i.textContent?.trim())).toEqual(['Edit']);
+    });
 });
 
 describe('status labels index', () => {
-    it('keeps the delete of a system label disabled, with the reason', () => {
+    it('keeps the delete of a system label disabled, with the reason', async () => {
         page.props = { errors: {}, auth: { user: null, can: { 'statuslabels.delete': true } } };
+        page.url = '/app/status-labels';
+        router.delete.mockClear();
+        render(<ConfirmProvider />);
         render(<StatusLabels labels={list({ type: 'deployable', type_label: 'Deployable', assets_count: 0, system: true, default_label: false, show_in_nav: false })} />);
-        const button = screen.getByRole('button', { name: 'Delete Thing' });
-        expect(button).toBeDisabled();
-        expect(button).toHaveAccessibleDescription('Used by handovers; can be renamed but not deleted');
+        await openMenu(screen.getByRole('button', { name: 'Actions for Thing' }));
+        // The hint sits inside the item, so the name carries it as well as the description.
+        const item = screen.getByRole('menuitem', { name: /^Delete/ });
+        expect(item).toHaveAttribute('aria-disabled', 'true');
+        expect(item).toHaveAccessibleDescription('Used by handovers; can be renamed but not deleted');
+        fireEvent.click(item);
+        await settle();
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(router.delete).not.toHaveBeenCalled();
     });
 });

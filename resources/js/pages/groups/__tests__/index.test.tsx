@@ -1,13 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-const page = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
+const page = vi.hoisted(() => ({ url: '/app/groups', props: {} as Record<string, unknown> }));
 vi.mock('@inertiajs/react', () => ({
     usePage: () => page,
     Link: ({ children, href }: any) => <a href={href}>{children}</a>,
     router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn() },
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({
+    default: ({ title, pageHeader = true, children }: { title: string; pageHeader?: boolean; children: React.ReactNode }) => <div>{pageHeader && <h1>{title}</h1>}{children}</div>,
+}));
 
 import GroupsIndex from '../index';
 

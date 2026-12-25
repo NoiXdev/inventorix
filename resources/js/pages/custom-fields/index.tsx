@@ -1,10 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Check, Pencil, Trash2 } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
-import { Badge, Button } from '@noix-dev/brix-react';
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ListPage } from '@/components/page/list-page';
+import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
-import { Can } from '@/components/can';
 import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
@@ -13,7 +12,7 @@ import type { Option } from './custom-field-form';
 interface Row { id: string; name: string; element: string; element_label: string | null; format: string; is_unique: boolean; fieldsets_count: number; }
 
 const columns = (): TableColumn<Row>[] => [
-    { key: 'name', label: t('common.name'), sortable: true, cell: (r) => r.name },
+    { key: 'name', label: t('common.name'), sortable: true, cell: (r) => <span className="font-semibold">{r.name}</span> },
     { key: 'element', label: t('custom_fields.element'), sortable: true, cell: (row) => <Badge>{row.element_label}</Badge> },
     { key: 'format', label: t('custom_fields.format'), cell: (r) => r.format },
     { key: 'is_unique', label: t('custom_fields.unique'), cell: (row) => (row.is_unique ? <Check className="h-4 w-4" aria-label={t('common.yes')} /> : <span className="text-muted-foreground">—</span>) },
@@ -26,21 +25,19 @@ export default function CustomFieldsIndex({ customFields, elementOptions }: { cu
         if (await ask({ title: t('stock.delete_title', { name: row.name }), confirmLabel: t('common.delete'), destructive: true })) router.delete(`/app/custom-fields/${row.id}`);
     };
 
-    const rowActions = (row: Row) => {
-        const name = row.name;
-        return (
-            <div className="flex justify-end gap-1">
-                <Can permission="customfields.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/custom-fields/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="customfields.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        );
-    };
     const can = useCan();
+    const rowLabel = (row: Row): string => row.name;
+    const rowActions = (row: Row): RowMenuAction[] => [
+        ...(can('customfields.edit') ? [{ label: t('common.edit'), icon: Pencil, href: `/app/custom-fields/${row.id}/edit` }] : []),
+        ...(can('customfields.delete') ? [{ label: t('common.delete'), icon: Trash2, danger: true, handler: () => void remove(row) }] : []),
+    ];
+    const hasRowMenu = can('customfields.edit') || can('customfields.delete');
     return (
-        <AppLayout title={t('nav.item.custom_fields')} breadcrumbs={[{ label: t('nav.item.custom_fields') }]}
-            actions={<Can permission="customfields.create"><Button asChild><Link href="/app/custom-fields/create">{t('custom_fields.new')}</Link></Button></Can>}>
+        <ListPage title={t('nav.item.custom_fields')} breadcrumbs={[{ label: t('nav.item.custom_fields') }]} count={customFields.meta.total}
+            actions={can('customfields.create') && <Button asChild><Link href="/app/custom-fields/create"><Plus className="h-4 w-4" /> {t('custom_fields.new')}</Link></Button>}>
             <DataTable columns={columns()} rows={customFields.data} pagination={customFields.meta} baseUrl="/app/custom-fields" filters={[{ key: 'element', label: t('custom_fields.elements'), options: elementOptions }]}
-                rowHref={can('customfields.edit') ? (r) => `/app/custom-fields/${r.id}/edit` : undefined} getRowId={(r) => r.id} actions={rowActions} />
-        </AppLayout>
+                rowHref={can('customfields.edit') ? (r) => `/app/custom-fields/${r.id}/edit` : undefined} getRowId={(r) => r.id}
+                rowActions={hasRowMenu ? rowActions : undefined} rowLabel={rowLabel} embedded />
+        </ListPage>
     );
 }

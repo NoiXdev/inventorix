@@ -13,9 +13,6 @@ vi.mock('@/layouts/app-layout', () => ({
     default: ({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) => <div>{actions}{children}</div>,
 }));
 
-import StatusLabels from '../status-labels/index';
-import CustomFields from '../custom-fields/index';
-import CustomFieldsets from '../custom-fieldsets/index';
 import Users from '../users/index';
 import Handovers from '../handovers/index';
 
@@ -24,9 +21,6 @@ const list = (r: Record<string, unknown>) => ({ data: [{ id: 'r1', name: 'Thing'
 
 type Case = { name: string; section: string; slug: string; newLabel: string; render: () => void };
 const cases: Case[] = [
-    { name: 'status labels', section: 'statuslabels', slug: 'status-labels', newLabel: 'New status label', render: () => render(<StatusLabels labels={list({ system: false }) as never} />) },
-    { name: 'custom fields', section: 'customfields', slug: 'custom-fields', newLabel: 'New custom field', render: () => render(<CustomFields customFields={list({}) as never} elementOptions={[]} />) },
-    { name: 'custom fieldsets', section: 'customfields', slug: 'custom-fieldsets', newLabel: 'New fieldset', render: () => render(<CustomFieldsets customFieldsets={list({}) as never} />) },
     { name: 'users', section: 'users', slug: 'users', newLabel: 'New user', render: () => render(<Users users={list({ email: 'a@x.de', login_enabled: true, assets_count: 0 }) as never} />) },
 ];
 
