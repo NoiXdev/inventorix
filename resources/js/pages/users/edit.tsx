@@ -2,12 +2,13 @@ import type { ComponentProps } from 'react';
 import { t } from '@/lib/i18n';
 import { router } from '@inertiajs/react';
 import { useRecordEyebrow } from '@/hooks/use-nav-entry';
+import { firstFilled } from '@/lib/text';
 import { Button } from '@noix-dev/brix-react';
 import { UserForm, type GroupOption, type Option } from './user-form';
 import type { CatalogueSection, EffectivePermission, PermissionMap } from '@/components/permissions/permission-matrix';
 
 interface Props {
-    user: ComponentProps<typeof UserForm>['initial'] & { id: string; name?: string | null; firstname: string; lastname: string; email: string | null; login_enabled: boolean; groups: string[]; permissions: PermissionMap };
+    user: ComponentProps<typeof UserForm>['initial'] & { id: string; firstname: string; lastname: string; email: string | null; login_enabled: boolean; groups: string[]; permissions: PermissionMap };
     isSelf: boolean;
     groupOptions: GroupOption[];
     catalogue: CatalogueSection[];
@@ -19,7 +20,7 @@ interface Props {
 }
 
 export default function EditUser({ user, isSelf, groupOptions, catalogue, canAssign, canAssignPrivileged, effective, departmentOptions, locationOptions, managerOptions, defaultLocale }: Props) {
-    const eyebrow = useRecordEyebrow(user.name ?? user.email, `/app/users/${user.id}`);
+    const eyebrow = useRecordEyebrow(firstFilled(`${user.firstname ?? ''} ${user.lastname ?? ''}`, user.email, t('users.fallback')), `/app/users/${user.id}`);
     return (
         <UserForm
             title={t('users.edit_title')}

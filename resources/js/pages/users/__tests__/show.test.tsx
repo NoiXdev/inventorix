@@ -170,7 +170,7 @@ describe('UserShow detail layout', () => {
 
     it('falls back to a generic title', () => {
         render(<UserShow user={{ ...full, name: null, email: null }} assets={[]} groups={[]} effective={{}} />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('User');
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('User');
     });
 
     it('leaves out the tabs the viewer may not see', () => {

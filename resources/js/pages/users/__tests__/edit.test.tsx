@@ -42,12 +42,20 @@ describe('User create and edit pages', () => {
         expect(hint.closest('[data-slot="form-section"]')).toContainElement(screen.getByRole('heading', { name: 'General' }));
     });
 
-    it('the edit eyebrow links to the user', () => {
+    it('the edit eyebrow names the user and links to the record', () => {
         page.url = '/app/users/u1/edit';
         render(<EditUser {...options} isSelf={false} effective={{}}
-            user={{ id: 'u1', firstname: 'Ada', lastname: 'L', email: 'a@x.de', login_enabled: true, groups: [], permissions: {} }} />);
-        const link = screen.getAllByRole('link').find((a) => a.textContent?.includes('a@x.de'));
+            user={{ id: 'u1', firstname: 'Ada', lastname: 'Lovelace', email: 'a@x.de', login_enabled: true, groups: [], permissions: {} }} />);
+        const link = screen.getAllByRole('link').find((a) => a.textContent?.includes('Ada Lovelace'));
         expect(link).toHaveAttribute('href', '/app/users/u1');
         expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/users/u1');
+    });
+
+    it('the edit eyebrow falls back to the email without a name', () => {
+        page.url = '/app/users/u1/edit';
+        render(<EditUser {...options} isSelf={false} effective={{}}
+            user={{ id: 'u1', firstname: '', lastname: '', email: 'a@x.de', login_enabled: true, groups: [], permissions: {} }} />);
+        const link = screen.getAllByRole('link').find((a) => a.textContent?.includes('a@x.de'));
+        expect(link).toHaveAttribute('href', '/app/users/u1');
     });
 });
