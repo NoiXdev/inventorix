@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\Attachment;
 use App\Models\Maintenance;
+use App\Models\StatusLabel;
 use App\Settings\AlertSettings;
 use App\Support\Locale\Formats;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,6 +52,7 @@ class DashboardController extends Controller
 
         return [
             'stats' => ['assets' => Asset::query()->count()],
+            'assetsByStatus' => $this->assetsByStatus(),
             // Due / overdue audits and check-ins, each linking to the filtered asset list.
             'due' => collect(AssetDue::cases())->mapWithKeys(fn (AssetDue $d) => [
                 $d->value => $d->apply(Asset::query(), app(AlertSettings::class))->count(),
@@ -82,6 +84,24 @@ class DashboardController extends Controller
                     'asset_url' => "/app/assets/{$a->id}",
                 ])->all(),
         ];
+    }
+
+    /**
+     * Live assets per status label, largest first; labels without assets are left out.
+     *
+     * @return array<int, array{id: string, name: string, type: string, count: int}>
+     */
+    private function assetsByStatus(): array
+    {
+        return StatusLabel::query()->withCount('assets')->get()
+            ->filter(fn (StatusLabel $s) => $s->assets_count > 0)
+            ->sortBy([['assets_count', 'desc'], ['name', 'asc']])
+            ->map(fn (StatusLabel $s) => [
+                'id' => $s->id,
+                'name' => $s->name,
+                'type' => $s->type->value,
+                'count' => (int) $s->assets_count,
+            ])->values()->all();
     }
 
     /** @return array<int, array<string, mixed>> */

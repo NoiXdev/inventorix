@@ -5,6 +5,7 @@ namespace Tests\Feature\App;
 use App\Models\Asset;
 use App\Models\Attachment;
 use App\Models\Maintenance;
+use App\Models\StatusLabel;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -95,6 +96,32 @@ class DashboardControllerTest extends TestCase
         $this->actingAs($this->actor())->get('/app')
             ->assertInertia(fn (Assert $p) => $p->has('warrantyExpiring', 2)
                 ->where('warrantyExpiring.0.serial', 'SOONER')->etc());
+    }
+
+    public function test_assets_by_status_counts_per_label(): void
+    {
+        $a = StatusLabel::factory()->create(['name' => 'Alpha', 'deployable' => true, 'pending' => false]);
+        $b = StatusLabel::factory()->create(['name' => 'Beta', 'deployable' => false, 'pending' => true]);
+        StatusLabel::factory()->create(['name' => 'Gamma']);
+
+        Asset::factory()->count(3)->create(['status_id' => $a->id]);
+        Asset::factory()->create(['status_id' => $b->id]);
+        Asset::factory()->create(['status_id' => $a->id])->delete();
+
+        $this->actingAs($this->actor())->get('/app')
+            ->assertInertia(fn (Assert $p) => $p
+                ->has('assetsByStatus', 2)
+                ->where('assetsByStatus.0', ['id' => $a->id, 'name' => 'Alpha', 'type' => 'deployable', 'count' => 3])
+                ->where('assetsByStatus.1', ['id' => $b->id, 'name' => 'Beta', 'type' => 'pending', 'count' => 1])
+                ->etc());
+    }
+
+    public function test_assets_by_status_needs_assets_view(): void
+    {
+        $only = User::factory()->withPermissions(['maintenances.view' => 1])->create(['login_enabled' => true]);
+
+        $this->actingAs($only)->get('/app')
+            ->assertInertia(fn (Assert $p) => $p->missing('assetsByStatus')->etc());
     }
 
     public function test_requires_auth(): void
