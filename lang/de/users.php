@@ -31,7 +31,6 @@ return [
     'member_of' => 'Mitglied von',
     'permissions_description' => '„Erben“ übernimmt die Gruppen; „Erlauben“ und „Verweigern“ überschreiben sie für diesen Benutzer. „Verweigern“ überschreibt Gruppen, außer bei Benutzern mit Admin oder Superuser.',
     'sections' => 'Benutzerbereiche',
-    'assigned_assets' => 'Zugewiesene Assets (:count)',
     'no_assets' => 'Diesem Benutzer sind keine Assets zugewiesen.',
     'no_groups' => 'Dieser Benutzer gehört keiner Gruppe an.',
     'effective_permissions' => 'Wirksame Berechtigungen',

@@ -48,8 +48,6 @@ return [
     'page' => [
         'signed_at' => 'Unterzeichnet am',
         'created_by' => 'Erstellt von',
-        'view_for' => 'Übergabe für :name anzeigen',
-        'download_for' => 'PDF für :name herunterladen',
         'download_pdf' => 'PDF herunterladen',
         'pdf_generating' => 'PDF wird erstellt …',
         'signed' => 'Unterzeichnet',

@@ -31,7 +31,6 @@ return [
     'member_of' => 'Member of',
     'permissions_description' => 'Inherit uses the groups; Grant and Deny override them for this user. Deny overrides groups, except for users with Admin or Superuser.',
     'sections' => 'User sections',
-    'assigned_assets' => 'Assigned assets (:count)',
     'no_assets' => 'No assets are assigned to this user.',
     'no_groups' => 'This user is not in any group.',
     'effective_permissions' => 'Effective permissions',

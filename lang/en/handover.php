@@ -48,8 +48,6 @@ return [
     'page' => [
         'signed_at' => 'Signed at',
         'created_by' => 'Created by',
-        'view_for' => 'View handover for :name',
-        'download_for' => 'Download PDF for :name',
         'download_pdf' => 'Download PDF',
         'pdf_generating' => 'PDF is generating…',
         'signed' => 'Signed',

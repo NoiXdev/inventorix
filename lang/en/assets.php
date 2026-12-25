@@ -4,8 +4,6 @@ return [
     'archived' => 'Archived',
     'active' => 'Active',
     'delete_title' => 'Delete this asset?',
-    'view_name' => 'View :name',
-    'edit_name' => 'Edit :name',
     'delete_name' => 'Delete :name',
     'export' => 'Export',
     'import_label' => 'assets',
@@ -76,7 +74,6 @@ return [
         'expected_checkin' => 'Return expected :date',
         'no_location' => 'No location',
     ],
-    'tab_count' => ':label (:count)',
     'sections' => 'Asset sections',
     'empty' => [
         'licenses' => 'No license seats are checked out to this asset.',

@@ -4,8 +4,6 @@ return [
     'archived' => 'Archiviert',
     'active' => 'Aktiv',
     'delete_title' => 'Dieses Asset löschen?',
-    'view_name' => ':name anzeigen',
-    'edit_name' => ':name bearbeiten',
     'delete_name' => ':name löschen',
     'export' => 'Exportieren',
     'import_label' => 'Assets',
@@ -76,7 +74,6 @@ return [
         'expected_checkin' => 'Rückgabe erwartet :date',
         'no_location' => 'Kein Standort',
     ],
-    'tab_count' => ':label (:count)',
     'sections' => 'Asset-Bereiche',
     'empty' => [
         'licenses' => 'Diesem Asset sind keine Lizenzplätze zugewiesen.',
