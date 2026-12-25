@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, children }: { title: string; children: React.ReactNode }) => <div><h1>{title}</h1>{children}</div>,
+    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock('@inertiajs/react', () => ({
+    router: { visit: vi.fn() },
+    usePage: () => ({ url: '/app', props: {} }),
+    Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
+}));
+
+let granted: string[] = [];
+vi.mock('@/hooks/use-can', () => ({ useCan: () => (permission: string) => granted.includes(permission) }));
 
 import Dashboard from '../dashboard';
 
@@ -19,6 +27,8 @@ const base = {
 };
 
 describe('Dashboard', () => {
+    beforeEach(() => { granted = ['assets.view', 'assets.audit', 'handovers.create']; });
+
     it('shows due and overdue counts linking to the filtered asset list', () => {
         render(<Dashboard due={{ checkin_overdue: 4, checkin_due: 6, audit_overdue: 7, audit_due: 8 }} />);
         expect(screen.getByRole('link', { name: /^Check-ins overdue, 4/ })).toHaveAttribute('href', '/app/assets?filter[due]=checkin_overdue');
@@ -92,8 +102,64 @@ describe('Dashboard', () => {
         expect(screen.getByText('42')).toBeInTheDocument();
     });
 
-    it('renders an empty state when no widget is available', () => {
+    it('renders an empty state under the head when no widget is available', () => {
+        granted = [];
         render(<Dashboard />);
+        expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
         expect(screen.getByText(/nothing to show/i)).toBeInTheDocument();
+    });
+
+    it('draws the head with the eyebrow and both actions', () => {
+        render(<Dashboard {...base} />);
+        expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
+        expect(screen.getByText('Overview')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Start audit' })).toHaveAttribute('href', '/app/assets/audit');
+        expect(screen.getByRole('link', { name: 'Issue asset' })).toHaveAttribute('href', '/app/handovers/create');
+    });
+
+    it('hides the actions the user may not use', () => {
+        granted = ['handovers.create'];
+        const { unmount } = render(<Dashboard {...base} />);
+        expect(screen.getByRole('link', { name: 'Issue asset' })).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Start audit' })).not.toBeInTheDocument();
+        unmount();
+
+        granted = [];
+        render(<Dashboard {...base} />);
+        expect(screen.queryByRole('link', { name: 'Issue asset' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Start audit' })).not.toBeInTheDocument();
+    });
+
+    it('edges only the due tiles above zero', () => {
+        const { container } = render(<Dashboard stats={{ assets: 42 }} due={{ checkin_overdue: 4, checkin_due: 0, audit_overdue: 0, audit_due: 8 }} />);
+        const edged = (label: string) => (screen.getByText(label).closest('[data-due]'));
+        expect(edged('Check-ins overdue')).toHaveAttribute('data-due', 'overdue');
+        expect(edged('Audits due soon')).toHaveAttribute('data-due', 'due');
+        expect(edged('Check-ins due soon')).toBeNull();
+        expect(edged('Audits overdue')).toBeNull();
+        expect(edged('Assets')).toBeNull();
+        expect(container.querySelectorAll('[data-due]')).toHaveLength(2);
+    });
+
+    it('draws the assets by status bars', () => {
+        render(<Dashboard assetsByStatus={[
+            { id: 's1', name: 'Ready', type: 'deployable', count: 7 },
+            { id: 's2', name: 'In repair', type: 'undeployable', count: 2 },
+        ]} />);
+        const region = screen.getByRole('region', { name: 'Assets by status' });
+        expect(region).toHaveTextContent('Ready');
+        expect(region).toHaveTextContent('In repair');
+        expect(region).toHaveTextContent('7');
+        expect(region).toHaveTextContent('2');
+    });
+
+    it('says so when no asset has a status', () => {
+        render(<Dashboard assetsByStatus={[]} />);
+        expect(screen.getByRole('region', { name: 'Assets by status' })).toHaveTextContent('No assets yet.');
+    });
+
+    it('omits the assets by status block when the prop is absent', () => {
+        render(<Dashboard {...base} />);
+        expect(screen.queryByRole('region', { name: 'Assets by status' })).not.toBeInTheDocument();
     });
 });

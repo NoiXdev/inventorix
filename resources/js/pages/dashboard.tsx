@@ -1,7 +1,12 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
+import { PageCard } from '@/components/page/page-card';
+import { IconTile, PageHead } from '@/components/page/page-head';
+import { statusTypeTone } from '@/components/assets/status-badge';
+import { useCan } from '@/hooks/use-can';
+import { useNavEntry } from '@/hooks/use-nav-entry';
 import {
-    Card, CardContent, CardHeader, CardTitle, EmptyState, StatTile,
+    Button, Card, CardContent, CardHeader, CardTitle, EmptyState, MeterList, StatTile,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow, cn,
 } from '@noix-dev/brix-react';
 import { t } from '@/lib/i18n';
@@ -29,7 +34,13 @@ interface Props {
     latestDocuments?: Doc[];
     openMaintenances?: OpenMaintenance[];
     warrantyExpiring?: Warranty[];
+    assetsByStatus?: { id: string; name: string; type: string; count: number }[];
 }
+
+/** The coloured edge of a due tile; none while nothing is due. */
+const dueEdge = (kind: 'overdue' | 'due', count: number) => count > 0
+    ? { 'data-due': kind, className: kind === 'overdue' ? 'shadow-[inset_3px_0_0_var(--destructive)]' : 'shadow-[inset_3px_0_0_var(--warning)]' }
+    : {};
 
 const dueHref = (key: string) => `/app/assets?filter[due]=${key}`;
 
@@ -45,43 +56,65 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
 
-export default function Dashboard({ stats, due, warranty, latestDocuments, openMaintenances, warrantyExpiring }: Props) {
-    const nothing = !stats && !due && !warranty && !latestDocuments && !openMaintenances && !warrantyExpiring;
+export default function Dashboard({ stats, due, warranty, latestDocuments, openMaintenances, warrantyExpiring, assetsByStatus }: Props) {
+    const can = useCan();
+    const entry = useNavEntry();
+    const nothing = !stats && !due && !warranty && !latestDocuments && !openMaintenances && !warrantyExpiring && !assetsByStatus;
 
     return (
-        <AppLayout title={t('dashboard.title')} breadcrumbs={[{ label: t('dashboard.title') }]}>
+        <AppLayout title={t('dashboard.title')} breadcrumbs={[{ label: t('dashboard.title') }]} pageHeader={false}>
+            <PageCard>
+                <PageHead
+                    title={t('dashboard.title')}
+                    leading={entry ? <IconTile icon={entry.item.icon} /> : undefined}
+                    eyebrow={entry ? { label: entry.group.label } : undefined}
+                    actions={<>
+                        {can('assets.view') && can('assets.audit') && (
+                            <Button variant="outline" asChild><Link href="/app/assets/audit">{t('dashboard.start_audit')}</Link></Button>
+                        )}
+                        {can('handovers.create') && (
+                            <Button asChild><Link href="/app/handovers/create">{t('dashboard.issue_asset')}</Link></Button>
+                        )}
+                    </>}
+                />
+            </PageCard>
+
             {nothing && <EmptyState title={t('dashboard.nothing')} description={t('dashboard.nothing_description')} />}
 
-            {(stats || warranty) && (
+            {(stats || warranty || due) && (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {stats && <StatTile label={t('dashboard.assets')} value={stats.assets} />}
                     {warranty && <StatTile label={t('dashboard.warranty_expired')} value={warranty.expired} state={{ label: t('dashboard.state_expired'), tone: 'danger' }} valueTone />}
                     {warranty && <StatTile label={t('dashboard.expiring', { days: 30 })} value={warranty.soon_30} state={{ label: t('dashboard.state_soon'), tone: 'warning' }} valueTone />}
                     {warranty && <StatTile label={t('dashboard.expiring', { days: 90 })} value={warranty.soon_90} state={{ label: t('dashboard.state_upcoming'), tone: 'info' }} valueTone />}
+                    {due && <StatTile label={t('dashboard.checkins_overdue')} value={due.checkin_overdue} to={dueHref('checkin_overdue')} state={{ label: t('dashboard.state_overdue'), tone: 'danger' }} valueTone {...dueEdge('overdue', due.checkin_overdue)} />}
+                    {due && <StatTile label={t('dashboard.checkins_due')} value={due.checkin_due} to={dueHref('checkin_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone {...dueEdge('due', due.checkin_due)} />}
+                    {due && <StatTile label={t('dashboard.audits_overdue')} value={due.audit_overdue} to={dueHref('audit_overdue')} state={{ label: t('dashboard.state_overdue'), tone: 'danger' }} valueTone {...dueEdge('overdue', due.audit_overdue)} />}
+                    {due && <StatTile label={t('dashboard.audits_due')} value={due.audit_due} to={dueHref('audit_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone {...dueEdge('due', due.audit_due)} />}
                 </div>
             )}
 
-            {due && (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <StatTile label={t('dashboard.checkins_overdue')} value={due.checkin_overdue} to={dueHref('checkin_overdue')} state={{ label: t('dashboard.state_overdue'), tone: 'danger' }} valueTone />
-                    <StatTile label={t('dashboard.checkins_due')} value={due.checkin_due} to={dueHref('checkin_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone />
-                    <StatTile label={t('dashboard.audits_overdue')} value={due.audit_overdue} to={dueHref('audit_overdue')} state={{ label: t('dashboard.state_overdue'), tone: 'danger' }} valueTone />
-                    <StatTile label={t('dashboard.audits_due')} value={due.audit_due} to={dueHref('audit_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone />
-                </div>
-            )}
+            <div className="grid gap-4 lg:grid-cols-2">
+                {assetsByStatus && <Panel title={t('dashboard.assets_by_status')}>
+                    {assetsByStatus.length === 0 ? <Empty>{t('dashboard.no_assets_by_status')}</Empty> : (
+                        <MeterList
+                            items={assetsByStatus.map((s) => ({ id: s.id, label: s.name, value: s.count, tone: statusTypeTone(s.type) }))}
+                            readout="both"
+                        />
+                    )}
+                </Panel>}
 
-            <div className="grid gap-4 lg:grid-cols-3">
-                {latestDocuments && <Panel title={t('dashboard.latest_documents')}>
-                    {latestDocuments.length === 0 ? <Empty>{t('dashboard.no_documents')}</Empty> : (
+                {warrantyExpiring && <Panel title={t('dashboard.warranty_expiring')}>
+                    {warrantyExpiring.length === 0 ? <Empty>{t('dashboard.no_expirations')}</Empty> : (
                         <Table>
-                            <TableHeader><TableRow><TableHead>{t('dashboard.doc_title')}</TableHead><TableHead>{t('dashboard.doc_category')}</TableHead><TableHead>{t('dashboard.doc_attached_to')}</TableHead><TableHead>{t('dashboard.doc_uploaded_by')}</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>{t('dashboard.warranty_assigned_to')}</TableHead><TableHead>{t('dashboard.warranty_model')}</TableHead><TableHead>{t('dashboard.warranty_end')}</TableHead><TableHead>{t('dashboard.warranty_days_left')}</TableHead></TableRow></TableHeader>
                             <TableBody>
-                                {latestDocuments.map((d) => (
-                                    <TableRow key={d.id} className="cursor-pointer" onClick={(e) => openRow(d.url, true, e)}>
-                                        <TableCell><a href={d.url} target="_blank" rel="noreferrer" className="hover:underline">{d.title}</a></TableCell>
-                                        <TableCell>{d.category_label ?? '—'}</TableCell>
-                                        <TableCell>{d.attached_to ?? '—'}</TableCell>
-                                        <TableCell>{d.uploaded_by ?? '—'}</TableCell>
+                                {warrantyExpiring.map((w) => (
+                                    <TableRow key={w.id} className="cursor-pointer" onClick={(e) => openRow(w.asset_url, false, e)}>
+                                        <TableCell><a href={w.asset_url} className="hover:underline">{w.assignee ?? '—'}</a></TableCell>
+                                        <TableCell>{w.model ?? '—'}</TableCell>
+                                        <TableCell>{w.warranty_end ?? '—'}</TableCell>
+                                        <TableCell className={cn(w.days_left !== null && w.days_left < 0 && 'text-destructive')}>{w.days_left ?? '—'}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -108,17 +141,18 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                     )}
                 </Panel>}
 
-                {warrantyExpiring && <Panel title={t('dashboard.warranty_expiring')}>
-                    {warrantyExpiring.length === 0 ? <Empty>{t('dashboard.no_expirations')}</Empty> : (
+
+                {latestDocuments && <Panel title={t('dashboard.latest_documents')}>
+                    {latestDocuments.length === 0 ? <Empty>{t('dashboard.no_documents')}</Empty> : (
                         <Table>
-                            <TableHeader><TableRow><TableHead>{t('dashboard.warranty_assigned_to')}</TableHead><TableHead>{t('dashboard.warranty_model')}</TableHead><TableHead>{t('dashboard.warranty_end')}</TableHead><TableHead>{t('dashboard.warranty_days_left')}</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>{t('dashboard.doc_title')}</TableHead><TableHead>{t('dashboard.doc_category')}</TableHead><TableHead>{t('dashboard.doc_attached_to')}</TableHead><TableHead>{t('dashboard.doc_uploaded_by')}</TableHead></TableRow></TableHeader>
                             <TableBody>
-                                {warrantyExpiring.map((w) => (
-                                    <TableRow key={w.id} className="cursor-pointer" onClick={(e) => openRow(w.asset_url, false, e)}>
-                                        <TableCell><a href={w.asset_url} className="hover:underline">{w.assignee ?? '—'}</a></TableCell>
-                                        <TableCell>{w.model ?? '—'}</TableCell>
-                                        <TableCell>{w.warranty_end ?? '—'}</TableCell>
-                                        <TableCell className={cn(w.days_left !== null && w.days_left < 0 && 'text-destructive')}>{w.days_left ?? '—'}</TableCell>
+                                {latestDocuments.map((d) => (
+                                    <TableRow key={d.id} className="cursor-pointer" onClick={(e) => openRow(d.url, true, e)}>
+                                        <TableCell><a href={d.url} target="_blank" rel="noreferrer" className="hover:underline">{d.title}</a></TableCell>
+                                        <TableCell>{d.category_label ?? '—'}</TableCell>
+                                        <TableCell>{d.attached_to ?? '—'}</TableCell>
+                                        <TableCell>{d.uploaded_by ?? '—'}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

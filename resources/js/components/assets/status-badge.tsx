@@ -12,6 +12,11 @@ const TYPE_TONE: Record<string, StateTone> = {
     archived: 'neutral',
 };
 
+/** The tone of a status type; `neutral` for one we do not know. */
+export function statusTypeTone(type: string): StateTone {
+    return TYPE_TONE[type] ?? 'neutral';
+}
+
 export function statusTypeLabel(type: string): string | undefined {
     switch (type) {
         case 'deployable': return t('assets.status_type.deployable');
@@ -27,7 +32,7 @@ export function StatusBadge({ status }: { status: AssetStatus | null }) {
     if (!status) return <span className="text-muted-foreground">—</span>;
 
     return (
-        <Badge tone={TYPE_TONE[status.type] ?? 'neutral'} dot title={statusTypeLabel(status.type)}>
+        <Badge tone={statusTypeTone(status.type)} dot title={statusTypeLabel(status.type)}>
             {status.name ?? '—'}
         </Badge>
     );
