@@ -21,6 +21,7 @@ return [
     'start_date' => 'Startdatum',
     'end_date' => 'Enddatum',
     'profile' => 'Profil',
+    'employment' => 'Beschäftigung',
     'login_access' => 'Anmeldezugang',
     'login_enabled' => 'Anmeldung aktiviert',
     'no_login' => 'Keine Anmeldung',

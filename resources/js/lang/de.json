@@ -2614,6 +2614,7 @@
     "users.effective_permissions": "Wirksame Berechtigungen",
     "users.employee_no": "Personalnr.",
     "users.employee_number": "Personalnummer",
+    "users.employment": "Beschäftigung",
     "users.enable_login": "Anmeldung aktivieren (:count)",
     "users.enable_login_failed": "Die Anmeldung konnte nicht aktiviert werden.",
     "users.enabled": "Aktiviert",

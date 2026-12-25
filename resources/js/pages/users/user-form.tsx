@@ -1,5 +1,4 @@
 import { useForm } from '@inertiajs/react';
-import { Button } from '@noix-dev/brix-react';
 import { t } from '@/lib/i18n';
 import { SelectField } from '@/components/form/select-field';
 import { TextField } from '@/components/form/text-field';
@@ -9,7 +8,8 @@ import { TextareaField } from '@/components/form/textarea-field';
 import { SwitchField } from '@/components/form/switch-field';
 import { MultiSelectField } from '@/components/form/multi-select-field';
 import { FormError } from '@/components/form/form-error';
-import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import type { BreadcrumbItem } from '@/types';
 import { PermissionMatrix, type CatalogueSection, type EffectivePermission, type PermissionMap } from '@/components/permissions/permission-matrix';
 
 interface Initial {
@@ -33,13 +33,20 @@ interface Props {
     departmentOptions?: Option[]; locationOptions?: Option[]; managerOptions?: Option[];
     /** The instance default language; shown in the "Default (…)" choice of the language select. */
     defaultLocale?: 'de' | 'en';
+    title: string;
+    breadcrumbs: BreadcrumbItem[];
+    eyebrow: { label: string; href: string };
+    /** Where Cancel goes: the record on edit, the list on create. */
+    cancelHref: string;
+    /** Buttons for the page head. */
+    actions?: React.ReactNode;
 }
 
 const LOCALES = ['de', 'en'] as const;
 // The select cannot hold '' (the form value for "no own language"), so the default row uses this stand-in.
 const DEFAULT = 'default';
 
-export function UserForm({ initial, submitUrl, method, isSelf, groupOptions = [], catalogue = [], canAssign = false, canAssignPrivileged = false, effective, departmentOptions = [], locationOptions = [], managerOptions = [], defaultLocale = 'de' }: Props) {
+export function UserForm({ initial, submitUrl, method, isSelf, groupOptions = [], catalogue = [], canAssign = false, canAssignPrivileged = false, effective, departmentOptions = [], locationOptions = [], managerOptions = [], defaultLocale = 'de', title, breadcrumbs, eyebrow, cancelHref, actions }: Props) {
     const form = useForm({
         firstname: initial?.firstname ?? '',
         lastname: initial?.lastname ?? '',
@@ -60,86 +67,72 @@ export function UserForm({ initial, submitUrl, method, isSelf, groupOptions = []
         ...(canAssign ? { groups: initial?.groups ?? [], permissions: (initial?.permissions ?? {}) as PermissionMap } : {}),
     });
     const submit = (e: React.FormEvent) => { e.preventDefault(); form.submit(method, submitUrl); };
+    const hasErrors = Object.keys(form.errors).length > 0;
     const data = form.data as typeof form.data & { groups?: string[]; permissions?: PermissionMap };
     const errors = form.errors as Record<string, string | undefined>;
     const permissionError = Object.entries(errors).find(([k]) => k === 'permissions' || k.startsWith('permissions.'))?.[1];
     const groupError = Object.entries(errors).find(([k]) => k === 'groups' || k.startsWith('groups.'))?.[1];
 
     return (
-        <form onSubmit={submit} className="space-y-6">
-            <FormCard>
-                <FormCardHeader title={t('common.general')} />
-                <FormCardContent className="md:grid-cols-2">
-                    <TextField id="firstname" label={t('form.firstname')} required autoFocus value={form.data.firstname} onChange={(v) => form.setData('firstname', v)} error={form.errors.firstname} />
-                    <TextField id="lastname" label={t('form.lastname')} required value={form.data.lastname} onChange={(v) => form.setData('lastname', v)} error={form.errors.lastname} />
-                    <TextField id="email" label={t('form.email')} value={form.data.email} onChange={(v) => form.setData('email', v)} error={form.errors.email} />
-                    <SelectField id="locale" label={t('common.language.label')} value={form.data.locale || DEFAULT} onChange={(v) => form.setData('locale', v === DEFAULT ? '' : v)} error={form.errors.locale}
-                        options={[
-                            { value: DEFAULT, label: t('common.language.default', { language: t(`common.language.${defaultLocale}`) }) },
-                            ...LOCALES.map((l) => ({ value: l, label: t(`common.language.${l}`) })),
-                        ]} />
-                </FormCardContent>
-            </FormCard>
+        <FormPage title={title} breadcrumbs={breadcrumbs} eyebrow={eyebrow} cancelHref={cancelHref} actions={actions}
+            onSubmit={submit} onDiscard={() => form.reset()}
+            state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
+            error={hasErrors ? t('common.form_has_errors') : undefined}>
+            <FormSection title={t('common.general')} description={method === 'post' ? t('users.create_description') : undefined}>
+                <TextField id="firstname" label={t('form.firstname')} required autoFocus value={form.data.firstname} onChange={(v) => form.setData('firstname', v)} error={form.errors.firstname} />
+                <TextField id="lastname" label={t('form.lastname')} required value={form.data.lastname} onChange={(v) => form.setData('lastname', v)} error={form.errors.lastname} />
+                <TextField id="email" label={t('form.email')} value={form.data.email} onChange={(v) => form.setData('email', v)} error={form.errors.email} />
+                <SelectField id="locale" label={t('common.language.label')} value={form.data.locale || DEFAULT} onChange={(v) => form.setData('locale', v === DEFAULT ? '' : v)} error={form.errors.locale}
+                    options={[
+                        { value: DEFAULT, label: t('common.language.default', { language: t(`common.language.${defaultLocale}`) }) },
+                        ...LOCALES.map((l) => ({ value: l, label: t(`common.language.${l}`) })),
+                    ]} />
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('users.profile')} />
-                <FormCardContent className="md:grid-cols-2">
-                    <TextField id="employee_num" label={t('users.employee_number')} value={form.data.employee_num} onChange={(v) => form.setData('employee_num', v)} error={form.errors.employee_num} />
-                    <TextField id="jobtitle" label={t('users.job_title')} value={form.data.jobtitle} onChange={(v) => form.setData('jobtitle', v)} error={form.errors.jobtitle} />
-                    <ComboboxField id="department_id" label={t('common.department')} nullable options={departmentOptions} value={form.data.department_id} onChange={(v) => form.setData('department_id', v)} error={form.errors.department_id} />
-                    <ComboboxField id="manager_id" label={t('common.manager')} nullable options={managerOptions} value={form.data.manager_id} onChange={(v) => form.setData('manager_id', v)} error={form.errors.manager_id} />
-                    <ComboboxField id="location_id" label={t('common.location')} nullable options={locationOptions} value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id} />
-                    <TextField id="phone" label={t('common.phone')} value={form.data.phone} onChange={(v) => form.setData('phone', v)} error={form.errors.phone} />
-                    <TextField id="mobile" label={t('common.mobile')} value={form.data.mobile} onChange={(v) => form.setData('mobile', v)} error={form.errors.mobile} />
-                    <DateField id="start_date" label={t('users.start_date')} value={form.data.start_date} onChange={(v) => form.setData('start_date', v)} error={form.errors.start_date} />
-                    <DateField id="end_date" label={t('users.end_date')} value={form.data.end_date} onChange={(v) => form.setData('end_date', v)} error={form.errors.end_date} />
-                    <div className="md:col-span-2">
-                        <TextareaField id="notes" label={t('common.notes')} rows={4} value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
-                    </div>
-                </FormCardContent>
-            </FormCard>
+            <FormSection title={t('users.profile')}>
+                <TextField id="employee_num" label={t('users.employee_number')} value={form.data.employee_num} onChange={(v) => form.setData('employee_num', v)} error={form.errors.employee_num} />
+                <TextField id="jobtitle" label={t('users.job_title')} value={form.data.jobtitle} onChange={(v) => form.setData('jobtitle', v)} error={form.errors.jobtitle} />
+                <ComboboxField id="department_id" label={t('common.department')} nullable options={departmentOptions} value={form.data.department_id} onChange={(v) => form.setData('department_id', v)} error={form.errors.department_id} />
+                <ComboboxField id="manager_id" label={t('common.manager')} nullable options={managerOptions} value={form.data.manager_id} onChange={(v) => form.setData('manager_id', v)} error={form.errors.manager_id} />
+                <ComboboxField id="location_id" label={t('common.location')} nullable options={locationOptions} value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id} />
+                <TextField id="phone" label={t('common.phone')} value={form.data.phone} onChange={(v) => form.setData('phone', v)} error={form.errors.phone} />
+                <TextField id="mobile" label={t('common.mobile')} value={form.data.mobile} onChange={(v) => form.setData('mobile', v)} error={form.errors.mobile} />
+                <DateField id="start_date" label={t('users.start_date')} value={form.data.start_date} onChange={(v) => form.setData('start_date', v)} error={form.errors.start_date} />
+                <DateField id="end_date" label={t('users.end_date')} value={form.data.end_date} onChange={(v) => form.setData('end_date', v)} error={form.errors.end_date} />
+                <div className="md:col-span-2">
+                    <TextareaField id="notes" label={t('common.notes')} rows={4} value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
+                </div>
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('users.login_access')} />
-                <FormCardContent>
+            <FormSection title={t('users.login_access')}>
+                <div className="md:col-span-2">
                     <SwitchField id="login_enabled" label={t('users.login_enabled')} checked={form.data.login_enabled}
                         onChange={(v) => form.setData('login_enabled', v)} error={form.errors.login_enabled}
                         description={isSelf ? t('users.login_self_hint') : t('users.login_hint')} />
-                </FormCardContent>
-            </FormCard>
+                </div>
+            </FormSection>
 
             {canAssign && (
                 <>
-                    <FormCard>
-                        <FormCardHeader title={t('nav.item.groups')} description={t('users.groups_description')} />
-                        <FormCardContent>
-                            <div>
-                                <MultiSelectField id="groups" label={t('users.member_of')}
-                                    options={groupOptions.filter((g) => canAssignPrivileged || !g.privileged)}
-                                    value={data.groups ?? []} onChange={(v) => form.setData('groups' as never, v as never)} />
-                                <FormError message={groupError} />
-                            </div>
-                        </FormCardContent>
-                    </FormCard>
+                    <FormSection title={t('nav.item.groups')} description={t('users.groups_description')}>
+                        <div className="md:col-span-2">
+                            <MultiSelectField id="groups" label={t('users.member_of')}
+                                options={groupOptions.filter((g) => canAssignPrivileged || !g.privileged)}
+                                value={data.groups ?? []} onChange={(v) => form.setData('groups' as never, v as never)} />
+                            <FormError message={groupError} />
+                        </div>
+                    </FormSection>
 
-                    <FormCard>
-                        <FormCardHeader title={t('common.permissions')} description={t('users.permissions_description')} />
-                        <FormCardContent>
-                            <div>
-                                <PermissionMatrix catalogue={catalogue} mode="tristate" value={data.permissions ?? {}}
-                                    onChange={(v) => form.setData('permissions' as never, v as never)}
-                                    effective={effective} hidePrivileged={!canAssignPrivileged} />
-                                <FormError message={permissionError} />
-                            </div>
-                        </FormCardContent>
-                    </FormCard>
+                    <FormSection title={t('common.permissions')} description={t('users.permissions_description')}>
+                        <div className="md:col-span-2">
+                            <PermissionMatrix catalogue={catalogue} mode="tristate" value={data.permissions ?? {}}
+                                onChange={(v) => form.setData('permissions' as never, v as never)}
+                                effective={effective} hidePrivileged={!canAssignPrivileged} />
+                            <FormError message={permissionError} />
+                        </div>
+                    </FormSection>
                 </>
             )}
-
-            <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
-            </div>
-        </form>
+        </FormPage>
     );
 }

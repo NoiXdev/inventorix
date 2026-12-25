@@ -2614,6 +2614,7 @@
     "users.effective_permissions": "Effective permissions",
     "users.employee_no": "Employee no.",
     "users.employee_number": "Employee number",
+    "users.employment": "Employment",
     "users.enable_login": "Enable login (:count)",
     "users.enable_login_failed": "Could not enable login.",
     "users.enabled": "Enabled",

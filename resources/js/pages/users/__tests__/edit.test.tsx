@@ -2,15 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ post: vi.fn() }));
+const page = vi.hoisted(() => ({ url: '/app/users/u1/edit', props: { auth: { user: null, can: {} } } as Record<string, unknown> }));
 vi.mock('@inertiajs/react', () => ({
-    useForm: (initial: Record<string, unknown>) => ({ data: initial, setData: vi.fn(), submit: vi.fn(), processing: false, errors: {} }),
+    usePage: () => page,
+    Link: ({ children, href, className }: any) => <a href={href} className={className}>{children}</a>,
+    useForm: (initial: Record<string, unknown>) => ({ data: initial, setData: vi.fn(), submit: vi.fn(), reset: vi.fn(), processing: false, isDirty: false, errors: {} }),
     router,
 }));
-vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, description, actions, children }: { title: string; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{description && <p>{description}</p>}{actions}{children}</div>
-    ),
-}));
+vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: any) => <div>{children}</div> }));
 
 import EditUser from '../edit';
 import CreateUser from '../create';
@@ -18,7 +17,8 @@ import CreateUser from '../create';
 const options = { groupOptions: [], catalogue: [], canAssign: false, canAssignPrivileged: false, departmentOptions: [], locationOptions: [], managerOptions: [] };
 
 describe('User create and edit pages', () => {
-    it('edit has one heading and sends a password reset from the header', () => {
+    it('edit has one heading and sends a password reset from the head', () => {
+        page.url = '/app/users/u1/edit';
         render(<EditUser {...options} isSelf={false} effective={{}}
             user={{ id: 'u1', firstname: 'Ada', lastname: 'L', email: 'a@x.de', login_enabled: true, groups: [], permissions: {} }} />);
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -27,14 +27,27 @@ describe('User create and edit pages', () => {
     });
 
     it('edit offers no password reset without an email', () => {
+        page.url = '/app/users/u1/edit';
         render(<EditUser {...options} isSelf={false} effective={{}}
             user={{ id: 'u1', firstname: 'Ada', lastname: 'L', email: null, login_enabled: false, groups: [], permissions: {} }} />);
         expect(screen.queryByRole('button', { name: 'Send password reset email' })).not.toBeInTheDocument();
     });
 
     it('create has one heading and explains the login email', () => {
+        page.url = '/app/users/create';
         render(<CreateUser {...options} />);
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-        expect(screen.getByText('If login is enabled, the user receives an email to set their own password.')).toBeInTheDocument();
+        // The hint now sits in the general section, not in the page head.
+        const hint = screen.getByText('If login is enabled, the user receives an email to set their own password.');
+        expect(hint.closest('[data-slot="form-section"]')).toContainElement(screen.getByRole('heading', { name: 'General' }));
+    });
+
+    it('the edit eyebrow links to the user', () => {
+        page.url = '/app/users/u1/edit';
+        render(<EditUser {...options} isSelf={false} effective={{}}
+            user={{ id: 'u1', firstname: 'Ada', lastname: 'L', email: 'a@x.de', login_enabled: true, groups: [], permissions: {} }} />);
+        const link = screen.getAllByRole('link').find((a) => a.textContent?.includes('a@x.de'));
+        expect(link).toHaveAttribute('href', '/app/users/u1');
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/users/u1');
     });
 });

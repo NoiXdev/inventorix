@@ -21,6 +21,7 @@ return [
     'start_date' => 'Start date',
     'end_date' => 'End date',
     'profile' => 'Profile',
+    'employment' => 'Employment',
     'login_access' => 'Login access',
     'login_enabled' => 'Login enabled',
     'no_login' => 'No login',

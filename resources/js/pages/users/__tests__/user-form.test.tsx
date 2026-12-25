@@ -1,9 +1,13 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const submit = vi.fn();
+const reset = vi.fn();
 const initials: Record<string, unknown>[] = [];
+const formState = vi.hoisted(() => ({ processing: false, isDirty: false, errors: {} as Record<string, string> }));
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ url: '/app/users/create', props: { auth: { user: null, can: {} } } }),
+    Link: ({ children, href, className }: any) => <a href={href} className={className}>{children}</a>,
     useForm: (initial: Record<string, unknown>) => {
         initials.push(initial);
         const data: Record<string, unknown> = { ...initial };
@@ -11,13 +15,31 @@ vi.mock('@inertiajs/react', () => ({
             data,
             setData: (k: string, v: unknown) => { data[k] = v; },
             submit: (...a: unknown[]) => submit(...a),
-            processing: false,
-            errors: {},
+            reset: () => reset(),
+            processing: formState.processing,
+            isDirty: formState.isDirty,
+            errors: formState.errors,
         };
     },
 }));
+vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: any) => <div>{children}</div> }));
 
-import { UserForm } from '../user-form';
+import { UserForm as BareUserForm } from '../user-form';
+
+const chrome = {
+    title: 'Edit user',
+    breadcrumbs: [],
+    eyebrow: { label: 'Users', href: '/app/users' },
+    cancelHref: '/app/users',
+};
+const UserForm = (props: Omit<React.ComponentProps<typeof BareUserForm>, 'title' | 'breadcrumbs' | 'eyebrow' | 'cancelHref'> & Partial<Pick<React.ComponentProps<typeof BareUserForm>, 'cancelHref'>>) => (
+    <BareUserForm {...chrome} {...props} />
+);
+
+beforeEach(() => {
+    submit.mockClear(); reset.mockClear();
+    formState.processing = false; formState.isDirty = false; formState.errors = {};
+});
 
 describe('UserForm', () => {
     it('renders firstname, lastname, email and login toggle fields with no person picker', () => {
@@ -132,5 +154,52 @@ describe('UserForm groups and permissions', () => {
         for (const label of ['Employee number', 'Job title', 'Department', 'Manager', 'Location', 'Phone', 'Mobile', 'Start date', 'End date', 'Notes']) {
             expect(screen.getByLabelText(label)).toBeInTheDocument();
         }
+    });
+});
+
+describe('UserForm on the form page', () => {
+    const catalogue = [{ section: 'assets', label: 'Assets', permissions: [{ value: 'assets.view', label: 'View' }] }];
+    const groupOptions = [{ value: 'g1', label: 'IT-Admin', privileged: false }];
+    const initial = { id: 'u1', firstname: 'Ada', lastname: 'L', email: 'a@x.de', login_enabled: true };
+
+    it('has one Save and the section headings', () => {
+        const { unmount } = render(<UserForm submitUrl="/app/users" method="post" />);
+        expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(1);
+        for (const name of ['General', 'Profile', 'Login access']) {
+            expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+        }
+        expect(screen.queryByRole('heading', { name: 'Groups' })).not.toBeInTheDocument();
+        unmount();
+        render(<UserForm submitUrl="/app/users" method="post" catalogue={catalogue} groupOptions={groupOptions} canAssign />);
+        for (const name of ['Groups', 'Permissions']) {
+            expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+        }
+    });
+
+    it('spans the wide controls', () => {
+        render(<UserForm submitUrl="/app/users" method="post" catalogue={catalogue} groupOptions={groupOptions} canAssign />);
+        expect(screen.getByLabelText('Notes').closest('.md\\:col-span-2')).not.toBeNull();
+        expect(screen.getByLabelText('Member of').closest('.md\\:col-span-2')).not.toBeNull();
+        expect(screen.getByRole('radiogroup', { name: 'Assets View' }).closest('.md\\:col-span-2')).not.toBeNull();
+    });
+
+    it('shows the create hint as the general section hint', () => {
+        render(<UserForm submitUrl="/app/users" method="post" />);
+        expect(screen.getByText('If login is enabled, the user receives an email to set their own password.')).toBeInTheDocument();
+    });
+
+    it('discards changes', () => {
+        formState.isDirty = true;
+        render(<UserForm initial={initial} submitUrl="/app/users/u1" method="put" />);
+        fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+        expect(reset).toHaveBeenCalledTimes(1);
+    });
+
+    it('cancels to the record on edit and to the list on create', () => {
+        const { unmount } = render(<UserForm initial={initial} submitUrl="/app/users/u1" method="put" cancelHref="/app/users/u1" />);
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/users/u1');
+        unmount();
+        render(<UserForm submitUrl="/app/users" method="post" cancelHref="/app/users" />);
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/users');
     });
 });
