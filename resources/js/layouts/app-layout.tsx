@@ -1,9 +1,8 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useEffect, type ReactNode } from 'react';
-import { FrameSidebar, PageHeader, ToastHost } from '@noix-dev/brix-react';
+import { FrameSidebar, ToastHost } from '@noix-dev/brix-react';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppTopbar } from '@/components/app-topbar';
-import { ImportResult } from '@/components/import/import-result';
 import { ConfirmProvider } from '@/hooks/use-confirm';
 import { notify } from '@/lib/notify';
 import type { BreadcrumbItem, PageProps } from '@/types';
@@ -11,12 +10,6 @@ import type { BreadcrumbItem, PageProps } from '@/types';
 interface Props {
     title: string;
     breadcrumbs?: BreadcrumbItem[];
-    description?: string;
-    /** Status badges beside the title (a record's state, "Archived"). */
-    badges?: ReactNode;
-    actions?: ReactNode;
-    /** False when a page scaffold draws its own head and the import result. */
-    pageHeader?: boolean;
     children: ReactNode;
 }
 
@@ -30,7 +23,7 @@ export function FeedbackHosts() {
     );
 }
 
-export default function AppLayout({ title, breadcrumbs, description, badges, actions, pageHeader = true, children }: Props) {
+export default function AppLayout({ title, breadcrumbs, children }: Props) {
     const { url, props } = usePage<PageProps>();
     const flash = props.flash;
 
@@ -51,8 +44,6 @@ export default function AppLayout({ title, breadcrumbs, description, badges, act
                 scrollKey={url.split('?')[0]}
             >
                 <main className="space-y-6">
-                    {pageHeader && <PageHeader title={title} description={description} badges={badges} actions={actions} />}
-                    {pageHeader && props.importResult && <ImportResult result={props.importResult} />}
                     {children}
                 </main>
             </FrameSidebar>

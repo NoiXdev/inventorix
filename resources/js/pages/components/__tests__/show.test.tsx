@@ -11,8 +11,8 @@ vi.mock('@inertiajs/react', () => ({
     router: { reload: vi.fn(), post: vi.fn(), delete: (...a: unknown[]) => del(...a) },
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, badges, actions, pageHeader = true, children }: { title: string; badges?: React.ReactNode; actions?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
-        <div>{pageHeader && <><h1>{title}</h1>{badges}{actions}</>}{children}</div>
+    default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+        <div>{children}</div>
     ),
 }));
 

@@ -7,7 +7,7 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ children, href, className }: any) => <a href={href} className={className}>{children}</a>,
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ children, pageHeader }: any) => <div data-testid="layout" data-page-header={String(pageHeader)}>{children}</div>,
+    default: ({ children }: any) => <div data-testid="layout">{children}</div>,
 }));
 
 import { FormPage, FormSection, saveBarState } from '../form-page';
@@ -40,7 +40,7 @@ describe('FormPage', () => {
         expect(submits).toHaveLength(1);
         expect(submits[0]).toHaveAccessibleName('Save');
         expect(screen.queryByRole('button', { name: /save and close/i })).toBeNull();
-        expect(screen.getByTestId('layout')).toHaveAttribute('data-page-header', 'false');
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     });
 
     it('submits the form once', () => {

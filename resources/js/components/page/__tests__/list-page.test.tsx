@@ -7,7 +7,7 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ children, href, className }: any) => <a href={href} className={className}>{children}</a>,
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ children, pageHeader }: any) => <div data-testid="layout" data-page-header={String(pageHeader)}>{children}</div>,
+    default: ({ children }: any) => <div data-testid="layout">{children}</div>,
 }));
 
 import { ListPage } from '../list-page';
@@ -22,7 +22,7 @@ describe('ListPage', () => {
         expect(screen.getByText('312')).toBeInTheDocument();
         expect(container.querySelector('[data-slot="icon-tile"]')).not.toBeNull();
         expect(screen.getByRole('heading', { level: 1, name: 'Assets' })).toBeInTheDocument();
-        expect(screen.getByTestId('layout')).toHaveAttribute('data-page-header', 'false');
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     });
 
     it('draws the notice under the head, before the children', () => {

@@ -18,7 +18,7 @@ export interface PlainPageProps {
 export function PlainPage({ title, breadcrumbs, actions, eyebrow, children }: PlainPageProps) {
     const entry = useNavEntry();
     return (
-        <AppLayout title={title} breadcrumbs={breadcrumbs} pageHeader={false}>
+        <AppLayout title={title} breadcrumbs={breadcrumbs}>
             <PageCard>
                 <PageHead
                     title={title}

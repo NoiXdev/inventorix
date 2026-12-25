@@ -116,7 +116,7 @@ export function DetailPage({
     const [tab, setTab] = useDetailTab(tabs.map((item) => item.value));
 
     return (
-        <AppLayout title={title} breadcrumbs={breadcrumbs} pageHeader={false}>
+        <AppLayout title={title} breadcrumbs={breadcrumbs}>
             <PageCard shape>
                 <PageHead title={title} eyebrow={eyebrow} leading={leading} badges={badges} actions={actions} />
                 {band}

@@ -23,43 +23,14 @@ const setProps = (can: Record<string, boolean>, flash: Record<string, string | n
 afterEach(() => toast.clear());
 
 describe('AppLayout', () => {
-    it('renders the title as the page heading and the actions', () => {
-        setProps({ 'assets.view': true });
-        render(<AppLayout title="Assets" description="Everything we own" actions={<button type="button">New asset</button>}><p>body</p></AppLayout>);
-        expect(screen.getByRole('heading', { level: 1, name: 'Assets' })).toBeInTheDocument();
-        expect(screen.getByText('Everything we own')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'New asset' })).toBeInTheDocument();
-        expect(screen.getByText('body')).toBeInTheDocument();
-    });
-
-    it('pageHeader={false} draws no page header', () => {
+    it('draws no head of its own', () => {
         setProps({ 'assets.view': true });
         page.props.importResult = { imported: 2, failed: [], warnings: [] };
-        render(<AppLayout title="Assets" pageHeader={false}><p>body</p></AppLayout>);
+        render(<AppLayout title="Assets"><p>body</p></AppLayout>);
         expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
         expect(screen.queryByText(/^Imported/)).not.toBeInTheDocument();
         expect(screen.getByText('body')).toBeInTheDocument();
         delete page.props.importResult;
-    });
-
-    it('shows the flashed import result above the page', () => {
-        setProps({ 'assets.view': true });
-        page.props.importResult = { imported: 2, failed: [{ row: 4, message: 'Unknown status [x].' }], warnings: [] };
-        render(<AppLayout title="Assets"><p>body</p></AppLayout>);
-        expect(screen.getByText('Imported 2, 1 failed.')).toBeInTheDocument();
-        expect(screen.getByText('Row 4: Unknown status [x].')).toBeInTheDocument();
-    });
-
-    it('shows no import result when none was flashed', () => {
-        setProps({ 'assets.view': true });
-        render(<AppLayout title="Assets"><p>body</p></AppLayout>);
-        expect(screen.queryByText(/^Imported/)).not.toBeInTheDocument();
-    });
-
-    it('renders badges beside the title', () => {
-        setProps({ 'assets.view': true });
-        render(<AppLayout title="Laptop" badges={<span>Archived</span>}><p>body</p></AppLayout>);
-        expect(screen.getByText('Archived')).toBeInTheDocument();
     });
 
     it('turns a success flash into a toast', async () => {

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, breadcrumbs = [], pageHeader = true, children }: { title: string; breadcrumbs?: { label: string }[]; pageHeader?: boolean; children: React.ReactNode }) => (
-        <div><nav aria-label="Breadcrumb">{breadcrumbs.map((b) => <span key={b.label}>{b.label}</span>)}</nav>{pageHeader && <h1>{title}</h1>}{children}</div>
+    default: ({ title, breadcrumbs = [], children }: { title: string; breadcrumbs?: { label: string }[]; children: React.ReactNode }) => (
+        <div><nav aria-label="Breadcrumb">{breadcrumbs.map((b) => <span key={b.label}>{b.label}</span>)}</nav>{children}</div>
     ),
 }));
 

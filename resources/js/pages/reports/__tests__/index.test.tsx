@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, pageHeader = true, children }: { title: string; pageHeader?: boolean; children: React.ReactNode }) => (
-        <div>{pageHeader && <h1>{title}</h1>}{children}</div>
+    default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+        <div>{children}</div>
     ),
 }));
 vi.mock('@inertiajs/react', () => ({

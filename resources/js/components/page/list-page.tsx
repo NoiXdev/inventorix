@@ -25,7 +25,7 @@ export function ListPage({ title, breadcrumbs, count, actions, notice, children 
     const entry = useNavEntry();
 
     return (
-        <AppLayout title={title} breadcrumbs={breadcrumbs} pageHeader={false}>
+        <AppLayout title={title} breadcrumbs={breadcrumbs}>
             <PageCard>
                 <PageHead
                     title={title}

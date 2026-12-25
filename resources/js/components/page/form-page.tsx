@@ -69,7 +69,7 @@ export function FormPage({
     );
 
     return (
-        <AppLayout title={title} breadcrumbs={breadcrumbs} pageHeader={false}>
+        <AppLayout title={title} breadcrumbs={breadcrumbs}>
             <PageCard shape>
                 <PageHead
                     title={title}

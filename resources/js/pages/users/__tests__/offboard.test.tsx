@@ -22,8 +22,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 // Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, description, pageHeader = true, children }: { title: string; description?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
-        <div>{pageHeader && <><h1>{title}</h1>{description && <p>{description}</p>}</>}{children}</div>
+    default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+        <div>{children}</div>
     ),
 }));
 

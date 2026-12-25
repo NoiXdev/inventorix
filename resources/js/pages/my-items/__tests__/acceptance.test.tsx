@@ -8,8 +8,8 @@ vi.mock('@inertiajs/react', () => ({
     useForm: (initial: Record<string, unknown>) => ({ data: initial, setData: vi.fn(), transform: vi.fn(), post: vi.fn(), processing: false, errors: {} }),
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, pageHeader = true, children }: { title: string; pageHeader?: boolean; children: React.ReactNode }) => (
-        <div>{pageHeader && <h1>{title}</h1>}{children}</div>
+    default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+        <div>{children}</div>
     ),
 }));
 vi.mock('@/components/handover/signature-pad', () => ({ SignaturePad: () => <div data-testid="signature" /> }));

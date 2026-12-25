@@ -62,7 +62,7 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
     const nothing = !stats && !due && !warranty && !latestDocuments && !openMaintenances && !warrantyExpiring && !assetsByStatus;
 
     return (
-        <AppLayout title={t('dashboard.title')} breadcrumbs={[{ label: t('dashboard.title') }]} pageHeader={false}>
+        <AppLayout title={t('dashboard.title')} breadcrumbs={[{ label: t('dashboard.title') }]}>
             <PageCard>
                 <PageHead
                     title={t('dashboard.title')}

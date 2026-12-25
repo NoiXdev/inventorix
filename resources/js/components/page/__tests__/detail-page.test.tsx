@@ -9,7 +9,7 @@ vi.mock('@inertiajs/react', () => ({
     router,
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ children, pageHeader }: any) => <div data-testid="layout" data-page-header={String(pageHeader)}>{children}</div>,
+    default: ({ children }: any) => <div data-testid="layout">{children}</div>,
 }));
 
 import { DetailPage, SignalRow, StatusBand } from '../detail-page';
@@ -44,7 +44,7 @@ describe('DetailPage', () => {
         const { unmount } = render(<DetailPage {...base} />);
         expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByText('overview panel')).toBeInTheDocument();
-        expect(screen.getByTestId('layout')).toHaveAttribute('data-page-header', 'false');
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
         unmount();
 
         visit('?tab=licenses');

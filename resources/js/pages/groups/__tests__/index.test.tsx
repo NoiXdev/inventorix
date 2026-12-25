@@ -8,7 +8,7 @@ vi.mock('@inertiajs/react', () => ({
     router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn() },
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, pageHeader = true, children }: { title: string; pageHeader?: boolean; children: React.ReactNode }) => <div>{pageHeader && <h1>{title}</h1>}{children}</div>,
+    default: ({ title, children }: { title: string; children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 import GroupsIndex from '../index';

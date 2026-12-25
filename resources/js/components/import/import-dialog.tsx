@@ -20,7 +20,7 @@ interface Props {
     canImport: boolean;
 }
 
-/** The "Import" button and dialog of an index page. The result is shown by AppLayout after the redirect. */
+/** The "Import" button and dialog of an index page. `ListPage` shows the result after the redirect. */
 export function ImportDialog({ area, label, columns, canImport }: Props) {
     const [open, setOpen] = useState(false);
     const form = useForm<{ file: File | null }>({ file: null });
