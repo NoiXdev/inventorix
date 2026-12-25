@@ -1,10 +1,10 @@
 import { useForm } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Button } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { TextareaField } from '@/components/form/textarea-field';
 import { ComboboxField } from '@/components/form/combobox-field';
-import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import type { BreadcrumbItem } from '@/types';
 
 export type Option = { value: string; label: string };
 
@@ -22,9 +22,13 @@ interface Props {
     locationOptions: Option[];
     submitUrl: string;
     method: 'post' | 'put';
+    title: string;
+    breadcrumbs: BreadcrumbItem[];
+    eyebrow: { label: string; href: string };
+    cancelHref: string;
 }
 
-export function DepartmentForm({ initial, managerOptions, locationOptions, submitUrl, method }: Props) {
+export function DepartmentForm({ initial, managerOptions, locationOptions, submitUrl, method, title, breadcrumbs, eyebrow, cancelHref }: Props) {
     const form = useForm({
         name: initial?.name ?? '',
         manager_id: initial?.manager_id ?? '',
@@ -38,32 +42,30 @@ export function DepartmentForm({ initial, managerOptions, locationOptions, submi
         else form.post(submitUrl);
     };
 
+    const hasErrors = Object.keys(form.errors).length > 0;
+
     return (
-        <form onSubmit={submit} className="space-y-6">
-            <FormCard>
-                <FormCardHeader title={t('common.general')} />
-                <FormCardContent className="md:grid-cols-2">
+        <FormPage title={title} breadcrumbs={breadcrumbs} eyebrow={eyebrow} cancelHref={cancelHref}
+            onSubmit={submit} onDiscard={() => form.reset()}
+            state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
+            error={hasErrors ? t('common.form_has_errors') : undefined}>
+            <FormSection title={t('common.general')}>
+                <div className="md:col-span-2">
                     <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
-                    <ComboboxField id="manager_id" label={t('common.manager')} nullable options={managerOptions}
-                        value={form.data.manager_id} onChange={(v) => form.setData('manager_id', v)} error={form.errors.manager_id} />
-                    <ComboboxField id="location_id" label={t('common.location')} nullable options={locationOptions}
-                        value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id} />
-                </FormCardContent>
-            </FormCard>
+                </div>
+                <ComboboxField id="manager_id" label={t('common.manager')} nullable options={managerOptions}
+                    value={form.data.manager_id} onChange={(v) => form.setData('manager_id', v)} error={form.errors.manager_id} />
+                <ComboboxField id="location_id" label={t('common.location')} nullable options={locationOptions}
+                    value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={form.errors.location_id} />
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('common.notes')} />
-                <FormCardContent>
+            <FormSection title={t('common.notes')}>
+                <div className="md:col-span-2">
                     <TextareaField id="notes" label={t('common.notes')} rows={5}
                         value={form.data.notes} onChange={(v) => form.setData('notes', v)} error={form.errors.notes} />
-                </FormCardContent>
-            </FormCard>
-
-            <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
-            </div>
-        </form>
+                </div>
+            </FormSection>
+        </FormPage>
     );
 }
