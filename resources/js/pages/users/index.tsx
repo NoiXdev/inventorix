@@ -17,7 +17,7 @@ interface Row {
 }
 
 const columns = (): TableColumn<Row>[] => [
-    { key: 'name', label: t('common.name'), sortable: true, cell: (row) => <span className="font-semibold">{row.name ?? '—'}</span> },
+    { key: 'name', label: t('common.name'), sortable: true, cell: (row) => row.name ? <span className="font-semibold">{row.name}</span> : <span className="text-muted-foreground">—</span> },
     { key: 'email', label: t('form.email'), sortable: true, cell: (row) => row.email ?? '—' },
     { key: 'employee_num', label: t('users.employee_no'), sortable: true, cell: (row) => row.employee_num ?? '—' },
     { key: 'jobtitle', label: t('users.job_title'), sortable: true, cell: (row) => row.jobtitle ?? '—' },

@@ -126,6 +126,13 @@ describe('UserOffboard', () => {
         expect(screen.getByRole('link', { name: /Users · Lea Leaver/ })).toHaveAttribute('href', '/app/users/u1');
     });
 
+    it('falls back to the generic user for a user with neither name nor email', () => {
+        render(<UserOffboard {...props} user={{ ...props.user, name: null, email: null }} />);
+        expect(screen.getByRole('heading', { level: 1, name: 'Offboarding User' })).toBeInTheDocument();
+        const link = screen.getByRole('link', { name: /Users · User/ });
+        expect(link).toHaveAttribute('href', '/app/users/u1');
+    });
+
     it('keeps the submit disabled with nothing chosen', () => {
         render(<UserOffboard {...props} />);
         for (const n of ['Laptop', 'Phone', 'Office 365', 'Headset']) fireEvent.click(actionFor(n, 'Keep'));

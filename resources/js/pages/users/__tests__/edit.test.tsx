@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ post: vi.fn() }));
@@ -9,7 +9,7 @@ vi.mock('@inertiajs/react', () => ({
     useForm: (initial: Record<string, unknown>) => ({ data: initial, setData: vi.fn(), submit: vi.fn(), reset: vi.fn(), processing: false, isDirty: false, errors: {} }),
     router,
 }));
-vi.mock('@/layouts/app-layout', () => ({ default: ({ children }: any) => <div>{children}</div> }));
+vi.mock('@/layouts/app-layout', () => ({ default: ({ breadcrumbs = [], children }: any) => <div><nav aria-label="Breadcrumb">{breadcrumbs.map((b: any) => <span key={b.label}>{b.label}</span>)}</nav>{children}</div> }));
 
 import EditUser from '../edit';
 import CreateUser from '../create';
@@ -49,6 +49,17 @@ describe('User create and edit pages', () => {
         const link = screen.getAllByRole('link').find((a) => a.textContent?.includes('Ada Lovelace'));
         expect(link).toHaveAttribute('href', '/app/users/u1');
         expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/users/u1');
+    });
+
+    it('the edit breadcrumb names the user the way the eyebrow does', () => {
+        page.url = '/app/users/u1/edit';
+        const { unmount } = render(<EditUser {...options} isSelf={false} effective={{}}
+            user={{ id: 'u1', firstname: 'Ada', lastname: 'Lovelace', email: 'a@x.de', login_enabled: true, groups: [], permissions: {} }} />);
+        expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Ada Lovelace')).toBeInTheDocument();
+        unmount();
+        render(<EditUser {...options} isSelf={false} effective={{}}
+            user={{ id: 'u1', firstname: '', lastname: '', email: 'a@x.de', login_enabled: true, groups: [], permissions: {} }} />);
+        expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('a@x.de')).toBeInTheDocument();
     });
 
     it('the edit eyebrow falls back to the email without a name', () => {

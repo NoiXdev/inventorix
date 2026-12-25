@@ -2,7 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
 import { UserMinus } from 'lucide-react';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, DescriptionList, EmptyState, RecordAvatar,
+    Badge, Button, DescriptionList, EmptyState, RecordAvatar,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
 import { notify } from '@/lib/notify';
@@ -117,35 +117,32 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
         </Table>
     );
 
+    const blockTitle = 'text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase';
     const permissions = (
-        <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-                <CardHeader><CardTitle>{t('nav.item.groups')}</CardTitle></CardHeader>
-                <CardContent>
-                    {groups.length === 0 ? (
-                        <EmptyState size="block" title={t('users.no_groups')} />
-                    ) : (
-                        <div className="flex flex-wrap gap-1">{groups.map((g) => <Badge key={g}>{g}</Badge>)}</div>
-                    )}
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle>{t('users.effective_permissions')}</CardTitle></CardHeader>
-                <CardContent>
-                    {sections.length === 0 ? (
-                        <EmptyState size="block" title={t('users.no_permissions')} />
-                    ) : (
-                        <dl className="space-y-2">
-                            {sections.map(([section, keys]) => (
-                                <div key={section} className="flex flex-wrap items-center gap-1">
-                                    <dt className="w-28 text-xs font-medium tracking-wider text-muted-foreground uppercase">{section}</dt>
-                                    <dd className="flex flex-wrap gap-1">{keys.map((k) => <Badge key={k} tone="info">{k}</Badge>)}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    )}
-                </CardContent>
-            </Card>
+        <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+            <section className="min-w-0">
+                <h2 className={blockTitle}>{t('nav.item.groups')}</h2>
+                {groups.length === 0 ? (
+                    <EmptyState size="block" title={t('users.no_groups')} />
+                ) : (
+                    <div className="flex flex-wrap gap-1">{groups.map((g) => <Badge key={g}>{g}</Badge>)}</div>
+                )}
+            </section>
+            <section className="min-w-0">
+                <h2 className={blockTitle}>{t('users.effective_permissions')}</h2>
+                {sections.length === 0 ? (
+                    <EmptyState size="block" title={t('users.no_permissions')} />
+                ) : (
+                    <dl className="space-y-2">
+                        {sections.map(([section, keys]) => (
+                            <div key={section} className="flex flex-wrap items-center gap-1">
+                                <dt className="w-28 text-xs font-medium tracking-wider text-muted-foreground uppercase">{section}</dt>
+                                <dd className="flex flex-wrap gap-1">{keys.map((k) => <Badge key={k} tone="info">{k}</Badge>)}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
+            </section>
         </div>
     );
 
@@ -162,7 +159,7 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
     return (
         <DetailPage
             title={title}
-            breadcrumbs={[{ label: t('nav.item.users'), href: '/app/users' }, { label: user.name ?? t('users.fallback') }]}
+            breadcrumbs={[{ label: t('nav.item.users'), href: '/app/users' }, { label: title }]}
             eyebrow={eyebrow}
             leading={<RecordAvatar initials={initialsOf(title)} />}
             badges={<Badge tone={user.login_enabled ? 'success' : 'neutral'}>{user.login_enabled ? t('users.login_enabled') : t('users.no_login')}</Badge>}

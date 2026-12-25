@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, pageHeader = true, children }: { title: string; pageHeader?: boolean; children: React.ReactNode }) => (
-        <div>{pageHeader && <h1>{title}</h1>}{children}</div>
+    default: ({ title, breadcrumbs = [], pageHeader = true, children }: { title: string; breadcrumbs?: { label: string }[]; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div><nav aria-label="Breadcrumb">{breadcrumbs.map((b) => <span key={b.label}>{b.label}</span>)}</nav>{pageHeader && <h1>{title}</h1>}{children}</div>
     ),
 }));
 
@@ -63,6 +63,18 @@ describe('UserShow', () => {
         expect(screen.getByText('assets.view')).toBeInTheDocument();
         expect(screen.getByText('maintenances.view')).toBeInTheDocument();
         expect(screen.queryByText('assets.edit')).not.toBeInTheDocument();
+        expect(screen.getByRole('tabpanel').querySelector('[data-slot="card"]')).toBeNull();
+        expect(screen.getByRole('heading', { level: 2, name: 'Groups' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Effective permissions' })).toBeInTheDocument();
+    });
+
+    it('names the user in the last breadcrumb like the heading does', () => {
+        const crumb = () => within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+        const { unmount } = render(<UserShow user={user} assets={[]} groups={[]} effective={{}} />);
+        expect(crumb().getByText('Ada Lovelace')).toBeInTheDocument();
+        unmount();
+        render(<UserShow user={{ ...user, name: null }} assets={[]} groups={[]} effective={{}} />);
+        expect(crumb().getByText('ada@x.de')).toBeInTheDocument();
     });
 
     it('shows a hint when the user has no groups or permissions', () => {

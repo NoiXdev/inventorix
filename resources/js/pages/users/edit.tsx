@@ -20,11 +20,12 @@ interface Props {
 }
 
 export default function EditUser({ user, isSelf, groupOptions, catalogue, canAssign, canAssignPrivileged, effective, departmentOptions, locationOptions, managerOptions, defaultLocale }: Props) {
-    const eyebrow = useRecordEyebrow(firstFilled(`${user.firstname ?? ''} ${user.lastname ?? ''}`, user.email, t('users.fallback')), `/app/users/${user.id}`);
+    const name = firstFilled(`${user.firstname ?? ''} ${user.lastname ?? ''}`, user.email) ?? t('users.fallback');
+    const eyebrow = useRecordEyebrow(name, `/app/users/${user.id}`);
     return (
         <UserForm
             title={t('users.edit_title')}
-            breadcrumbs={[{ label: t('nav.item.users'), href: '/app/users' }, { label: user.email ?? t('users.fallback') }]}
+            breadcrumbs={[{ label: t('nav.item.users'), href: '/app/users' }, { label: name }]}
             eyebrow={eyebrow}
             cancelHref={`/app/users/${user.id}`}
             actions={user.email ? (

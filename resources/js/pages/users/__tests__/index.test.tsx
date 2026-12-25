@@ -84,6 +84,9 @@ describe('UsersIndex', () => {
         render(<UsersIndex users={{ data: [{ id: 'u2', name: null, email: 'bob@x.de', login_enabled: false, assets_count: 0 }], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 } as never }} />);
         expect(screen.getByText('bob@x.de')).toBeInTheDocument();
         expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+        const nameDash = screen.getAllByText('—')[0];
+        expect(nameDash).toHaveClass('text-muted-foreground');
+        expect(nameDash).not.toHaveClass('font-semibold');
     });
 
     // Ported from the former people/__tests__/index.test.tsx: a user with assets shows the
