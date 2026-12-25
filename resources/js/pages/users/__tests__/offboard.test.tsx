@@ -150,4 +150,10 @@ describe('UserOffboard', () => {
         render(<UserOffboard {...props} />);
         expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/users/u1');
     });
+
+    it('names the consumables section once', () => {
+        render(<UserOffboard {...props} />);
+        expect(screen.getAllByRole('heading', { name: /Consumables/ })).toHaveLength(1);
+        expect(screen.getByText('Toner')).toBeInTheDocument();
+    });
 });

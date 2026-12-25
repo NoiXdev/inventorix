@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Card, CardContent, CardHeader, CardTitle, EmptyState } from '@noix-dev/brix-react';
+import { EmptyState } from '@noix-dev/brix-react';
 import { t } from '@/lib/i18n';
 
 export interface HeldAccessory {
@@ -20,25 +20,22 @@ export function HeldAccessories({ accessories, empty }: { accessories: HeldAcces
     }, {}));
 
     return (
-        <Card>
-            <CardHeader><CardTitle>{t('holdings.accessories', { count: accessories.length })}</CardTitle></CardHeader>
-            <CardContent>
-                {grouped.length === 0 ? (
-                    <EmptyState size="block" title={empty} />
-                ) : (
-                    <ul className="divide-y text-sm">
-                        {grouped.map((g) => (
-                            <li key={g.id} className="flex items-center justify-between py-2">
-                                <span>
-                                    <Link href={`/app/accessories/${g.id}`} className="font-medium hover:underline">{g.name}</Link>
-                                    {g.count > 1 && <span className="text-muted-foreground"> ×{g.count}</span>}
-                                </span>
-                                <span className="text-xs text-muted-foreground">{g.since ? t('holdings.since', { date: g.since }) : ''}</span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </CardContent>
-        </Card>
+        <>
+        {grouped.length === 0 ? (
+            <EmptyState size="block" title={empty} />
+        ) : (
+            <ul className="divide-y text-sm">
+                {grouped.map((g) => (
+                    <li key={g.id} className="flex items-center justify-between py-2">
+                        <span>
+                            <Link href={`/app/accessories/${g.id}`} className="font-medium hover:underline">{g.name}</Link>
+                            {g.count > 1 && <span className="text-muted-foreground"> ×{g.count}</span>}
+                        </span>
+                        <span className="text-xs text-muted-foreground">{g.since ? t('holdings.since', { date: g.since }) : ''}</span>
+                    </li>
+                ))}
+            </ul>
+        )}
+        </>
     );
 }

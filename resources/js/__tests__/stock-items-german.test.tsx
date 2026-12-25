@@ -44,10 +44,9 @@ describe('German stock items', () => {
         expect(screen.getByRole('menuitem', { name: 'Löschen' })).toBeInTheDocument();
     });
 
-    it('translates the held-licenses card', () => {
+    it('translates the held-licenses list', () => {
         useDictionary('de', de);
         render(<HeldLicenses licenses={[{ seat_id: 's', license_id: 'l1', name: 'CAD', checked_out_at: '01.11.2026' }]} empty="" />);
-        expect(screen.getByText('Lizenzen (1)')).toBeInTheDocument();
         expect(screen.getByText('seit 01.11.2026')).toBeInTheDocument();
     });
 });
