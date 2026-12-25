@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
-import { Eye, FileDown } from 'lucide-react';
-import { Badge, Button } from '@noix-dev/brix-react';
-import AppLayout from '@/layouts/app-layout';
-import { Can } from '@/components/can';
+import { FileDown, Plus } from 'lucide-react';
+import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
+import { ListPage } from '@/components/page/list-page';
+import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import { t } from '@/lib/i18n';
@@ -14,29 +14,28 @@ interface Row {
 }
 
 const columns = (): TableColumn<Row>[] => [
-    { key: 'signed_at', label: t('handover.page.signed_at'), sortable: true, cell: (row) => row.signed_at ?? '—' },
-    { key: 'type', label: t('common.type'), sortable: true, cell: (row) => <Badge>{row.type_label ?? row.type}</Badge> },
     { key: 'recipient_name', label: t('common.recipient'), sortable: true,
-      cell: (row) => <div><div>{row.recipient_name}</div><div className="text-xs text-muted-foreground">{row.recipient_kind_label}</div></div> },
+      cell: (row) => <div><div className="font-semibold">{row.recipient_name}</div><div className="text-xs text-muted-foreground">{row.recipient_kind_label}</div></div> },
+    { key: 'type', label: t('common.type'), sortable: true, cell: (row) => <Badge>{row.type_label ?? row.type}</Badge> },
+    { key: 'signed_at', label: t('handover.page.signed_at'), sortable: true, cell: (row) => row.signed_at ?? '—' },
     { key: 'assets_count', label: t('common.assets'), sortable: true, cell: (row) => <Badge>{row.assets_count}</Badge> },
     { key: 'created_by_name', label: t('handover.page.created_by'), cell: (row) => row.created_by_name ?? '—' },
 ];
 
-const rowActions = (row: Row) => (
-    <div className="flex justify-end gap-1">
-        <Button asChild variant="ghost" size="icon" aria-label={t('handover.page.view_for', { name: row.recipient_name })} tooltip><Link href={`/app/handovers/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
-        {row.pdf_ready && row.pdf_url && (
-            <Button asChild variant="ghost" size="icon" aria-label={t('handover.page.download_for', { name: row.recipient_name })} tooltip><a href={row.pdf_url}><FileDown className="h-4 w-4" /></a></Button>
-        )}
-    </div>
+/** `pdf_url` is an absolute signed URL, so it is a plain download link, not an Inertia visit. */
+const rowActions = (row: Row): RowMenuAction[] => (
+    row.pdf_ready && row.pdf_url ? [{ label: t('handover.page.download_pdf'), icon: FileDown, href: row.pdf_url, download: true }] : []
 );
 
 export default function HandoversIndex({ handovers }: { handovers: { data: Row[]; meta: PaginationMeta } }) {
+    const can = useCan();
+
     return (
-        <AppLayout title={t('nav.item.handovers')} breadcrumbs={[{ label: t('nav.item.handovers') }]}
-            actions={<Can permission="handovers.create"><Button asChild><Link href="/app/handovers/create">{t('handover.action.new')}</Link></Button></Can>}>
+        <ListPage title={t('nav.item.handovers')} breadcrumbs={[{ label: t('nav.item.handovers') }]} count={handovers.meta.total}
+            actions={can('handovers.create') ? <Button asChild><Link href="/app/handovers/create"><Plus className="h-4 w-4" /> {t('handover.action.new')}</Link></Button> : undefined}>
             <DataTable columns={columns()} rows={handovers.data} pagination={handovers.meta} baseUrl="/app/handovers"
-                rowHref={(r) => `/app/handovers/${r.id}`} getRowId={(r) => r.id} actions={rowActions} />
-        </AppLayout>
+                rowHref={(r) => `/app/handovers/${r.id}`} getRowId={(r) => r.id}
+                rowActions={rowActions} rowLabel={(r) => r.recipient_name} embedded />
+        </ListPage>
     );
 }

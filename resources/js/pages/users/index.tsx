@@ -1,10 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Eye, KeyRound, Pencil, Trash2 } from 'lucide-react';
+import { KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
 import { notify } from '@/lib/notify';
-import AppLayout from '@/layouts/app-layout';
-import { Badge, Button } from '@noix-dev/brix-react';
-import { Can } from '@/components/can';
+import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
+import { ListPage } from '@/components/page/list-page';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
@@ -18,7 +17,7 @@ interface Row {
 }
 
 const columns = (): TableColumn<Row>[] => [
-    { key: 'name', label: t('common.name'), sortable: true, cell: (row) => row.name ?? '—' },
+    { key: 'name', label: t('common.name'), sortable: true, cell: (row) => <span className="font-semibold">{row.name ?? '—'}</span> },
     { key: 'email', label: t('form.email'), sortable: true, cell: (row) => row.email ?? '—' },
     { key: 'employee_num', label: t('users.employee_no'), sortable: true, cell: (row) => row.employee_num ?? '—' },
     { key: 'jobtitle', label: t('users.job_title'), sortable: true, cell: (row) => row.jobtitle ?? '—' },
@@ -41,22 +40,19 @@ export default function UsersIndex({ users, departmentOptions = [], locationOpti
     const can = useCan();
     const ask = useConfirm();
 
+    const rowLabel = (row: Row): string => row.name ?? row.email ?? t('users.item_fallback');
+
     const remove = async (row: Row) => {
-        if (await ask({ title: t('stock.delete_title', { name: row.name ?? row.email ?? t('users.item_fallback') }), confirmLabel: t('common.delete'), destructive: true })) {
+        if (await ask({ title: t('stock.delete_title', { name: rowLabel(row) }), confirmLabel: t('common.delete'), destructive: true })) {
             router.delete(`/app/users/${row.id}`, { onError: (errors) => notify.error(errors.user ?? t('users.delete_failed')) });
         }
     };
 
-    const rowActions = (row: Row) => {
-        const name = row.name ?? row.email ?? t('users.item_fallback');
-        return (
-            <div className="flex justify-end gap-1">
-                <Button asChild variant="ghost" size="icon" aria-label={t('assets.view_name', { name })} tooltip><Link href={`/app/users/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
-                <Can permission="users.edit"><Button asChild variant="ghost" size="icon" aria-label={t('assets.edit_name', { name })} tooltip><Link href={`/app/users/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button></Can>
-                <Can permission="users.delete"><Button variant="ghost" size="icon" aria-label={t('assets.delete_name', { name })} tooltip onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button></Can>
-            </div>
-        );
-    };
+    const rowActions = (row: Row): RowMenuAction[] => [
+        ...(can('users.edit') ? [{ label: t('common.edit'), icon: Pencil, href: `/app/users/${row.id}/edit` }] : []),
+        ...(can('users.delete') ? [{ label: t('common.delete'), icon: Trash2, danger: true, handler: () => void remove(row) }] : []),
+    ];
+    const hasRowMenu = can('users.edit') || can('users.delete');
 
     const filters = [
         { key: 'department_id', label: t('common.department'), options: departmentOptions },
@@ -65,15 +61,16 @@ export default function UsersIndex({ users, departmentOptions = [], locationOpti
     ].filter((f) => f.options.length > 0);
 
     return (
-        <AppLayout title={t('nav.item.users')} breadcrumbs={[{ label: t('nav.item.users') }]}
+        <ListPage title={t('nav.item.users')} breadcrumbs={[{ label: t('nav.item.users') }]} count={users.meta.total}
             actions={(
                 <>
                     <ImportDialog area="users" label={t('users.import_label')} columns={importColumns} canImport={can('import') && can('users.create')} />
-                    <Can permission="users.create"><Button asChild><Link href="/app/users/create">{t('users.new')}</Link></Button></Can>
+                    {can('users.create') && <Button asChild><Link href="/app/users/create"><Plus className="h-4 w-4" /> {t('users.new')}</Link></Button>}
                 </>
             )}>
             <DataTable columns={columns()} rows={users.data} pagination={users.meta} baseUrl="/app/users"
-                filters={filters} actions={rowActions}
+                filters={filters}
+                rowActions={hasRowMenu ? rowActions : undefined} rowLabel={rowLabel} embedded
                 rowHref={(r) => `/app/users/${r.id}`}
                 enableSelection={can('users.edit')}
                 getRowId={(r) => r.id}
@@ -82,6 +79,6 @@ export default function UsersIndex({ users, departmentOptions = [], locationOpti
                         <KeyRound className="h-4 w-4" /> {t('users.enable_login', { count: ids.length })}
                     </Button>
                 ) : null} />
-        </AppLayout>
+        </ListPage>
     );
 }

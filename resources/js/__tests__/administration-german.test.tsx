@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import de from '@/lang/de.json';
 import en from '@/lang/en.json';
@@ -27,14 +27,18 @@ const meta = { current_page: 1, last_page: 1, per_page: 25, total: 1 } as never;
 const user = { id: 'u1', name: 'Erika Muster', email: 'erika@example.test', login_enabled: true, assets_count: 2 };
 
 describe('German administration', () => {
-    it('renders the users list in German', () => {
+    it('renders the users list in German', async () => {
         useDictionary('de', de);
         render(<><ConfirmProvider /><UsersIndex users={{ data: [user], meta }} /></>);
         expect(screen.getByRole('heading', { level: 1, name: 'Benutzer' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Neuer Benutzer' })).toBeInTheDocument();
         expect(screen.getByText('Personalnr.')).toBeInTheDocument();
         expect(screen.getByText('Aktiviert')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Erika Muster bearbeiten' })).toBeInTheDocument();
+        const trigger = screen.getByRole('button', { name: 'Actions for Erika Muster' });
+        fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        fireEvent.click(trigger);
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        expect(screen.getByRole('menuitem', { name: 'Bearbeiten' })).toHaveAttribute('href', '/app/users/u1/edit');
     });
 
     it('renders the depreciation form in German', () => {

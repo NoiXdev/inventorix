@@ -61,6 +61,8 @@ return [
         'link_copied' => 'Link kopiert. Er ist 30 Tage gültig.',
         'copy_failed' => 'Der Link konnte nicht kopiert werden.',
         'send_again' => 'Erneut an :who senden',
+        'copy_link_action' => 'Link kopieren',
+        'send_again_action' => 'Erneut senden',
     ],
     'flash' => [
         'saved' => 'Vielen Dank, Ihre Antwort wurde gespeichert.',

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), visit: vi.fn(), reload: vi.fn() }));
@@ -7,10 +7,9 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: '/app/acceptances', props: {} }),
     router,
 }));
-// The page's heading and description move into the layout, so the stand-in draws them.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, description, children }: { title: string; description?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1><p>{description}</p>{children}</div>
+    default: ({ title, pageHeader = true, children }: { title: string; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <h1>{title}</h1>}{children}</div>
     ),
 }));
 
@@ -22,18 +21,44 @@ const row = {
     can_remind: true, link: 'https://example.test/acceptance/x1', status: 'pending' as const, sent_at: '01.11.2026', answered_at: null, note: null,
 };
 
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+/** Opens a menu the way a pointer does. */
+const openMenu = async (trigger: HTMLElement) => {
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(trigger);
+    await settle();
+};
+
 describe('Acceptances index', () => {
-    it('has one heading with the description from the layout', () => {
+    it('has one heading, and the description inside the card', () => {
         render(<AcceptancesIndex acceptances={{ data: [row], meta }} status="pending" />);
-        expect(screen.getAllByRole('heading', { name: 'Acceptances' })).toHaveLength(1);
-        expect(screen.getByText(/Users answer through the link in their email/)).toBeInTheDocument();
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('heading', { level: 1, name: 'Acceptances' })).toBeInTheDocument();
+        expect(screen.getByText(/Users answer through the link in their email/)).toHaveClass('text-muted-foreground');
     });
 
-    it('shows the status and sends a reminder', () => {
+    it('puts the item first, in bold, with the type under it', () => {
+        render(<AcceptancesIndex acceptances={{ data: [row], meta }} status="pending" />);
+        expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Item');
+        const link = screen.getByRole('link', { name: 'ThinkPad' });
+        expect(link.parentElement).toHaveClass('font-semibold');
+    });
+
+    it('copies the link and sends a reminder from the menu', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
         render(<AcceptancesIndex acceptances={{ data: [row], meta }} status="pending" />);
         expect(screen.getAllByText('Pending').length).toBeGreaterThan(0);
-        fireEvent.click(screen.getByRole('button', { name: 'Send again to Ada' }));
+        await openMenu(screen.getByRole('button', { name: 'Actions for Ada' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+        expect(writeText).toHaveBeenCalledWith('https://example.test/acceptance/x1');
+        await openMenu(screen.getByRole('button', { name: 'Actions for Ada' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Send again' }));
         expect(router.post).toHaveBeenCalledWith('/app/acceptances/x1/remind', {}, expect.anything());
-        expect(screen.getByRole('button', { name: 'Copy link for Ada' })).toBeInTheDocument();
+    });
+
+    it('has no menu for an answered acceptance', () => {
+        render(<AcceptancesIndex acceptances={{ data: [{ ...row, status: 'accepted', link: null, can_remind: false }], meta }} status="all" />);
+        expect(screen.queryByRole('button', { name: 'Actions for Ada' })).not.toBeInTheDocument();
     });
 });

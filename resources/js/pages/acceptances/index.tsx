@@ -2,8 +2,8 @@ import { Link, router } from '@inertiajs/react';
 import { Copy, Send } from 'lucide-react';
 import { notify } from '@/lib/notify';
 import { t } from '@/lib/i18n';
-import AppLayout from '@/layouts/app-layout';
-import { Badge, Button, type StateTone } from '@noix-dev/brix-react';
+import { ListPage } from '@/components/page/list-page';
+import { Badge, type RowMenuAction, type StateTone } from '@noix-dev/brix-react';
 import { DataTable } from '@/components/data-table/data-table';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
@@ -35,9 +35,11 @@ const columns = (): TableColumn<Row>[] => [
     {
         key: 'item', label: t('acceptance.index.item'),
         cell: (row) => (
-            <span>
-                <span className="text-xs text-muted-foreground">{typeLabel(row.item_type)}: </span>
-                {row.item_url ? <Link href={row.item_url} className="hover:underline">{row.item_name}</Link> : row.item_name}
+            <span className="block">
+                <span className="block font-semibold">
+                    {row.item_url ? <Link href={row.item_url} className="hover:underline">{row.item_name}</Link> : row.item_name}
+                </span>
+                <span className="block text-xs text-muted-foreground">{typeLabel(row.item_type)}</span>
             </span>
         ),
     },
@@ -48,29 +50,16 @@ const columns = (): TableColumn<Row>[] => [
     { key: 'note', label: t('acceptance.index.note'), cell: (row) => <span className="line-clamp-1 max-w-64">{row.note ?? ''}</span> },
 ];
 
-const rowActions = (row: Row) => {
-    const who = row.user_name ?? row.item_name;
-    return (
-        <div className="flex justify-end gap-1">
-            {row.link && (
-                <Button size="icon" variant="ghost" aria-label={t('acceptance.index.copy_link', { who })} tooltip onClick={() => {
-                    void navigator.clipboard?.writeText(row.link!).then(
-                        () => notify.success(t('acceptance.index.link_copied')),
-                        () => notify.error(t('acceptance.index.copy_failed')),
-                    );
-                }}>
-                    <Copy className="h-4 w-4" />
-                </Button>
-            )}
-            {row.can_remind && (
-                <Button size="icon" variant="ghost" aria-label={t('acceptance.index.send_again', { who })} tooltip
-                    onClick={() => router.post(`/app/acceptances/${row.id}/remind`, {}, { preserveScroll: true })}>
-                    <Send className="h-4 w-4" />
-                </Button>
-            )}
-        </div>
-    );
-};
+const rowActions = (row: Row): RowMenuAction[] => [
+    ...(row.link ? [{ label: t('acceptance.index.copy_link_action'), icon: Copy, handler: () => {
+        void navigator.clipboard?.writeText(row.link!).then(
+            () => notify.success(t('acceptance.index.link_copied')),
+            () => notify.error(t('acceptance.index.copy_failed')),
+        );
+    } }] : []),
+    ...(row.can_remind ? [{ label: t('acceptance.index.send_again_action'), icon: Send,
+        handler: () => router.post(`/app/acceptances/${row.id}/remind`, {}, { preserveScroll: true }) }] : []),
+];
 
 const statusOptions = () => [
     { value: 'pending', label: t('acceptance.status.pending') },
@@ -81,10 +70,11 @@ const statusOptions = () => [
 
 export default function AcceptancesIndex({ acceptances }: { acceptances: { data: Row[]; meta: PaginationMeta }; status: string }) {
     return (
-        <AppLayout title={t('acceptance.index.title')} breadcrumbs={[{ label: t('acceptance.index.title') }]}
-            description={t('acceptance.index.description')}>
+        <ListPage title={t('acceptance.index.title')} breadcrumbs={[{ label: t('acceptance.index.title') }]} count={acceptances.meta.total}
+            notice={<p className="text-muted-foreground text-[13px]">{t('acceptance.index.description')}</p>}>
             <DataTable columns={columns()} rows={acceptances.data} pagination={acceptances.meta} baseUrl="/app/acceptances"
-                filters={[{ key: 'status', label: t('acceptance.index.status'), options: statusOptions() }]} getRowId={(r) => r.id} actions={rowActions} />
-        </AppLayout>
+                filters={[{ key: 'status', label: t('acceptance.index.status'), options: statusOptions() }]} getRowId={(r) => r.id}
+                rowActions={rowActions} rowLabel={(r) => r.user_name ?? r.item_name} embedded />
+        </ListPage>
     );
 }

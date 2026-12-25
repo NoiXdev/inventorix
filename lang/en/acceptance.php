@@ -61,6 +61,8 @@ return [
         'link_copied' => 'Link copied. It is valid for 30 days.',
         'copy_failed' => 'Could not copy the link.',
         'send_again' => 'Send again to :who',
+        'copy_link_action' => 'Copy link',
+        'send_again_action' => 'Send again',
     ],
     'flash' => [
         'saved' => 'Thank you, your answer was saved.',
