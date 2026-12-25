@@ -2,9 +2,10 @@
 import { router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
 import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
+import { PlainPage } from '@/components/page/plain-page';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
 import {
-    Button, Card, CardContent, EmptyState,
+    Button, EmptyState,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
 import { AppPagination } from '@/components/app-pagination';
@@ -77,6 +78,7 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
         Object.fromEntries(filterConfig.map((c) => [c.key, initialValue(c, filters[c.key])])),
     );
 
+    const eyebrow = useRecordEyebrow();
     const set = (k: string, v: FilterValue) => setValues((prev) => ({ ...prev, [k]: v }));
     const base = `/app/reports/${meta.key}`;
 
@@ -88,7 +90,7 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
         router.get(base, { ...toParams(values), per_page: per }, { preserveScroll: true, preserveState: true });
 
     return (
-        <AppLayout title={meta.label} description={meta.description}
+        <PlainPage title={meta.label} eyebrow={eyebrow}
             breadcrumbs={[{ label: t('nav.item.reports'), href: '/app/reports' }, { label: meta.label }]}
             actions={(
                 <>
@@ -97,69 +99,67 @@ export default function ReportShow({ meta, filterConfig, filters, columns, rows,
                     <Button asChild variant="outline"><a href={`${base}/export${toQuery(values, { format: 'csv' })}`}>CSV</a></Button>
                 </>
             )}>
+            <p className="text-muted-foreground px-4 pb-4 text-sm">{meta.description}</p>
+
             {filterConfig.length > 0 && (
-                <Card className="mb-4">
-                    <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {filterConfig.map((c) => {
-                            const v = values[c.key];
-                            if (c.type === 'multiselect') return <MultiSelectField key={c.key} id={c.key} label={c.label} options={c.options ?? []} value={v as string[]} onChange={(nv) => set(c.key, nv)} />;
-                            if (c.type === 'select') return <SelectField key={c.key} id={c.key} label={c.label} options={c.options ?? []} nullable={c.nullable !== false} value={v as string} onChange={(nv) => set(c.key, nv)} />;
-                            if (c.type === 'date') return <DateField key={c.key} id={c.key} label={c.label} value={v as string} onChange={(nv) => set(c.key, nv)} />;
-                            if (c.type === 'number') return <NumberField key={c.key} id={c.key} label={c.label} step="1" min={c.min !== undefined ? String(c.min) : undefined} value={v as string} onChange={(nv) => set(c.key, nv)} />;
-                            return <SwitchField key={c.key} id={c.key} label={c.label} checked={v as boolean} onChange={(nv) => set(c.key, nv)} />;
-                        })}
-                        <div className="flex items-end gap-2">
-                            <Button onClick={apply}>{t('reports.apply')}</Button>
-                            <Button variant="ghost" onClick={reset}>{t('reports.reset')}</Button>
-                        </div>
-                    </CardContent>
-                </Card>
+                <div className="border-border grid gap-4 border-t px-4 py-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {filterConfig.map((c) => {
+                        const v = values[c.key];
+                        if (c.type === 'multiselect') return <MultiSelectField key={c.key} id={c.key} label={c.label} options={c.options ?? []} value={v as string[]} onChange={(nv) => set(c.key, nv)} />;
+                        if (c.type === 'select') return <SelectField key={c.key} id={c.key} label={c.label} options={c.options ?? []} nullable={c.nullable !== false} value={v as string} onChange={(nv) => set(c.key, nv)} />;
+                        if (c.type === 'date') return <DateField key={c.key} id={c.key} label={c.label} value={v as string} onChange={(nv) => set(c.key, nv)} />;
+                        if (c.type === 'number') return <NumberField key={c.key} id={c.key} label={c.label} step="1" min={c.min !== undefined ? String(c.min) : undefined} value={v as string} onChange={(nv) => set(c.key, nv)} />;
+                        return <SwitchField key={c.key} id={c.key} label={c.label} checked={v as boolean} onChange={(nv) => set(c.key, nv)} />;
+                    })}
+                    <div className="flex items-end gap-2">
+                        <Button onClick={apply}>{t('reports.apply')}</Button>
+                        <Button variant="ghost" onClick={reset}>{t('reports.reset')}</Button>
+                    </div>
+                </div>
             )}
 
-            {filterSummary && <p className="mb-2 text-sm text-muted-foreground">{filterSummary}</p>}
+            {filterSummary && <p className="text-muted-foreground px-4 pb-2 text-sm">{filterSummary}</p>}
 
-            <Card>
-                <CardContent>
-                    {rows.length === 0 ? (
-                        <EmptyState size="block" variant="no-results" title={t('reports.no_data')} />
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>{columns.map((c) => <TableHead key={c.key}>{c.label}</TableHead>)}</TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {rows.map((row, i) => (
-                                    <TableRow key={i}>
-                                        {row.map((cell, j) => <TableCell key={j}>{cell ?? '—'}</TableCell>)}
-                                    </TableRow>
-                                ))}
-                                {totals && Object.keys(totals).length > 0 && (
-                                    <TableRow className="font-semibold">
-                                        {columns.map((c, j) => (
-                                            <TableCell key={c.key}>{j === 0 ? 'Σ' : (totals[c.key] ?? '')}</TableCell>
-                                        ))}
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    )}
+            <div className="border-border border-t">
+                {rows.length === 0 ? (
+                    <EmptyState size="block" variant="no-results" title={t('reports.no_data')} />
+                ) : (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>{columns.map((c) => <TableHead key={c.key}>{c.label}</TableHead>)}</TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {rows.map((row, i) => (
+                                <TableRow key={i}>
+                                    {row.map((cell, j) => <TableCell key={j}>{cell ?? '—'}</TableCell>)}
+                                </TableRow>
+                            ))}
+                            {totals && Object.keys(totals).length > 0 && (
+                                <TableRow className="font-semibold">
+                                    {columns.map((c, j) => (
+                                        <TableCell key={c.key}>{j === 0 ? 'Σ' : (totals[c.key] ?? '')}</TableCell>
+                                    ))}
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                )}
 
-                    {pagination && pagination.last_page > 1 && (
-                        <div className="mt-4">
-                            <AppPagination
-                                currentPage={pagination.current_page}
-                                lastPage={pagination.last_page}
-                                total={pagination.total}
-                                perPage={pagination.per_page}
-                                pageSizeSwitch
-                                pageSizes={[25, 50, 100]}
-                                onPageChange={goPage}
-                                onPerPageChange={setPerPage}
-                            />
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-        </AppLayout>
+                {pagination && pagination.last_page > 1 && (
+                    <div className="border-border border-t p-4">
+                        <AppPagination
+                            currentPage={pagination.current_page}
+                            lastPage={pagination.last_page}
+                            total={pagination.total}
+                            perPage={pagination.per_page}
+                            pageSizeSwitch
+                            pageSizes={[25, 50, 100]}
+                            onPageChange={goPage}
+                            onPerPageChange={setPerPage}
+                        />
+                    </div>
+                )}
+            </div>
+        </PlainPage>
     );
 }

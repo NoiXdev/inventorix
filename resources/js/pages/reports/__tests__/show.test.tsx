@@ -3,17 +3,21 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const get = vi.fn();
-vi.mock('@inertiajs/react', () => ({ router: { get: (...a: unknown[]) => get(...a) } }));
+vi.mock('@inertiajs/react', () => ({
+    router: { get: (...a: unknown[]) => get(...a) },
+    usePage: () => ({ url: '/app/reports/guarantee_status', props: {} }),
+    Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
+}));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, description, actions, children }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1><p>{description}</p>{actions}{children}</div>
+    default: ({ title, pageHeader = true, children }: { title: string; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <h1>{title}</h1>}{children}</div>
     ),
 }));
 
 import ReportShow from '../show';
 
 const base = {
-    meta: { key: 'guarantee_status', label: 'Garantie', description: 'd' },
+    meta: { key: 'guarantee_status', label: 'Garantie', description: 'Warranty overview' },
     filterConfig: [
         { key: 'status', type: 'multiselect' as const, label: 'Status', options: [{ value: 'expired', label: 'Abgelaufen' }] },
         { key: 'min', type: 'number' as const, label: 'Min', default: 3 },
@@ -32,6 +36,13 @@ describe('ReportShow', () => {
         expect(screen.getByRole('link', { name: 'PDF' })).toHaveAttribute('href', expect.stringMatching(/^\/app\/reports\/guarantee_status\/pdf\?/));
         expect(screen.getByRole('link', { name: 'Excel' })).toHaveAttribute('href', expect.stringContaining('format=xlsx'));
         expect(screen.getByRole('link', { name: 'CSV' })).toHaveAttribute('href', expect.stringContaining('format=csv'));
+        expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/app/reports');
+    });
+
+    it('shows the report description inside the card', () => {
+        const { container } = render(<ReportShow {...base} />);
+        const card = container.querySelector('[data-slot="page-card"]') as HTMLElement;
+        expect(within(card).getByText('Warranty overview')).toBeInTheDocument();
     });
 
     it('renders columns and a data row', () => {
