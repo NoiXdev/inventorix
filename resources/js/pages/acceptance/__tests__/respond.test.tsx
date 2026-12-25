@@ -64,5 +64,6 @@ describe('Acceptance page (signed link)', () => {
         expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
         expect(container.querySelectorAll('[data-slot="page-card"]')).toHaveLength(1);
         expect(container.querySelector('[data-slot="card"]')).toBeNull();
+        expect(container.querySelector('[data-slot="page-head-root"] .font-mono')).toBeNull();
     });
 });

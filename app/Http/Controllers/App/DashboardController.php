@@ -98,7 +98,7 @@ class DashboardController extends Controller
             ->sortBy([['assets_count', 'desc'], ['name', 'asc']])
             ->map(fn (StatusLabel $s) => [
                 'id' => $s->id,
-                'name' => $s->name,
+                'name' => (string) $s->name,
                 'type' => $s->type->value,
                 'count' => (int) $s->assets_count,
             ])->values()->all();

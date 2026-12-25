@@ -39,12 +39,12 @@ export default function Settings({ options, settings }: Props) {
                     { value: 'auth', label: t('settings.auth.title') },
                 ]}
                 panels={{
-                    general: <div className="px-4 pb-4"><GeneralTab values={settings.general} /></div>,
-                    mail: <div className="px-4 pb-4"><MailTab values={settings.mail} drivers={options.mailDrivers} schemes={options.mailSchemes} /></div>,
-                    storage: <div className="px-4 pb-4"><StorageTab values={settings.storage} /></div>,
-                    warranty: <div className="px-4 pb-4"><WarrantyTab values={settings.warranty} /></div>,
-                    alerts: <div className="px-4 pb-4"><AlertsTab values={settings.alerts} /></div>,
-                    auth: <div className="px-4 pb-4"><AuthTab values={settings.auth} /></div>,
+                    general: <div className="p-4"><GeneralTab values={settings.general} /></div>,
+                    mail: <div className="p-4"><MailTab values={settings.mail} drivers={options.mailDrivers} schemes={options.mailSchemes} /></div>,
+                    storage: <div className="p-4"><StorageTab values={settings.storage} /></div>,
+                    warranty: <div className="p-4"><WarrantyTab values={settings.warranty} /></div>,
+                    alerts: <div className="p-4"><AlertsTab values={settings.alerts} /></div>,
+                    auth: <div className="p-4"><AuthTab values={settings.auth} /></div>,
                 }}
             />
         </PlainPage>

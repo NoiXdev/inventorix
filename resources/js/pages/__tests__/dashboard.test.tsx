@@ -44,7 +44,7 @@ describe('Dashboard', () => {
         expect(tile('Expiring ≤ 90 days')).toHaveTextContent('9');
     });
 
-    it('has one page heading, from the layout', () => {
+    it('has one page heading', () => {
         render(<Dashboard {...base} />);
         expect(screen.getAllByRole('heading', { name: 'Dashboard' })).toHaveLength(1);
     });
@@ -130,11 +130,24 @@ describe('Dashboard', () => {
         expect(screen.queryByRole('link', { name: 'Start audit' })).not.toBeInTheDocument();
     });
 
+    it('needs both assets.audit and assets.view for Start audit', () => {
+        granted = ['assets.audit'];
+        const { unmount } = render(<Dashboard {...base} />);
+        expect(screen.queryByRole('link', { name: 'Start audit' })).not.toBeInTheDocument();
+        unmount();
+
+        granted = ['assets.view'];
+        render(<Dashboard {...base} />);
+        expect(screen.queryByRole('link', { name: 'Start audit' })).not.toBeInTheDocument();
+    });
+
     it('edges only the due tiles above zero', () => {
         const { container } = render(<Dashboard stats={{ assets: 42 }} due={{ checkin_overdue: 4, checkin_due: 0, audit_overdue: 0, audit_due: 8 }} />);
         const edged = (label: string) => (screen.getByText(label).closest('[data-due]'));
         expect(edged('Check-ins overdue')).toHaveAttribute('data-due', 'overdue');
+        expect(edged('Check-ins overdue')).toHaveClass('shadow-[inset_3px_0_0_var(--destructive)]');
         expect(edged('Audits due soon')).toHaveAttribute('data-due', 'due');
+        expect(edged('Audits due soon')).toHaveClass('shadow-[inset_3px_0_0_var(--warning)]');
         expect(edged('Check-ins due soon')).toBeNull();
         expect(edged('Audits overdue')).toBeNull();
         expect(edged('Assets')).toBeNull();

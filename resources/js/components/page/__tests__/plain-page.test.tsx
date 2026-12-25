@@ -26,6 +26,13 @@ describe('PlainPage', () => {
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     });
 
+    it('drops the icon tile and the nav eyebrow with nav={false}', () => {
+        const { container } = render(<PlainPage title="Maintenance" breadcrumbs={[]} nav={false}><p>body</p></PlainPage>);
+        expect(container.querySelector('[data-slot="icon-tile"]')).toBeNull();
+        expect(screen.queryByText('Inventory')).toBeNull();
+        expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    });
+
     it('takes an eyebrow override', () => {
         render(<PlainPage title="Report" breadcrumbs={[]} eyebrow={{ label: 'Reports', href: '/app/reports' }}><p>body</p></PlainPage>);
         expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/app/reports');

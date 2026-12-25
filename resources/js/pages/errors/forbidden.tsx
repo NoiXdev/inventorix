@@ -5,7 +5,7 @@ import { t } from '@/lib/i18n';
 
 export default function Forbidden() {
     return (
-        <PlainPage title={t('errors.forbidden.title')} breadcrumbs={[{ label: t('errors.forbidden.title') }]}>
+        <PlainPage title={t('errors.forbidden.title')} breadcrumbs={[{ label: t('errors.forbidden.title') }]} nav={false}>
             <EmptyState
                 variant="no-access"
                 size="page"

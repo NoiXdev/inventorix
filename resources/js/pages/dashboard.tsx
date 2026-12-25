@@ -141,7 +141,6 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                     )}
                 </Panel>}
 
-
                 {latestDocuments && <Panel title={t('dashboard.latest_documents')}>
                     {latestDocuments.length === 0 ? <Empty>{t('dashboard.no_documents')}</Empty> : (
                         <Table>
