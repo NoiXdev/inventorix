@@ -9,7 +9,7 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: any) => <a href={href} {...rest}>{children}</a>,
     router,
 }));
-// Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
+// The layout stand-in draws only its breadcrumbs and children; each page draws its own head.
 vi.mock('@/layouts/app-layout', () => ({
     default: ({ title, children }: { title: string; children: React.ReactNode }) => (
         <div>{children}</div>

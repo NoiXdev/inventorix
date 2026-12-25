@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
+// The layout stand-in draws only its breadcrumbs and children; each page draws its own head.
 vi.mock('@/layouts/app-layout', () => ({
     default: ({ title, breadcrumbs = [], children }: { title: string; breadcrumbs?: { label: string }[]; children: React.ReactNode }) => (
         <div><nav aria-label="Breadcrumb">{breadcrumbs.map((b) => <span key={b.label}>{b.label}</span>)}</nav>{children}</div>
