@@ -75,9 +75,12 @@ describe('CustomFieldsetForm', () => {
     });
 
     it('spans the wide controls and keeps the add select at half width', () => {
-        renderEdit();
+        renderForm({ initial: { ...initial, fields: [{ id: 'f1', required: true }] } });
         expect(screen.getByLabelText(/^Name/).closest('.md\\:col-span-2')).not.toBeNull();
         expect(screen.getAllByRole('listitem')[0].closest('.md\\:col-span-2')).not.toBeNull();
+        const add = screen.getByLabelText(/^Add field/);
+        expect(add).toBeInTheDocument();
+        expect(add.closest('.md\\:col-span-2')).toBeNull();
     });
 
     it('cancels to the list', () => {

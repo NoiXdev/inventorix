@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const page = vi.hoisted(() => ({ url: '/app/custom-fields/create', props: { auth: { user: null, can: {} } } as Record<string, unknown> }));
-const fns = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn(), submit: vi.fn(), reset: vi.fn() }));
+const fns = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn(), submit: vi.fn(), submitted: vi.fn(), reset: vi.fn() }));
 const formState = vi.hoisted(() => ({ processing: false, isDirty: false, errors: {} as Record<string, string> }));
 vi.mock('@inertiajs/react', async () => {
     const { useState } = await import('react');
@@ -16,7 +16,7 @@ vi.mock('@inertiajs/react', async () => {
                 setData: (k: any, v?: unknown) => setState((d) => (typeof k === 'function' ? k(d) : { ...d, [k]: v })),
                 post: (...a: unknown[]) => fns.post(...a),
                 put: (...a: unknown[]) => fns.put(...a),
-                submit: (...a: unknown[]) => fns.submit(...a),
+                submit: (...a: unknown[]) => { fns.submitted(data); return fns.submit(...a); },
                 reset: () => fns.reset(),
                 processing: formState.processing,
                 isDirty: formState.isDirty,
@@ -141,14 +141,16 @@ describe('CustomFieldForm on the form page', () => {
         fireEvent.click(screen.getByRole('option', { name: 'Select' }));
         expect(screen.getByLabelText(/^Format/)).toHaveTextContent('Any');
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        expect(fns.submit).toHaveBeenCalledWith('post', '/app/custom-fields');
+        expect(fns.submitted).toHaveBeenCalledWith(expect.objectContaining({ element: 'select', format: 'ANY' }));
     });
 
     it('shows the regex field only for a custom regex', () => {
         const { unmount } = renderForm({ initial: { ...initial, format: 'CUSTOM REGEX' } });
-        expect(screen.getByLabelText(/^Regular expression|^Regex/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Regular expression/)).toBeInTheDocument();
         unmount();
         renderForm({ initial });
-        expect(screen.queryByLabelText(/^Regular expression|^Regex/i)).toBeNull();
+        expect(screen.queryByLabelText(/^Regular expression/)).toBeNull();
     });
 });
 
