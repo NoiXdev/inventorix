@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
 import { Button, Tabs } from '@noix-dev/brix-react';
-import AppLayout from '@/layouts/app-layout';
+import { PlainPage } from '@/components/page/plain-page';
 import { GeneralTab } from './tabs/general-tab';
 import { MailTab } from './tabs/mail-tab';
 import { StorageTab } from './tabs/storage-tab';
@@ -23,10 +23,11 @@ interface Props {
 
 export default function Settings({ options, settings }: Props) {
     return (
-        <AppLayout title={t('nav.item.settings')} breadcrumbs={[{ label: t('nav.item.settings') }]}
+        <PlainPage title={t('nav.item.settings')} breadcrumbs={[{ label: t('nav.item.settings') }]}
             actions={<Button asChild variant="outline"><Link href="/app/groups">{t('nav.item.groups')}</Link></Button>}>
             <Tabs
-                className="gap-4"
+                variant="underline"
+                barClass="border-t"
                 listLabel={t('settings.sections')}
                 defaultValue="general"
                 items={[
@@ -38,14 +39,14 @@ export default function Settings({ options, settings }: Props) {
                     { value: 'auth', label: t('settings.auth.title') },
                 ]}
                 panels={{
-                    general: <GeneralTab values={settings.general} />,
-                    mail: <MailTab values={settings.mail} drivers={options.mailDrivers} schemes={options.mailSchemes} />,
-                    storage: <StorageTab values={settings.storage} />,
-                    warranty: <WarrantyTab values={settings.warranty} />,
-                    alerts: <AlertsTab values={settings.alerts} />,
-                    auth: <AuthTab values={settings.auth} />,
+                    general: <div className="px-4 pb-4"><GeneralTab values={settings.general} /></div>,
+                    mail: <div className="px-4 pb-4"><MailTab values={settings.mail} drivers={options.mailDrivers} schemes={options.mailSchemes} /></div>,
+                    storage: <div className="px-4 pb-4"><StorageTab values={settings.storage} /></div>,
+                    warranty: <div className="px-4 pb-4"><WarrantyTab values={settings.warranty} /></div>,
+                    alerts: <div className="px-4 pb-4"><AlertsTab values={settings.alerts} /></div>,
+                    auth: <div className="px-4 pb-4"><AuthTab values={settings.auth} /></div>,
                 }}
             />
-        </AppLayout>
+        </PlainPage>
     );
 }

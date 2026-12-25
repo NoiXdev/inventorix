@@ -1,9 +1,10 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const put = vi.fn();
 const post = vi.fn();
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ url: '/app/settings', props: {} }),
     Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
     useForm: (initial: Record<string, unknown>) => {
         let data = { ...initial };
@@ -18,7 +19,7 @@ vi.mock('@inertiajs/react', () => ({
     },
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => <div><h1>{title}</h1>{actions}{children}</div>,
+    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 import Settings from '../index';
@@ -37,9 +38,29 @@ const props = {
 
 describe('Settings', () => {
     it('has one heading, with the Groups link in the header', () => {
-        render(<Settings {...(props as any)} />);
+        const { container } = render(<Settings {...(props as any)} />);
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-        expect(screen.getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/app/groups');
+        const head = container.querySelector('[data-slot="page-head-root"]') as HTMLElement;
+        expect(within(head).getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/app/groups');
+    });
+
+    it('draws the tabs inside the page card, without a form around them', () => {
+        const { container } = render(<Settings {...(props as any)} />);
+        const tablist = screen.getByRole('tablist');
+        expect(tablist.closest('[data-slot="page-card"]')).not.toBeNull();
+        expect(tablist.closest('form')).toBeNull();
+        const panel = screen.getByRole('tabpanel');
+        expect(panel.querySelectorAll('form')).toHaveLength(1);
+        expect(container.querySelectorAll('[data-slot="page-card"]')).toHaveLength(1);
+    });
+
+    it('saves the general tab on its own', () => {
+        put.mockClear();
+        render(<Settings {...(props as any)} />);
+        const panel = screen.getByRole('tabpanel');
+        fireEvent.submit(panel.querySelector('form') as HTMLFormElement);
+        expect(put).toHaveBeenCalledTimes(1);
+        expect(put.mock.calls[0][0]).toBe('/app/settings/general');
     });
 
     it('renders the General tab with the app name', () => {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ url: '/app/settings', props: {} }),
     Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
     router,
     useForm: (initial: Record<string, unknown>) => {

@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
+import { PlainPage } from '@/components/page/plain-page';
 import { Button, EmptyState } from '@noix-dev/brix-react';
 import { t } from '@/lib/i18n';
 
 export default function Forbidden() {
     return (
-        <AppLayout title={t('errors.forbidden.title')} breadcrumbs={[{ label: t('errors.forbidden.title') }]}>
+        <PlainPage title={t('errors.forbidden.title')} breadcrumbs={[{ label: t('errors.forbidden.title') }]}>
             <EmptyState
                 variant="no-access"
                 size="page"
@@ -14,6 +14,6 @@ export default function Forbidden() {
                 description={t('errors.forbidden.description')}
                 actions={<Button asChild><Link href="/app">{t('errors.forbidden.back')}</Link></Button>}
             />
-        </AppLayout>
+        </PlainPage>
     );
 }

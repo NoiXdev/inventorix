@@ -5,10 +5,9 @@ import en from '@/lang/en.json';
 import { useDictionary } from '@/lib/i18n';
 
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, actions, children }: { title: string; actions?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{actions}{children}</div>
-    ),
+    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock('@inertiajs/react', () => ({ usePage: () => ({ url: '/app/qr-generator', props: {} }) }));
 vi.mock('@/components/qr-print/qr-print-modal', () => ({ QrPrintModal: () => null }));
 
 import QrGenerator from '@/pages/qr-generator/index';
