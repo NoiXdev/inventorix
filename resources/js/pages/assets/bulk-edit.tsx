@@ -43,7 +43,7 @@ function Clearable({ field, label, cleared, onClear, children }: { field: Field;
 }
 
 /**
- * Edit several assets at once (Snipe-IT's bulk edit): a field left empty
+ * Edit several assets at once: a field left empty
  * stays as it is on each asset, "Clear" empties it.
  */
 export default function BulkEdit({ availableAssets, preselectedIds, skipped, statusOptions, modelOptions, locationOptions, supplierOptions, maxAssets }: Props) {

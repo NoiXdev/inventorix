@@ -5,7 +5,7 @@ namespace App\Settings;
 use Spatie\LaravelSettings\Settings;
 
 /**
- * Audits and expected check-ins, as Snipe-IT's alert settings: how often
+ * Audits and expected check-ins: how often
  * assets are audited, how early something counts as "due soon", and who
  * gets the daily overview.
  */

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Software licenses with seats (Snipe-IT's licenses and license_seats).
+     * Software licenses with seats.
      * A seat is checked out to a user or an asset; a seat of a license that
      * is not reassignable is retired when it comes back.
      */

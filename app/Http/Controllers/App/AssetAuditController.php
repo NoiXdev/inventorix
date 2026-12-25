@@ -30,7 +30,7 @@ class AssetAuditController extends Controller
         return back()->with('success', __('assets.flash.audited'));
     }
 
-    /** The audit scan page (Snipe-IT's quick scan audit). */
+    /** The audit scan page: a quick audit by scanning tags. */
     public function scanPage(): Response
     {
         return Inertia::render('assets/audit-scan', [

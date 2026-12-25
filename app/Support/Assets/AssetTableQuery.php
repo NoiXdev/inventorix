@@ -32,7 +32,7 @@ class AssetTableQuery
             ->leftJoin('assets as assigned_assets', fn ($j) => $j->on('assigned_assets.id', '=', 'assets.assignee_id')->where('assets.assignee_type', Asset::class))
             ->leftJoin('status_labels', 'status_labels.id', '=', 'assets.status_id');
 
-        // Due / overdue audits and check-ins (Snipe-IT's due lists).
+        // Due / overdue audits and check-ins.
         $due = $request->input('filter.due');
         if (is_string($due) && ($case = AssetDue::tryFrom($due))) {
             $case->apply($query, app(AlertSettings::class));

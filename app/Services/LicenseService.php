@@ -11,7 +11,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Seats of a license (Snipe-IT's license seats): the seat count, checking
+ * Seats of a license: the seat count, checking
  * a free seat out to a user or an asset, and checking it back in. A seat of
  * a license that is not reassignable is retired when it comes back.
  * Check-outs and check-ins are recorded in the license's history.
@@ -174,7 +174,7 @@ class LicenseService
 
     /**
      * Check in every seat a user or an asset holds, e.g. before the user or
-     * asset is deleted (as Snipe-IT does), so the history shows it and seats
+     * asset is deleted, so the history shows it and seats
      * of licenses that are not reassignable are used up. @return int seats
      */
     public function checkInAllFor(User|Asset $holder, ?string $note = null): int

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Acceptances of checked-out items (Snipe-IT's checkout_acceptances): the
+     * Acceptances of checked-out items: the
      * user confirms or declines through a signed link in an email, no login
      * needed. The item name and the EULA are kept as they were sent.
      */

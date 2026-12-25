@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Accessories checked out to a user, a location or an asset (Snipe-IT's
-     * accessories_checkout): one row per unit, removed when it comes back.
+     * Accessories checked out to a user, a location or an asset:
+     * one row per unit, removed when it comes back.
      */
     public function up(): void
     {

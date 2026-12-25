@@ -15,7 +15,7 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
- * A software license with a number of seats (Snipe-IT's License). The seat
+ * A software license with a number of seats. The seat
  * count is kept in sync with the license_seats rows by LicenseService.
  */
 #[Fillable([

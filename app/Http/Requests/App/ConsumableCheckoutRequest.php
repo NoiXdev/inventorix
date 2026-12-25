@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Consumables go to users only (as Snipe-IT). */
+/** Consumables go to users only. */
 class ConsumableCheckoutRequest extends FormRequest
 {
     public function authorize(): bool

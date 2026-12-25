@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Acceptances: pending, accepted and declined (Snipe-IT's unaccepted assets report), with reminders. */
+/** Acceptances: pending, accepted and declined, with reminders. */
 class AcceptanceController extends Controller
 {
     public function index(Request $request, AcceptanceService $acceptances): Response

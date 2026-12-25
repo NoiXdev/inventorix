@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** A predefined kit (Snipe-IT's Kit): a bundle of models, licenses, accessories and consumables. */
+/** A predefined kit: a bundle of models, licenses, accessories and consumables. */
 #[Fillable(['name', 'notes'])]
 class Kit extends Model
 {

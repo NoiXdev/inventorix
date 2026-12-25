@@ -22,8 +22,7 @@ use Illuminate\Support\Facades\URL;
 use InvalidArgumentException;
 
 /**
- * Acceptances and the check-out / check-in mails (Snipe-IT's checkout
- * acceptances and checkout/checkin notifications), driven by the item's
+ * Acceptances and the check-out / check-in mails, driven by the item's
  * category:
  * - "require acceptance": the user gets a signed link (no login) to accept
  *   or decline the item, and the IT team may be told the answer;

@@ -12,8 +12,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Checking accessories out to users, locations and assets and back in
- * (Snipe-IT's accessory checkout): one row per unit, only as many as are
+ * Checking accessories out to users, locations and assets and back in:
+ * one row per unit, only as many as are
  * left, recorded in the accessory's history.
  */
 class AccessoryService

@@ -27,7 +27,7 @@ class ConsumableRequest extends FormRequest
             'order_number' => ['nullable', 'string', 'max:191'],
             'location_id' => $this->related('location_id', 'locations'),
             'supplier_id' => $this->related('supplier_id', 'suppliers'),
-            // Not below what was handed out (as Snipe-IT).
+            // Not below what was handed out.
             'qty' => ['required', 'integer', 'min:'.$this->checkedOut(), 'max:4294967295'],
             'min_amt' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
             'purchase_cost' => ['nullable', 'numeric', 'min:0', 'max:999999999999999999.99', 'decimal:0,2'],

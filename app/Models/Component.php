@@ -14,7 +14,7 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
- * A component (Snipe-IT's Component): stock of parts that are installed into
+ * A component: stock of parts that are installed into
  * assets and can be taken out again. What is left is the quantity minus what
  * is installed.
  */
@@ -80,7 +80,7 @@ class Component extends Model
         return max(0, $this->qty - $this->checkedOutQty());
     }
 
-    /** What is left is at or below the minimum the component should be kept at (as Snipe-IT). */
+    /** What is left is at or below the minimum the component should be kept at. */
     public function isLowStock(): bool
     {
         return $this->min_amt !== null && $this->remaining() <= $this->min_amt;

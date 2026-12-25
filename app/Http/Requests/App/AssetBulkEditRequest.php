@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Bulk edit, as Snipe-IT: a field left empty is not changed, a field listed
+ * Bulk edit: a field left empty is not changed, a field listed
  * in `clear` is emptied, yes/no fields are '' (keep), '1' or '0'.
  */
 class AssetBulkEditRequest extends FormRequest

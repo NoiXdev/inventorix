@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** Departments (Snipe-IT's departments): a user belongs to at most one. */
+    /** Departments: a user belongs to at most one. */
     public function up(): void
     {
         Schema::create('departments', function (Blueprint $table) {

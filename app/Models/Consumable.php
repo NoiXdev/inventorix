@@ -14,7 +14,7 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
- * A consumable (Snipe-IT's Consumable): stock that is handed to users and
+ * A consumable: stock that is handed to users and
  * not taken back. What is left is the quantity minus what was handed out.
  */
 // image is set by the controller from an upload, never mass-assigned.
@@ -80,7 +80,7 @@ class Consumable extends Model
         return max(0, $this->qty - $this->handedOut());
     }
 
-    /** What is left is at or below the minimum (as Snipe-IT). */
+    /** What is left is at or below the minimum. */
     public function isLowStock(): bool
     {
         return $this->min_amt !== null && $this->remaining() <= $this->min_amt;

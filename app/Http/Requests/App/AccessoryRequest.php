@@ -24,7 +24,7 @@ class AccessoryRequest extends FormRequest
             'model_number' => ['nullable', 'string', 'max:191'],
             'location_id' => $this->related('location_id', 'locations'),
             'default_supplier_id' => $this->related('default_supplier_id', 'suppliers'),
-            // Not below what is checked out right now (as Snipe-IT).
+            // Not below what is checked out right now.
             'qty' => ['required', 'integer', 'min:'.$this->checkedOut(), 'max:4294967295'],
             'min_amt' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
             'default_purchase_cost' => ['nullable', 'numeric', 'min:0', 'max:999999999999999999.99', 'decimal:0,2'],

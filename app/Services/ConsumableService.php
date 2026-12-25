@@ -10,7 +10,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Handing consumables to users (Snipe-IT's consumable checkout): only as
+ * Handing consumables to users: only as
  * many as are left, never from an archived consumable, recorded in the
  * consumable's history. Consumables are not checked back in.
  */

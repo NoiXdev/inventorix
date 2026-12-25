@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Edit several assets at once (Snipe-IT's bulk edit). The assignee only changes through check-out and check-in. */
+/** Edit several assets at once. The assignee only changes through check-out and check-in. */
 class AssetBulkEditController extends Controller
 {
     public function create(Request $request): Response
@@ -63,8 +63,8 @@ class AssetBulkEditController extends Controller
     /**
      * A checked-out asset keeps a status it could be checked out with: the
      * new status must be deployable or pending, and it cannot be archived
-     * (Snipe-IT skips such assets silently; here the edit is refused and
-     * the assets are named, so nothing changes half-way).
+     * (such assets are not skipped silently: the edit is refused and the
+     * assets are named, so nothing changes half-way).
      *
      * @param  Collection<int, Asset>  $assets
      * @param  array<string, mixed>  $changes

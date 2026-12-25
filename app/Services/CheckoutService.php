@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * assignee, the check-out/-in dates and counters, the location and the
  * history entry always change together.
  *
- * Location rules (as in Snipe-IT):
+ * Location rules:
  * - checked out to a location: the asset moves there;
  * - checked out to an asset: it takes that asset's location, or else its
  *   default location;

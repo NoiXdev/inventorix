@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Components (Snipe-IT's components and components_assets): parts such as
+     * Components: parts such as
      * RAM or disks that are installed into assets and taken out again.
      */
     public function up(): void

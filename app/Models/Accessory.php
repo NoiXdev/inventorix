@@ -75,7 +75,7 @@ class Accessory extends Model
         return max(0, $this->qty - (int) $out);
     }
 
-    /** What is left is at or below the minimum the accessory should be kept at (as Snipe-IT). */
+    /** What is left is at or below the minimum the accessory should be kept at. */
     public function isLowStock(): bool
     {
         return $this->min_amt !== null && $this->remaining() <= $this->min_amt;

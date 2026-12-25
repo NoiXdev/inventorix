@@ -142,7 +142,7 @@ class AssetController extends Controller
             if ($file = $request->file('image')) {
                 $asset->image = $file->store('assets');
             }
-            // As Snipe-IT: a new asset is first due for audit one interval from now.
+            // A new asset is first due for audit one interval from now.
             $asset->next_audit_date ??= $audits->proposedNextAudit();
             $asset->save();
             $asset->syncTags($request->validated('tags') ?? []);

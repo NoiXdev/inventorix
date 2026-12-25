@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** Snipe-IT style profile fields on users (department_id came with the departments table). */
+    /** Profile fields on users (department_id came with the departments table). */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {

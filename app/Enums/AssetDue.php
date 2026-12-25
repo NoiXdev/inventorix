@@ -6,8 +6,8 @@ use App\Settings\AlertSettings;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Audits and check-ins that are due soon or overdue, as Snipe-IT's "due for
- * audit" and "due for check-in" lists. "Due" means within the warning window
+ * Audits and check-ins that are due soon or overdue: the "due for audit" and
+ * "due for check-in" lists. "Due" means within the warning window
  * but not yet past; "overdue" means the date has passed.
  */
 enum AssetDue: string
@@ -24,8 +24,7 @@ enum AssetDue: string
 
     /**
      * Limit an asset query (the assets table may be joined) to this case.
-     * Archived assets, and assets with an archived status, are never due
-     * (as in Snipe-IT).
+     * Archived assets, and assets with an archived status, are never due.
      */
     public function apply(Builder $query, AlertSettings $settings): Builder
     {

@@ -10,8 +10,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Installing components in assets and taking them out again (Snipe-IT's
- * component checkout): one row per component and asset holding a quantity,
+ * Installing components in assets and taking them out again:
+ * one row per component and asset holding a quantity,
  * only as many as are left, recorded in the component's history.
  */
 class ComponentService

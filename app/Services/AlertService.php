@@ -21,8 +21,7 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Due and overdue check-ins and audits (Snipe-IT's expected check-in and
- * upcoming audit alerts): reminders to the users who have the assets and a
+ * Due and overdue check-ins and audits: reminders to the users who have the assets and a
  * daily overview for the IT team.
  */
 class AlertService
@@ -77,7 +76,7 @@ class AlertService
             ->filter(fn (License $l) => $l->isLow((int) $l->free_seats_count))
             ->values();
 
-        // Accessories whose remaining units are at or below their minimum (Snipe-IT's inventory alert).
+        // Accessories whose remaining units are at or below their minimum.
         $accessoriesLow = Accessory::query()->whereNotNull('min_amt')->where('archived', false)
             ->withCount('checkouts')->orderBy('name')->get()
             ->filter(fn (Accessory $a) => $a->isLowStock())

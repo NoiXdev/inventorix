@@ -8,7 +8,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * Audits an asset, as Snipe-IT does: it was seen, optionally at another
+ * Audits an asset: it was seen, optionally at another
  * location; the last audit is now and the next one is the given date, else
  * today plus the audit interval. Recorded in the history as "audited".
  */

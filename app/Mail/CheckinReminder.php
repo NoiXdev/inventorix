@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Collection;
 
-/** Reminds a user that assets checked out to them are due back (Snipe-IT's expected check-in notification). */
+/** Reminds a user that assets checked out to them are due back. */
 class CheckinReminder extends Mailable
 {
     /** @param Collection<int, Asset> $assets */

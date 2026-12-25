@@ -27,7 +27,7 @@ export interface AuditScanResult {
 }
 
 /**
- * Inventory by scanning (Snipe-IT's quick scan audit): every scanned asset tag
+ * Inventory by scanning: every scanned asset tag
  * or serial is audited at once with the location, next audit and note set here.
  */
 export default function AuditScan({ locationOptions, nextAuditDate }: Props) {

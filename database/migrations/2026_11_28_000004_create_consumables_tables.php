@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Consumables (Snipe-IT's consumables and consumables_users): items like
+     * Consumables: items like
      * toner or cables that are handed to users and not taken back.
      */
     public function up(): void

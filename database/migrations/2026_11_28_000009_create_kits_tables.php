@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Predefined kits (Snipe-IT's kits): a named bundle of asset models,
+     * Predefined kits: a named bundle of asset models,
      * licenses, accessories and consumables that is checked out in one go.
      */
     public function up(): void
