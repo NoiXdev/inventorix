@@ -21,7 +21,6 @@ return [
         'outro' => 'Diese Nachricht wurde automatisch von Inventorix versendet.',
     ],
     'confirm_receipt' => 'Erhalt bestätigen',
-    'back_to_my_items' => 'Zurück zu meinen Gegenständen',
     'form' => [
         'intro' => 'Bitte bestätigen Sie, dass Sie diesen Gegenstand erhalten haben, oder lehnen Sie ihn ab.',
         'intro_for' => 'Für :user. Bitte bestätigen Sie, dass Sie diesen Gegenstand erhalten haben, oder lehnen Sie ihn ab.',

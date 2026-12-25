@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
+import { useId } from 'react';
+import { PlainPage } from '@/components/page/plain-page';
 import {
-    Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState,
+    Badge, Button, EmptyState,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type StateTone,
 } from '@noix-dev/brix-react';
 import { t } from '@/lib/i18n';
@@ -33,11 +34,12 @@ function Name({ name, href }: { name: string | null; href: string | null }) {
 const dash = (v: string | null | undefined) => v || '-';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    const headingId = useId();
     return (
-        <Card region>
-            <CardHeader><CardTitle as="h2">{title}</CardTitle></CardHeader>
-            <CardContent>{children}</CardContent>
-        </Card>
+        <section aria-labelledby={headingId} className="px-4 pb-4">
+            <h2 id={headingId} className="text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase">{title}</h2>
+            {children}
+        </section>
     );
 }
 
@@ -45,7 +47,7 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
     const empty = !assets.length && !licenses.length && !accessories.length && !consumables.length;
 
     return (
-        <AppLayout title={t('my_items.title')}>
+        <PlainPage title={t('my_items.title')} breadcrumbs={[{ label: t('my_items.title') }]}>
             <div className="space-y-6">
                 {pendingAcceptances.length > 0 && (
                     <Section title={t('my_items.pending_acceptances')}>
@@ -98,9 +100,9 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
                 {accessories.length > 0 && <QtySection title={t('my_items.accessories')} rows={accessories} />}
                 {consumables.length > 0 && <QtySection title={t('my_items.consumables')} rows={consumables} />}
 
-                {empty && <EmptyState title={t('my_items.empty')} description={t('my_items.empty_description')} />}
+                {empty && <div className="px-4 pb-4"><EmptyState title={t('my_items.empty')} description={t('my_items.empty_description')} /></div>}
             </div>
-        </AppLayout>
+        </PlainPage>
     );
 }
 

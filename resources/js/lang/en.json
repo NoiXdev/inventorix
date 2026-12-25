@@ -1,5 +1,4 @@
 {
-    "acceptance.back_to_my_items": "Back to my items",
     "acceptance.confirm_receipt": "Confirm receipt",
     "acceptance.errors.answered": "This has already been answered.",
     "acceptance.errors.cannot_resend": "Only pending acceptances of users with an email address can be sent again.",

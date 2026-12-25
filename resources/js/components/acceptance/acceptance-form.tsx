@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useId } from 'react';
-import { Button, Callout, CardContent, CardDescription, CardHeader, CardTitle, Label } from '@noix-dev/brix-react';
+import { Button, Callout, Label } from '@noix-dev/brix-react';
 import { FormError } from '@/components/form/form-error';
 import { TextareaField } from '@/components/form/textarea-field';
 import { SignaturePad } from '@/components/handover/signature-pad';
@@ -18,7 +18,7 @@ interface Props {
     acceptance: AcceptanceData;
     /** URL the answer is posted to. */
     submitUrl: string;
-    /** The item's heading level: `h1` where the card is the whole page, `h2` under a page header. */
+    /** The item's heading level: `h1` if the form is the whole page, `h2` under a page head. */
     headingAs?: 'h1' | 'h2';
 }
 
@@ -28,9 +28,10 @@ function answeredText(a: AcceptanceData): string {
     return date ? t('acceptance.form.declined_on', { date }) : t('acceptance.form.declined');
 }
 
-/** Card body shared by the signed-link page and the in-app page: terms, signature, note, accept or decline. */
+/** Page-card body shared by the signed-link page and the in-app page: terms, signature, note, accept or decline. */
 export function AcceptanceForm({ acceptance, submitUrl, headingAs = 'h2' }: Props) {
     const signatureLabel = useId();
+    const Heading = headingAs;
     const Subheading = headingAs === 'h1' ? 'h2' : 'h3';
     const form = useForm({ decision: '', signature_png: '', note: '' });
     const answer = (decision: 'accept' | 'decline') => {
@@ -40,13 +41,13 @@ export function AcceptanceForm({ acceptance, submitUrl, headingAs = 'h2' }: Prop
 
     return (
         <>
-            <CardHeader>
-                <CardTitle as={headingAs}>{acceptance.item_name}</CardTitle>
-                <CardDescription>
+            <div className="px-4 pt-4">
+                <Heading className="text-base font-semibold">{acceptance.item_name}</Heading>
+                <p className="text-muted-foreground mt-1 text-sm">
                     {acceptance.user_name ? t('acceptance.form.intro_for', { user: acceptance.user_name }) : t('acceptance.form.intro')}
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
+                </p>
+            </div>
+            <div className="space-y-5 p-4">
                 {acceptance.status !== 'pending' ? (
                     <Callout role="status" tone={acceptance.status === 'accepted' ? 'success' : 'danger'}>
                         {answeredText(acceptance)}
@@ -75,7 +76,7 @@ export function AcceptanceForm({ acceptance, submitUrl, headingAs = 'h2' }: Prop
                         </div>
                     </>
                 )}
-            </CardContent>
+            </div>
         </>
     );
 }

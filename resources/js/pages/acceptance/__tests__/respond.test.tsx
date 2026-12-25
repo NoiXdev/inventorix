@@ -33,7 +33,7 @@ describe('Acceptance page (signed link)', () => {
 
     it('shows the item and the terms and posts the decision', () => {
         render(<AcceptanceRespond acceptance={acceptance} submitUrl="/acceptance/a1?signature=x" />);
-        expect(screen.getByRole('heading', { name: 'ThinkPad 7' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'ThinkPad 7' })).toBeInTheDocument();
         expect(screen.getByText('Handle with care.')).toBeInTheDocument();
         expect(screen.getByTestId('signature')).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Note (optional)'), { target: { value: 'Got it' } });
@@ -55,5 +55,14 @@ describe('Acceptance page (signed link)', () => {
         render(<AcceptanceRespond acceptance={{ ...acceptance, status: 'accepted', answered_at: '28.11.2026 10:00' }} submitUrl="/x" />);
         expect(screen.getByRole('status')).toHaveTextContent('Accepted on 28.11.2026 10:00');
         expect(screen.queryByRole('button', { name: /accept/i })).not.toBeInTheDocument();
+    });
+
+    it('has one h1 and no app shell', () => {
+        const { container } = render(<AcceptanceRespond acceptance={acceptance} submitUrl="/x" />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Confirm receipt');
+        expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+        expect(container.querySelectorAll('[data-slot="page-card"]')).toHaveLength(1);
+        expect(container.querySelector('[data-slot="card"]')).toBeNull();
     });
 });

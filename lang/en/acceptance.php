@@ -21,7 +21,6 @@ return [
         'outro' => 'This message was sent automatically by Inventorix.',
     ],
     'confirm_receipt' => 'Confirm receipt',
-    'back_to_my_items' => 'Back to my items',
     'form' => [
         'intro' => 'Please confirm that you received this item, or decline it.',
         'intro_for' => 'For :user. Please confirm that you received this item, or decline it.',

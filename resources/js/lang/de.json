@@ -1,5 +1,4 @@
 {
-    "acceptance.back_to_my_items": "Zurück zu meinen Gegenständen",
     "acceptance.confirm_receipt": "Erhalt bestätigen",
     "acceptance.errors.answered": "Dies wurde bereits beantwortet.",
     "acceptance.errors.cannot_resend": "Nur offene Bestätigungen von Benutzern mit E-Mail-Adresse können erneut gesendet werden.",

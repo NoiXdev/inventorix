@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
+    usePage: () => ({ url: '/app/my-items', props: {} }),
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, children }: { title: string; children: React.ReactNode }) => <div><h1>{title}</h1>{children}</div>,
+    default: ({ title, pageHeader = true, children }: { title: string; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <h1>{title}</h1>}{children}</div>
+    ),
 }));
 
 import MyItems from '../index';
@@ -48,5 +51,16 @@ describe('My items page', () => {
         render(<MyItems {...none} assets={[{ id: '1', name: 'ThinkPad', asset_tag: 'A-1', model: null, serial: null, checked_out_at: null, acceptance: null, href: null }]} />);
         expect(screen.getByText('ThinkPad')).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'ThinkPad' })).not.toBeInTheDocument();
+    });
+
+    it('draws each section as a titled block in the page card', () => {
+        const { container } = render(<MyItems {...none}
+            assets={[{ id: '1', name: 'ThinkPad', asset_tag: 'A-1', model: null, serial: null, checked_out_at: null, acceptance: null, href: null }]}
+            licenses={[{ name: 'Office', checked_out_at: null, href: null }]} />);
+        const card = container.querySelector('[data-slot="page-card"]') as HTMLElement;
+        expect(card).not.toBeNull();
+        expect(within(card).getByRole('heading', { level: 2, name: 'Assets' })).toBeInTheDocument();
+        expect(within(card).getByRole('heading', { level: 2, name: 'Licenses' })).toBeInTheDocument();
+        expect(container.querySelector('[data-slot="card"]')).toBeNull();
     });
 });
