@@ -13,15 +13,17 @@ vi.mock('@inertiajs/react', () => ({
             transform: (fn: (d: T) => unknown) => { transform.current = fn; },
             post: (url: string) => post(url, transform.current(data)),
             processing: false,
+            isDirty: false,
             errors: {},
         };
     },
     Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
-    usePage: () => ({ props: {} }),
+    usePage: () => ({ url: '/app/users/u1/offboard', props: {} }),
 }));
+// Like the real layout, the stand-in draws its own heading only while the page keeps the layout's header.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, description, children }: { title: string; description?: React.ReactNode; children: React.ReactNode }) => (
-        <div><h1>{title}</h1>{description && <p>{description}</p>}{children}</div>
+    default: ({ title, description, pageHeader = true, children }: { title: string; description?: React.ReactNode; pageHeader?: boolean; children: React.ReactNode }) => (
+        <div>{pageHeader && <><h1>{title}</h1>{description && <p>{description}</p>}</>}{children}</div>
     ),
 }));
 
@@ -57,9 +59,9 @@ describe('UserOffboard', () => {
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
         expect(screen.getByRole('heading', { level: 1, name: 'Offboarding Lea Leaver' })).toBeInTheDocument();
         expect(screen.getByText('Department: Finance')).toBeInTheDocument();
-        expect(screen.getByText('Assets (2)')).toBeInTheDocument();
-        expect(screen.getByText('Licenses (1)')).toBeInTheDocument();
-        expect(screen.getByText('Accessories (1)')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Assets (2)' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Licenses (1)' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Accessories (1)' })).toBeInTheDocument();
         expect(screen.getByText('Toner')).toBeInTheDocument();
         expect(actionFor('Laptop', 'Check in')).toBeChecked();
         expect(screen.getByRole('checkbox', { name: 'Disable login' })).not.toBeChecked();
@@ -103,7 +105,7 @@ describe('UserOffboard', () => {
 
     it('sets a whole section at once', () => {
         render(<UserOffboard {...props} />);
-        fireEvent.click(within(screen.getByText('Assets (2)').closest('[data-slot="card"]') as HTMLElement).getByRole('button', { name: 'Set all to keep' }));
+        fireEvent.click(within(screen.getByRole('heading', { level: 2, name: 'Assets (2)' }).closest('[data-slot="form-section"]') as HTMLElement).getByRole('button', { name: 'Set all to keep' }));
         expect(actionFor('Laptop', 'Keep')).toBeChecked();
         expect(actionFor('Phone', 'Keep')).toBeChecked();
         expect(actionFor('Office 365', 'Check in')).toBeChecked();
@@ -116,5 +118,36 @@ describe('UserOffboard', () => {
         expect(within(screen.getByRole('radiogroup', { name: 'Action for Office 365' })).queryByLabelText('Check in')).not.toBeInTheDocument();
         expect(actionFor('Office 365', 'Keep')).toBeChecked();
         expect(screen.queryByLabelText('Disable login')).not.toBeInTheDocument();
+    });
+
+    it('has one heading and an eyebrow back to the user', () => {
+        render(<UserOffboard {...props} />);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(screen.getByRole('link', { name: /Users · Lea Leaver/ })).toHaveAttribute('href', '/app/users/u1');
+    });
+
+    it('keeps the submit disabled with nothing chosen', () => {
+        render(<UserOffboard {...props} />);
+        for (const n of ['Laptop', 'Phone', 'Office 365', 'Headset']) fireEvent.click(actionFor(n, 'Keep'));
+        const button = screen.getByRole('button', { name: 'Offboard' });
+        expect(button).toBeDisabled();
+        fireEvent.submit(button.closest('form')!);
+        expect(post).not.toHaveBeenCalled();
+    });
+
+    it('enables the submit once login is to be disabled', () => {
+        render(<UserOffboard {...props} />);
+        for (const n of ['Laptop', 'Phone', 'Office 365', 'Headset']) fireEvent.click(actionFor(n, 'Keep'));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Disable login' }));
+        const button = screen.getByRole('button', { name: 'Offboard' });
+        expect(button).toBeEnabled();
+        fireEvent.click(button);
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(post.mock.calls[0][1]).toMatchObject({ items: [], disable_login: true });
+    });
+
+    it('cancels to the user', () => {
+        render(<UserOffboard {...props} />);
+        expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/app/users/u1');
     });
 });

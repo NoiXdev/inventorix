@@ -1,8 +1,9 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import AppLayout from '@/layouts/app-layout';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import { useRecordEyebrow } from '@/hooks/use-nav-entry';
 import {
-    Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, EmptyState, Label, RadioGroup,
+    Button, Checkbox, EmptyState, Label, RadioGroup,
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@noix-dev/brix-react';
 import { SelectField } from '@/components/form/select-field';
@@ -120,33 +121,45 @@ export default function UserOffboard({
     };
 
     const errors = form.errors as Record<string, string | undefined>;
+    const hasErrors = Object.keys(form.errors).length > 0;
+    const eyebrow = useRecordEyebrow(name, `/app/users/${user.id}`);
 
     return (
-        <AppLayout title={t('users.offboard.title', { name })} breadcrumbs={[{ label: t('nav.item.users'), href: '/app/users' }, { label: name, href: `/app/users/${user.id}` }, { label: t('users.offboarding') }]}
-            description={user.department_name ? t('users.offboard.department', { department: user.department_name }) : t('users.offboard.no_department')}>
-            <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-                <div className="space-y-4">
-                    <FormError message={errors.items} />
-                    {sections.map((section) => {
-                        const choices = allowed(abilities[section.module]);
-                        return (
-                            <Card key={section.module}>
-                                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-                                    <CardTitle>{section.title} ({section.rows.length})</CardTitle>
-                                    {section.rows.length > 0 && (
-                                        <div className="flex flex-wrap gap-1">
-                                            {choices.map((a) => (
-                                                <Button key={a} type="button" size="sm" variant="outline" onClick={() => setAll(section.rows, a)}>
-                                                    {setAllLabel(a)}
-                                                </Button>
-                                            ))}
-                                        </div>
-                                    )}
-                                </CardHeader>
-                                <CardContent>
-                                    {section.rows.length === 0 ? (
-                                        <EmptyState size="block" title={section.empty} />
-                                    ) : (
+        <FormPage
+            title={t('users.offboard.title', { name })}
+            breadcrumbs={[{ label: t('nav.item.users'), href: '/app/users' }, { label: name, href: `/app/users/${user.id}` }, { label: t('users.offboarding') }]}
+            eyebrow={eyebrow} cancelHref={`/app/users/${user.id}`} onSubmit={submit}
+            state={saveBarState({ processing: form.processing, isDirty: false, hasErrors })}
+            error={hasErrors ? t('common.form_has_errors') : undefined}
+            action={{
+                label: chosen.length > 0 ? t('users.offboard.submit_count', { count: chosen.length }) : t('users.offboard.submit'),
+                disabled: chosen.length === 0 && !form.data.disable_login,
+            }}
+        >
+            <div className="space-y-2 px-4 pb-4">
+                <p className="text-muted-foreground text-sm">
+                    {user.department_name ? t('users.offboard.department', { department: user.department_name }) : t('users.offboard.no_department')}
+                </p>
+                <FormError message={errors.items} />
+            </div>
+
+            {sections.map((section) => {
+                const choices = allowed(abilities[section.module]);
+                return (
+                    <FormSection key={section.module} title={`${section.title} (${section.rows.length})`}>
+                        <div className="space-y-3 md:col-span-2">
+                            {section.rows.length === 0 ? (
+                                <EmptyState size="block" title={section.empty} />
+                            ) : (
+                                <>
+                                    <div className="flex flex-wrap gap-1">
+                                        {choices.map((a) => (
+                                            <Button key={a} type="button" size="sm" variant="outline" onClick={() => setAll(section.rows, a)}>
+                                                {setAllLabel(a)}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                    <div className="overflow-x-auto">
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>{section.headers.map((h) => <TableHead key={h}>{h}</TableHead>)}<TableHead>{t('users.offboard.action')}</TableHead></TableRow>
@@ -164,55 +177,54 @@ export default function UserOffboard({
                                                 ))}
                                             </TableBody>
                                         </Table>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
-                    {consumables && <HandedConsumables consumables={consumables} />}
-                </div>
-
-                <Card className="h-fit">
-                    <CardHeader>
-                        <CardTitle>{t('users.offboard.heading')}</CardTitle>
-                        <CardDescription>{t('users.offboard.description')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        {anyTransfer && (
-                            <UserPicker id="transfer_to" label={t('users.offboard.transfer_to')} options={transferOptions} createUrl={userCreateUrl}
-                                value={form.data.transfer_to} onChange={(v) => form.setData('transfer_to', v)} error={errors.transfer_to} />
-                        )}
-                        {anyAssetCheckin && (
-                            <>
-                                <SelectField id="status_id" label={t('users.offboard.status')} nullable options={statusOptions}
-                                    value={form.data.status_id} onChange={(v) => form.setData('status_id', v)} error={errors.status_id}
-                                    hint={`${statusOptions.some((s) => s.value === checkinStatusId) ? `${t('users.offboard.status_preset')} ` : ''}${t('users.offboard.status_hint')}`} />
-                                <ComboboxField id="location_id" label={t('users.offboard.location')} nullable options={locationOptions}
-                                    value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={errors.location_id}
-                                    hint={t('users.offboard.location_hint')} />
-                            </>
-                        )}
-                        <TextareaField id="note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
-                            hint={t('users.offboard.note_hint', { name })} />
-                        {canDisableLogin && (
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <Checkbox id="disable_login" value={form.data.disable_login}
-                                        onValueChange={(v) => form.setData('disable_login', v)} />
-                                    <Label htmlFor="disable_login">{t('users.offboard.disable_login')}</Label>
-                                </div>
-                                <FormError message={errors.disable_login} />
-                            </div>
-                        )}
-                        <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="ghost" asChild><Link href={`/app/users/${user.id}`}>{t('common.cancel')}</Link></Button>
-                            <Button type="submit" loading={form.processing} disabled={chosen.length === 0 && !form.data.disable_login}>
-                                {chosen.length > 0 ? t('users.offboard.submit_count', { count: chosen.length }) : t('users.offboard.submit')}
-                            </Button>
+                                    </div>
+                                </>
+                            )}
                         </div>
-                    </CardContent>
-                </Card>
-            </form>
-        </AppLayout>
+                    </FormSection>
+                );
+            })}
+
+            {consumables && (
+                <FormSection title={t('nav.item.consumables')}>
+                    <div className="md:col-span-2">
+                        <HandedConsumables consumables={consumables} />
+                    </div>
+                </FormSection>
+            )}
+
+            <FormSection title={t('users.offboard.heading')} description={t('users.offboard.description')}>
+                {anyTransfer && (
+                    <div className="md:col-span-2">
+                        <UserPicker id="transfer_to" label={t('users.offboard.transfer_to')} options={transferOptions} createUrl={userCreateUrl}
+                            value={form.data.transfer_to} onChange={(v) => form.setData('transfer_to', v)} error={errors.transfer_to} />
+                    </div>
+                )}
+                {anyAssetCheckin && (
+                    <>
+                        <SelectField id="status_id" label={t('users.offboard.status')} nullable options={statusOptions}
+                            value={form.data.status_id} onChange={(v) => form.setData('status_id', v)} error={errors.status_id}
+                            hint={`${statusOptions.some((s) => s.value === checkinStatusId) ? `${t('users.offboard.status_preset')} ` : ''}${t('users.offboard.status_hint')}`} />
+                        <ComboboxField id="location_id" label={t('users.offboard.location')} nullable options={locationOptions}
+                            value={form.data.location_id} onChange={(v) => form.setData('location_id', v)} error={errors.location_id}
+                            hint={t('users.offboard.location_hint')} />
+                    </>
+                )}
+                <div className="md:col-span-2">
+                    <TextareaField id="note" label={t('common.note')} rows={3} value={form.data.note} onChange={(v) => form.setData('note', v)} error={errors.note}
+                        hint={t('users.offboard.note_hint', { name })} />
+                </div>
+                {canDisableLogin && (
+                    <div className="space-y-1 md:col-span-2">
+                        <div className="flex items-center gap-2">
+                            <Checkbox id="disable_login" value={form.data.disable_login}
+                                onValueChange={(v) => form.setData('disable_login', v)} />
+                            <Label htmlFor="disable_login">{t('users.offboard.disable_login')}</Label>
+                        </div>
+                        <FormError message={errors.disable_login} />
+                    </div>
+                )}
+            </FormSection>
+        </FormPage>
     );
 }
