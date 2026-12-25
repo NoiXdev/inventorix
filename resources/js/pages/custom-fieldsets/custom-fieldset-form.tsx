@@ -5,7 +5,8 @@ import { Badge, Button, Switch } from '@noix-dev/brix-react';
 import { TextField } from '@/components/form/text-field';
 import { SelectField } from '@/components/form/select-field';
 import { FormError } from '@/components/form/form-error';
-import { FormCard, FormCardContent, FormCardHeader } from '@/components/form/form-card';
+import { FormPage, FormSection, saveBarState } from '@/components/page/form-page';
+import type { BreadcrumbItem } from '@/types';
 
 export interface AvailableField { id: string; name: string; element_label: string | null; auto_add_to_fieldsets: boolean }
 export interface SelectedField { id: string; required: boolean }
@@ -17,9 +18,13 @@ interface Props {
     availableFields: AvailableField[];
     submitUrl: string;
     method: 'post' | 'put';
+    title: string;
+    breadcrumbs: BreadcrumbItem[];
+    eyebrow: { label: string; href: string };
+    cancelHref: string;
 }
 
-export function CustomFieldsetForm({ initial, initialFields = [], availableFields, submitUrl, method }: Props) {
+export function CustomFieldsetForm({ initial, initialFields = [], availableFields, submitUrl, method, title, breadcrumbs, eyebrow, cancelHref }: Props) {
     const form = useForm({
         name: initial?.name ?? '',
         fields: initial?.fields ?? initialFields,
@@ -40,19 +45,22 @@ export function CustomFieldsetForm({ initial, initialFields = [], availableField
 
     const submit = (e: React.FormEvent) => { e.preventDefault(); form.submit(method, submitUrl); };
 
+    const hasErrors = Object.keys(form.errors).length > 0;
+
     return (
-        <form onSubmit={submit} className="space-y-6">
-            <FormCard>
-                <FormCardHeader title={t('common.general')} />
-                <FormCardContent className="md:grid-cols-2">
+        <FormPage title={title} breadcrumbs={breadcrumbs} eyebrow={eyebrow} cancelHref={cancelHref}
+            onSubmit={submit} onDiscard={() => form.reset()}
+            state={saveBarState({ processing: form.processing, isDirty: form.isDirty, hasErrors })}
+            error={hasErrors ? t('common.form_has_errors') : undefined}>
+            <FormSection title={t('common.general')}>
+                <div className="md:col-span-2">
                     <TextField id="name" label={t('common.name')} required autoFocus
                         value={form.data.name} onChange={(v) => form.setData('name', v)} error={form.errors.name} />
-                </FormCardContent>
-            </FormCard>
+                </div>
+            </FormSection>
 
-            <FormCard>
-                <FormCardHeader title={t('fieldsets.fields')} description={t('fieldsets.fields_description')} />
-                <FormCardContent>
+            <FormSection title={t('fieldsets.fields')} description={t('fieldsets.fields_description')}>
+                <div className="grid gap-4 md:col-span-2">
                     {form.data.fields.length > 0 ? (
                         <ol className="divide-y rounded-md border">
                             {form.data.fields.map((selected, i) => {
@@ -79,20 +87,15 @@ export function CustomFieldsetForm({ initial, initialFields = [], availableField
                     ) : (
                         <p className="text-sm text-muted-foreground">{t('fieldsets.no_fields')}</p>
                     )}
-                    {unselected.length > 0 && (
-                        <div className="md:w-1/2">
-                            <SelectField id="add_field" label={t('fieldsets.add_field')} options={unselected} value="" placeholder={t('fieldsets.choose_field')}
-                                onChange={(id) => setFields([...form.data.fields, { id, required: false }])} />
-                        </div>
-                    )}
                     {fieldErrors.map((message) => <FormError key={message} message={message} />)}
-                </FormCardContent>
-            </FormCard>
-
-            <div className="flex gap-2">
-                <Button type="submit" loading={form.processing}>{t('common.save')}</Button>
-                <Button type="button" variant="ghost" onClick={() => history.back()}>{t('common.cancel')}</Button>
-            </div>
-        </form>
+                </div>
+                {unselected.length > 0 && (
+                    <div>
+                        <SelectField id="add_field" label={t('fieldsets.add_field')} options={unselected} value="" placeholder={t('fieldsets.choose_field')}
+                            onChange={(id) => setFields([...form.data.fields, { id, required: false }])} />
+                    </div>
+                )}
+            </FormSection>
+        </FormPage>
     );
 }
