@@ -1,4 +1,4 @@
 minimumReleaseAgeExclude:
-  - '@noix-dev/brix-core@1.7.0'
-  - '@noix-dev/brix-react@1.7.0'
-  - '@noix-dev/brix-tokens@1.7.0'
+  - '@noix-dev/brix-core@1.7.0 || 1.8.0'
+  - '@noix-dev/brix-react@1.7.0 || 1.8.0'
+  - '@noix-dev/brix-tokens@1.7.0 || 1.8.0'
