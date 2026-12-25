@@ -37,4 +37,14 @@ describe('DeleteAction', () => {
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
         expect(router.delete).not.toHaveBeenCalled();
     });
+
+    it('hands a refusal to onError', async () => {
+        router.delete.mockClear();
+        const onError = vi.fn();
+        render(<><ConfirmProvider /><DeleteAction label="Delete" confirmTitle="Delete this user?" url="/app/users/5" onError={onError} /></>);
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+        const dialog = await screen.findByRole('alertdialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+        await vi.waitFor(() => expect(router.delete).toHaveBeenCalledWith('/app/users/5', { onError }));
+    });
 });

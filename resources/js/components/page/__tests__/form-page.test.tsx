@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const page = vi.hoisted(() => ({ url: '/app/assets/a1/edit', props: {} as Record<string, unknown> }));
@@ -137,5 +137,32 @@ describe('FormSection', () => {
         render(<FormSection title="Basics" description="Name and tag"><input aria-label="Name" /></FormSection>);
         expect(screen.getByRole('heading', { name: 'Basics' })).toBeInTheDocument();
         expect(screen.getByText('Name and tag')).toBeInTheDocument();
+    });
+});
+
+describe('FormPage additions', () => {
+    it('draws head actions', () => {
+        render(<FormPage {...base} actions={<button type="button">Extra</button>}><FormSection title="Basics">x</FormSection></FormPage>);
+        const head = screen.getByRole('heading', { level: 1 }).closest('[data-slot="page-head-root"]');
+        expect(head).not.toBeNull();
+        expect(within(head as HTMLElement).getByRole('button', { name: 'Extra' })).toBeInTheDocument();
+    });
+
+    it("draws the task bar's before slot ahead of the submit", () => {
+        const { container } = render(
+            <FormPage {...base} action={{ label: 'Next', before: <button type="button">Back</button> }}>
+                <FormSection title="Basics">x</FormSection>
+            </FormPage>,
+        );
+        const bar = container.querySelector('[data-slot="task-bar"]') as HTMLElement;
+        const back = within(bar).getByRole('button', { name: 'Back' });
+        const next = within(bar).getByRole('button', { name: 'Next' });
+        expect(back.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('aligns the fields to the top of their row', () => {
+        const { container } = render(<FormPage {...base}><FormSection title="Basics"><input aria-label="Name" /></FormSection></FormPage>);
+        const grid = container.querySelector('[data-slot="form-section"] > div:last-child') as HTMLElement;
+        expect(grid).toHaveClass('items-start');
     });
 });

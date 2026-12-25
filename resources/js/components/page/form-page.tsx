@@ -35,7 +35,9 @@ export interface FormPageProps {
      * For pages that do something other than save (check out, check in, bulk update): a task bar with
      * one named submit button replaces the save bar. A disabled action also blocks Enter in a field.
      */
-    action?: { label: string; disabled?: boolean };
+    action?: { label: string; disabled?: boolean; /** Drawn directly before the submit button, e.g. a wizard's Back. */ before?: ReactNode };
+    /** Buttons for the page head, next to the title. */
+    actions?: ReactNode;
     /** `<FormSection>`s. */
     children: ReactNode;
 }
@@ -56,6 +58,7 @@ export function FormPage({
     cancelHref,
     onDiscard,
     action,
+    actions,
     children,
 }: FormPageProps) {
     const entry = useNavEntry();
@@ -72,6 +75,7 @@ export function FormPage({
                     title={title}
                     eyebrow={eyebrow}
                     leading={entry ? <IconTile icon={entry.item.icon} /> : undefined}
+                    actions={actions}
                 />
                 <form
                     onSubmit={(e) => {
@@ -95,7 +99,8 @@ export function FormPage({
                                     {error}
                                 </p>
                             )}
-                            <div className="ms-auto">
+                            <div className="ms-auto flex items-center gap-2">
+                                {action.before}
                                 <Button type="submit" loading={state === 'saving'} disabled={action.disabled}>
                                     {action.label}
                                 </Button>
@@ -129,7 +134,7 @@ export function FormSection({ title, description, children }: { title: string; d
                 <h2 className="text-[13.5px] font-semibold">{title}</h2>
                 {description && <p className="text-muted-foreground mt-1 text-[12.5px]">{description}</p>}
             </div>
-            <div className="grid content-start gap-4 md:grid-cols-2">{children}</div>
+            <div className="grid content-start items-start gap-4 md:grid-cols-2">{children}</div>
         </section>
     );
 }

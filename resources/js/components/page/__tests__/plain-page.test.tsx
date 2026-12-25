@@ -25,4 +25,10 @@ describe('PlainPage', () => {
         expect(screen.getByText('body')).toBeInTheDocument();
         expect(screen.getByTestId('layout')).toHaveAttribute('data-page-header', 'false');
     });
+
+    it('takes an eyebrow override', () => {
+        render(<PlainPage title="Report" breadcrumbs={[]} eyebrow={{ label: 'Reports', href: '/app/reports' }}><p>body</p></PlainPage>);
+        expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/app/reports');
+        expect(screen.queryByText('Inventory')).toBeNull();
+    });
 });

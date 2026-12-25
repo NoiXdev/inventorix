@@ -13,11 +13,14 @@ export function DeleteAction({
     confirmTitle,
     url,
     blockedReason = null,
+    onError,
 }: {
     label: string;
     confirmTitle: string;
     url: string;
     blockedReason?: string | null;
+    /** Called with the server's errors when it refuses the delete. */
+    onError?: (errors: Record<string, string>) => void;
 }) {
     const ask = useConfirm();
     return (
@@ -28,7 +31,10 @@ export function DeleteAction({
                     disabled={blockedReason !== null}
                     aria-describedby={describedBy}
                     onClick={async () => {
-                        if (await ask({ title: confirmTitle, confirmLabel: t('common.delete'), destructive: true })) router.delete(url);
+                        if (await ask({ title: confirmTitle, confirmLabel: t('common.delete'), destructive: true })) {
+                            if (onError) router.delete(url, { onError });
+                            else router.delete(url);
+                        }
                     }}
                 >
                     {label}
