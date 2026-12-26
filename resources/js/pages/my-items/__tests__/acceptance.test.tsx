@@ -8,7 +8,7 @@ vi.mock('@inertiajs/react', () => ({
     useForm: (initial: Record<string, unknown>) => ({ data: initial, setData: vi.fn(), transform: vi.fn(), post: vi.fn(), processing: false, errors: {} }),
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+    default: ({ children }: { children: React.ReactNode }) => (
         <div>{children}</div>
     ),
 }));

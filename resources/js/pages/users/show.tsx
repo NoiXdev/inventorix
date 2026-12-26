@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { BlockTitle } from '@/components/page/block-title';
 import { t } from '@/lib/i18n';
 import { UserMinus } from 'lucide-react';
 import {
@@ -117,11 +118,10 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
         </Table>
     );
 
-    const blockTitle = 'text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase';
     const permissions = (
         <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
             <section className="min-w-0">
-                <h2 className={blockTitle}>{t('nav.item.groups')}</h2>
+                <BlockTitle>{t('nav.item.groups')}</BlockTitle>
                 {groups.length === 0 ? (
                     <EmptyState size="block" title={t('users.no_groups')} />
                 ) : (
@@ -129,7 +129,7 @@ export default function UserShow({ user, assets, groups = [], effective = {}, ca
                 )}
             </section>
             <section className="min-w-0">
-                <h2 className={blockTitle}>{t('users.effective_permissions')}</h2>
+                <BlockTitle>{t('users.effective_permissions')}</BlockTitle>
                 {sections.length === 0 ? (
                     <EmptyState size="block" title={t('users.no_permissions')} />
                 ) : (

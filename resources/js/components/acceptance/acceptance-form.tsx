@@ -18,8 +18,6 @@ interface Props {
     acceptance: AcceptanceData;
     /** URL the answer is posted to. */
     submitUrl: string;
-    /** The item's heading level: `h1` if the form is the whole page, `h2` under a page head. */
-    headingAs?: 'h1' | 'h2';
 }
 
 function answeredText(a: AcceptanceData): string {
@@ -28,11 +26,12 @@ function answeredText(a: AcceptanceData): string {
     return date ? t('acceptance.form.declined_on', { date }) : t('acceptance.form.declined');
 }
 
-/** Page-card body shared by the signed-link page and the in-app page: terms, signature, note, accept or decline. */
-export function AcceptanceForm({ acceptance, submitUrl, headingAs = 'h2' }: Props) {
+/**
+ * Page-card body shared by the signed-link page and the in-app page: terms, signature, note, accept or decline.
+ * Always sits under the page's own h1: the item name is an h2, the terms an h3.
+ */
+export function AcceptanceForm({ acceptance, submitUrl }: Props) {
     const signatureLabel = useId();
-    const Heading = headingAs;
-    const Subheading = headingAs === 'h1' ? 'h2' : 'h3';
     const form = useForm({ decision: '', signature_png: '', note: '' });
     const answer = (decision: 'accept' | 'decline') => {
         form.transform((d) => ({ ...d, decision, signature_png: d.signature_png.replace(/^data:image\/png;base64,/, '') }));
@@ -42,7 +41,7 @@ export function AcceptanceForm({ acceptance, submitUrl, headingAs = 'h2' }: Prop
     return (
         <>
             <div className="px-4 pt-4">
-                <Heading className="text-base font-semibold">{acceptance.item_name}</Heading>
+                <h2 className="text-base font-semibold">{acceptance.item_name}</h2>
                 <p className="text-muted-foreground mt-1 text-sm">
                     {acceptance.user_name ? t('acceptance.form.intro_for', { user: acceptance.user_name }) : t('acceptance.form.intro')}
                 </p>
@@ -56,7 +55,7 @@ export function AcceptanceForm({ acceptance, submitUrl, headingAs = 'h2' }: Prop
                     <>
                         {acceptance.eula_text && (
                             <div className="space-y-2">
-                                <Subheading className="text-sm font-medium">{t('acceptance.form.terms')}</Subheading>
+                                <h3 className="text-sm font-medium">{t('acceptance.form.terms')}</h3>
                                 <div className="max-h-72 overflow-y-auto whitespace-pre-line break-words rounded-md border border-border bg-muted/40 p-3 text-sm">{acceptance.eula_text}</div>
                             </div>
                         )}

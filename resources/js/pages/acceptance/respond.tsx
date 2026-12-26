@@ -21,7 +21,7 @@ export default function AcceptanceRespond({ acceptance, submitUrl }: Props) {
             <Head title={t('acceptance.confirm_receipt')} />
             <PageCard className="w-full max-w-2xl">
                 <PageHead title={t('acceptance.confirm_receipt')} leading={<IconTile icon={BadgeCheck} />} />
-                <AcceptanceForm acceptance={acceptance} submitUrl={submitUrl} headingAs="h2" />
+                <AcceptanceForm acceptance={acceptance} submitUrl={submitUrl} />
             </PageCard>
         </div>
     );

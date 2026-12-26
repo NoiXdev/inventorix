@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BlockTitle } from '@/components/page/block-title';
 import { DescriptionList, type DescriptionItem } from '@noix-dev/brix-react';
 
 /** A fact whose value is drawn by the page (a link, badges, a multi-line text) rather than as text. */
@@ -8,7 +9,7 @@ export type Fact = DescriptionItem & { node?: ReactNode };
 export function FactGroup({ title, items }: { title: string; items: Fact[] }) {
     return (
         <section data-slot="overview-group" className="min-w-0">
-            <h2 className="text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase">{title}</h2>
+            <BlockTitle>{title}</BlockTitle>
             <DescriptionList layout="columns" items={items} value={(item) => (item as Fact).node} />
         </section>
     );

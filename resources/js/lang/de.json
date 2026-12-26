@@ -1667,6 +1667,7 @@
     "dashboard.no_documents": "Keine Dokumente.",
     "dashboard.no_expirations": "Keine anstehenden Ablaufdaten.",
     "dashboard.no_open_maintenances": "Keine offenen Wartungen.",
+    "dashboard.no_status": "Ohne Status",
     "dashboard.nothing": "Noch nichts anzuzeigen",
     "dashboard.nothing_description": "Ihr Konto hat keine Dashboard-Widgets.",
     "dashboard.open_maintenances": "Offene Wartungen",

@@ -11,7 +11,7 @@ vi.mock('@inertiajs/react', () => ({
     router: { delete: vi.fn(), get: vi.fn(), visit: vi.fn(), reload: vi.fn() },
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+    default: ({ children }: { children: React.ReactNode }) => (
         <div>{children}</div>
     ),
 }));

@@ -8,6 +8,7 @@ return [
     'issue_asset' => 'Issue asset',
     'assets_by_status' => 'Assets by status',
     'no_assets_by_status' => 'No assets yet.',
+    'no_status' => 'No status',
     'assets' => 'Assets',
     'warranty_expired' => 'Warranty expired',
     'expiring' => 'Expiring ≤ :days days',

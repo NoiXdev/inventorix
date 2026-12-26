@@ -8,6 +8,7 @@ return [
     'issue_asset' => 'Asset ausgeben',
     'assets_by_status' => 'Assets nach Status',
     'no_assets_by_status' => 'Noch keine Assets.',
+    'no_status' => 'Ohne Status',
     'assets' => 'Assets',
     'warranty_expired' => 'Garantie abgelaufen',
     'expiring' => 'Läuft ab in ≤ :days Tagen',

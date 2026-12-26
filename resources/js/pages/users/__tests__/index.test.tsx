@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ can: {} as Record<string, boolean>, post: vi.fn(), del: vi.fn() }));
 
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, children }: { title: string; children: React.ReactNode }) => <div>{children}</div>,
+    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@inertiajs/react', () => ({ useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), reset: vi.fn(), processing: false, errors: {} }), usePage: () => ({ url: '/app/users', props: { auth: { user: null, can: h.can } } }), Link: ({ children, href, ...rest }: any) => <a href={href} {...rest}>{children}</a>, router: { delete: h.del, get: vi.fn(), visit: vi.fn(), post: h.post } }));
 

@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useId } from 'react';
+import { BlockTitle } from '@/components/page/block-title';
 import { PlainPage } from '@/components/page/plain-page';
 import {
     Badge, Button, EmptyState,
@@ -37,7 +38,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     const headingId = useId();
     return (
         <section aria-labelledby={headingId} className="px-4 pb-4">
-            <h2 id={headingId} className="text-brand-ink mb-2 text-[10.5px] font-bold tracking-[0.08em] uppercase">{title}</h2>
+            <BlockTitle id={headingId}>{title}</BlockTitle>
             {children}
         </section>
     );
@@ -48,60 +49,58 @@ export default function MyItems({ assets = [], licenses = [], accessories = [], 
 
     return (
         <PlainPage title={t('my_items.title')} breadcrumbs={[{ label: t('my_items.title') }]}>
-            <div className="space-y-6">
-                {pendingAcceptances.length > 0 && (
-                    <Section title={t('my_items.pending_acceptances')}>
-                        <ul className="divide-y divide-border">
-                            {pendingAcceptances.map((p) => (
-                                <li key={p.id} className="flex items-center justify-between py-2">
-                                    <span>{p.item_name}{p.sent_at && <span className="ml-2 text-sm text-muted-foreground">{t('my_items.sent', { date: p.sent_at })}</span>}</span>
-                                    <Button asChild size="sm"><Link href={`/app/my-items/acceptances/${p.id}`}>{t('my_items.review')}</Link></Button>
-                                </li>
+            {pendingAcceptances.length > 0 && (
+                <Section title={t('my_items.pending_acceptances')}>
+                    <ul className="divide-y divide-border">
+                        {pendingAcceptances.map((p) => (
+                            <li key={p.id} className="flex items-center justify-between py-2">
+                                <span>{p.item_name}{p.sent_at && <span className="ml-2 text-sm text-muted-foreground">{t('my_items.sent', { date: p.sent_at })}</span>}</span>
+                                <Button asChild size="sm"><Link href={`/app/my-items/acceptances/${p.id}`}>{t('my_items.review')}</Link></Button>
+                            </li>
+                        ))}
+                    </ul>
+                </Section>
+            )}
+
+            {assets.length > 0 && (
+                <Section title={t('my_items.assets')}>
+                    <Table>
+                        <TableHeader><TableRow>
+                            <TableHead>{t('my_items.name')}</TableHead><TableHead>{t('my_items.asset_tag')}</TableHead><TableHead>{t('my_items.model')}</TableHead><TableHead>{t('my_items.serial')}</TableHead><TableHead>{t('my_items.since')}</TableHead><TableHead>{t('my_items.acceptance')}</TableHead>
+                        </TableRow></TableHeader>
+                        <TableBody>
+                            {assets.map((a) => (
+                                <TableRow key={a.id}>
+                                    <TableCell><Name name={a.name ?? a.asset_tag} href={a.href} /></TableCell>
+                                    <TableCell>{dash(a.asset_tag)}</TableCell>
+                                    <TableCell>{dash(a.model)}</TableCell>
+                                    <TableCell>{dash(a.serial)}</TableCell>
+                                    <TableCell>{dash(a.checked_out_at)}</TableCell>
+                                    <TableCell>{a.acceptance ? <Badge tone={acceptanceBadge(a.acceptance).tone} dot>{acceptanceBadge(a.acceptance).label}</Badge> : '-'}</TableCell>
+                                </TableRow>
                             ))}
-                        </ul>
-                    </Section>
-                )}
+                        </TableBody>
+                    </Table>
+                </Section>
+            )}
 
-                {assets.length > 0 && (
-                    <Section title={t('my_items.assets')}>
-                        <Table>
-                            <TableHeader><TableRow>
-                                <TableHead>{t('my_items.name')}</TableHead><TableHead>{t('my_items.asset_tag')}</TableHead><TableHead>{t('my_items.model')}</TableHead><TableHead>{t('my_items.serial')}</TableHead><TableHead>{t('my_items.since')}</TableHead><TableHead>{t('my_items.acceptance')}</TableHead>
-                            </TableRow></TableHeader>
-                            <TableBody>
-                                {assets.map((a) => (
-                                    <TableRow key={a.id}>
-                                        <TableCell><Name name={a.name ?? a.asset_tag} href={a.href} /></TableCell>
-                                        <TableCell>{dash(a.asset_tag)}</TableCell>
-                                        <TableCell>{dash(a.model)}</TableCell>
-                                        <TableCell>{dash(a.serial)}</TableCell>
-                                        <TableCell>{dash(a.checked_out_at)}</TableCell>
-                                        <TableCell>{a.acceptance ? <Badge tone={acceptanceBadge(a.acceptance).tone} dot>{acceptanceBadge(a.acceptance).label}</Badge> : '-'}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </Section>
-                )}
+            {licenses.length > 0 && (
+                <Section title={t('my_items.licenses')}>
+                    <Table>
+                        <TableHeader><TableRow><TableHead>{t('my_items.name')}</TableHead><TableHead>{t('my_items.since')}</TableHead></TableRow></TableHeader>
+                        <TableBody>
+                            {licenses.map((l, i) => (
+                                <TableRow key={i}><TableCell><Name name={l.name} href={l.href} /></TableCell><TableCell>{dash(l.checked_out_at)}</TableCell></TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </Section>
+            )}
 
-                {licenses.length > 0 && (
-                    <Section title={t('my_items.licenses')}>
-                        <Table>
-                            <TableHeader><TableRow><TableHead>{t('my_items.name')}</TableHead><TableHead>{t('my_items.since')}</TableHead></TableRow></TableHeader>
-                            <TableBody>
-                                {licenses.map((l, i) => (
-                                    <TableRow key={i}><TableCell><Name name={l.name} href={l.href} /></TableCell><TableCell>{dash(l.checked_out_at)}</TableCell></TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </Section>
-                )}
+            {accessories.length > 0 && <QtySection title={t('my_items.accessories')} rows={accessories} />}
+            {consumables.length > 0 && <QtySection title={t('my_items.consumables')} rows={consumables} />}
 
-                {accessories.length > 0 && <QtySection title={t('my_items.accessories')} rows={accessories} />}
-                {consumables.length > 0 && <QtySection title={t('my_items.consumables')} rows={consumables} />}
-
-                {empty && <div className="px-4 pb-4"><EmptyState title={t('my_items.empty')} description={t('my_items.empty_description')} /></div>}
-            </div>
+            {empty && <div className="px-4 pb-4"><EmptyState title={t('my_items.empty')} description={t('my_items.empty_description')} /></div>}
         </PlainPage>
     );
 }

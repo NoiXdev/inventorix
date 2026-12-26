@@ -20,7 +20,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 // The layout stand-in draws only its breadcrumbs and children; each page draws its own head.
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+    default: ({ children }: { children: React.ReactNode }) => (
         <div>{children}</div>
     ),
 }));

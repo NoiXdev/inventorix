@@ -67,6 +67,16 @@ describe('Dashboard', () => {
         expect(warrantyLink.getAttribute('href')).toBe('/app/assets/a1');
     });
 
+    it('renders the row for assets without a status in the meter list', () => {
+        render(<Dashboard assetsByStatus={[{ id: 'none', name: 'No status', type: 'none', count: 2 }]} />);
+        expect(screen.getByRole('region', { name: 'Assets by status' })).toHaveTextContent('No status');
+    });
+
+    it('draws no block grid when no block is present', () => {
+        const { container } = render(<Dashboard stats={{ assets: 1 }} />);
+        expect(container.querySelector('.lg\\:grid-cols-2')).toBeNull();
+    });
+
     it('shows a maintenance without an asset as plain text', () => {
         render(<Dashboard openMaintenances={[{ ...base.openMaintenances[0], asset_url: null }]} />);
         expect(screen.getByText('Broken screen')).toBeInTheDocument();

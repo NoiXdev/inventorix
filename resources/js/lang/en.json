@@ -1667,6 +1667,7 @@
     "dashboard.no_documents": "No documents.",
     "dashboard.no_expirations": "No upcoming expirations.",
     "dashboard.no_open_maintenances": "No open maintenances.",
+    "dashboard.no_status": "No status",
     "dashboard.nothing": "Nothing to show yet",
     "dashboard.nothing_description": "Your account has no dashboard widgets.",
     "dashboard.open_maintenances": "Open maintenances",

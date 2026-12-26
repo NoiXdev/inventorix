@@ -59,6 +59,7 @@ const Empty = ({ children }: { children: React.ReactNode }) => <p className="tex
 export default function Dashboard({ stats, due, warranty, latestDocuments, openMaintenances, warrantyExpiring, assetsByStatus }: Props) {
     const can = useCan();
     const entry = useNavEntry();
+    const hasBlocks = !!(assetsByStatus || warrantyExpiring || openMaintenances || latestDocuments);
     const nothing = !stats && !due && !warranty && !latestDocuments && !openMaintenances && !warrantyExpiring && !assetsByStatus;
 
     return (
@@ -94,7 +95,7 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                 </div>
             )}
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            {hasBlocks && <div className="grid gap-4 lg:grid-cols-2">
                 {assetsByStatus && <Panel title={t('dashboard.assets_by_status')}>
                     {assetsByStatus.length === 0 ? <Empty>{t('dashboard.no_assets_by_status')}</Empty> : (
                         <MeterList
@@ -158,7 +159,7 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                         </Table>
                     )}
                 </Panel>}
-            </div>
+            </div>}
         </AppLayout>
     );
 }

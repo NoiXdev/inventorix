@@ -7,7 +7,7 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock('@/layouts/app-layout', () => ({
-    default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+    default: ({ children }: { children: React.ReactNode }) => (
         <div>{children}</div>
     ),
 }));

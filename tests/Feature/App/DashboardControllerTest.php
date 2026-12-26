@@ -116,6 +116,49 @@ class DashboardControllerTest extends TestCase
                 ->etc());
     }
 
+    public function test_assets_by_status_breaks_ties_by_name_ignoring_case(): void
+    {
+        $beta = StatusLabel::factory()->create(['name' => 'Beta']);
+        $alpha = StatusLabel::factory()->create(['name' => 'alpha']);
+        Asset::factory()->create(['status_id' => $beta->id]);
+        Asset::factory()->create(['status_id' => $alpha->id]);
+
+        $this->actingAs($this->actor())->get('/app')
+            ->assertInertia(fn (Assert $p) => $p
+                ->has('assetsByStatus', 2)
+                ->where('assetsByStatus.0.name', 'alpha')
+                ->where('assetsByStatus.1.name', 'Beta')
+                ->etc());
+    }
+
+    public function test_assets_by_status_is_empty_when_no_label_has_assets(): void
+    {
+        StatusLabel::factory()->create(['name' => 'Alpha']);
+
+        $this->actingAs($this->actor())->get('/app')
+            ->assertInertia(fn (Assert $p) => $p->has('assetsByStatus', 0)->etc());
+    }
+
+    public function test_assets_by_status_counts_assets_without_a_usable_status_last(): void
+    {
+        $live = StatusLabel::factory()->create(['name' => 'Alpha', 'deployable' => true, 'pending' => false]);
+        $gone = StatusLabel::factory()->create(['name' => 'Gone']);
+
+        Asset::factory()->count(2)->create(['status_id' => $live->id]);
+        Asset::factory()->create(['status_id' => null]);
+        Asset::factory()->create(['status_id' => $gone->id]);
+        Asset::factory()->create(['status_id' => null])->delete();
+        $gone->delete();
+
+        $this->actingAs($this->actor())->get('/app')
+            ->assertInertia(fn (Assert $p) => $p
+                ->has('assetsByStatus', 2)
+                ->where('assetsByStatus.0', ['id' => $live->id, 'name' => 'Alpha', 'type' => 'deployable', 'count' => 2])
+                ->where('assetsByStatus.1', ['id' => 'none', 'name' => 'No status', 'type' => 'none', 'count' => 2])
+                ->where('stats.assets', 4)
+                ->etc());
+    }
+
     public function test_assets_by_status_needs_assets_view(): void
     {
         $only = User::factory()->withPermissions(['maintenances.view' => 1])->create(['login_enabled' => true]);

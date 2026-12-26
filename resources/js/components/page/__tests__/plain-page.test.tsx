@@ -23,7 +23,6 @@ describe('PlainPage', () => {
         expect(container.querySelectorAll('[data-slot="page-card"]')).toHaveLength(1);
         expect(container.querySelector('[data-slot="icon-tile"]')).not.toBeNull();
         expect(screen.getByText('body')).toBeInTheDocument();
-        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     });
 
     it('drops the icon tile and the nav eyebrow with nav={false}', () => {

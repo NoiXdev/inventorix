@@ -18,7 +18,9 @@ export default function MyAcceptance({ acceptance, submitUrl }: Props) {
             ]}
             eyebrow={{ label: t('nav.item.my_items'), href: '/app/my-items' }}
         >
-            <AcceptanceForm acceptance={acceptance} submitUrl={submitUrl} headingAs="h2" />
+            <div className="max-w-2xl">
+                <AcceptanceForm acceptance={acceptance} submitUrl={submitUrl} />
+            </div>
         </PlainPage>
     );
 }

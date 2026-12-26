@@ -87,21 +87,34 @@ class DashboardController extends Controller
     }
 
     /**
-     * Live assets per status label, largest first; labels without assets are left out.
+     * Live assets per status label, largest first (ties by name, ignoring case);
+     * labels without assets are left out. A final "none" row counts live assets
+     * whose status is missing or whose label has been deleted.
      *
      * @return array<int, array{id: string, name: string, type: string, count: int}>
      */
     private function assetsByStatus(): array
     {
-        return StatusLabel::query()->withCount('assets')->get()
-            ->filter(fn (StatusLabel $s) => $s->assets_count > 0)
-            ->sortBy([['assets_count', 'desc'], ['name', 'asc']])
+        $rows = StatusLabel::query()->whereHas('assets')->withCount('assets')->get()
+            ->sort(fn (StatusLabel $x, StatusLabel $y) => [$y->assets_count, mb_strtolower((string) $x->name)]
+                <=> [$x->assets_count, mb_strtolower((string) $y->name)])
             ->map(fn (StatusLabel $s) => [
                 'id' => $s->id,
                 'name' => (string) $s->name,
                 'type' => $s->type->value,
                 'count' => (int) $s->assets_count,
             ])->values()->all();
+
+        $withoutStatus = Asset::query()
+            ->where(fn (Builder $q) => $q->whereNull('status_id')
+                ->orWhereNotIn('status_id', StatusLabel::query()->select('id')))
+            ->count();
+
+        if ($withoutStatus > 0) {
+            $rows[] = ['id' => 'none', 'name' => __('dashboard.no_status'), 'type' => 'none', 'count' => $withoutStatus];
+        }
+
+        return $rows;
     }
 
     /** @return array<int, array<string, mixed>> */
