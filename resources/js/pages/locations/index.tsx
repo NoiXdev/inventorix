@@ -1,12 +1,13 @@
 import { Link, router } from '@inertiajs/react';
 import { t, tc } from '@/lib/i18n';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { ListPage } from '@/components/page/list-page';
 import { Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useCan } from '@/hooks/use-can';
 import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
+import { RecordThumb } from '@/components/data-table/record-thumb';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { Option } from './location-form';
 
@@ -27,9 +28,7 @@ const columns = (): TableColumn<Row>[] => [
         cell: (row) => (
             <div className="flex items-center gap-2" data-depth={row.depth}
                 style={row.depth > 0 ? { paddingLeft: `${row.depth * 16}px` } : undefined}>
-                {row.image_url
-                    ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
-                    : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
+                <RecordThumb src={row.image_url} icon={MapPin} />
                 <span className="font-semibold">{row.name ?? '—'}</span>
             </div>
         ),

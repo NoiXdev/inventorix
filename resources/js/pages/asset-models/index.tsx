@@ -1,12 +1,13 @@
 import { Link, router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
 import { isFilled } from '@/lib/text';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Boxes, Pencil, Plus, Trash2 } from 'lucide-react';
 import { ListPage } from '@/components/page/list-page';
 import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
+import { RecordThumb } from '@/components/data-table/record-thumb';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
 interface Row {
@@ -20,9 +21,7 @@ const columns = (): TableColumn<Row>[] => [
         key: 'asset_models.name', label: t('common.name'), sortable: true,
         cell: (row) => (
             <div className="flex items-center gap-2">
-                {row.image_url
-                    ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
-                    : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
+                <RecordThumb src={row.image_url} icon={Boxes} />
                 <span className="min-w-0">
                     <span className="block font-semibold">{row.name}</span>
                     {[row.model_number, row.manufacturer_name].some(isFilled) && (

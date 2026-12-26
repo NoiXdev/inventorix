@@ -1,11 +1,12 @@
 import { Link, router } from '@inertiajs/react';
 import { t } from '@/lib/i18n';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Factory, Pencil, Plus, Trash2 } from 'lucide-react';
 import { ListPage } from '@/components/page/list-page';
 import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useCan } from '@/hooks/use-can';
 import { DataTable } from '@/components/data-table/data-table';
+import { RecordThumb } from '@/components/data-table/record-thumb';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 
 interface Row { id: string; name: string; image_url: string | null; models_count: number; assets_count: number; }
@@ -16,9 +17,7 @@ const columns = (): TableColumn<Row>[] => [
         label: t('common.name'), sortable: true,
         cell: (row) => (
             <div className="flex items-center gap-2">
-                {row.image_url
-                    ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
-                    : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
+                <RecordThumb src={row.image_url} icon={Factory} />
                 <span className="font-semibold">{row.name}</span>
             </div>
         ),

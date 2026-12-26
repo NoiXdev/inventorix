@@ -1,11 +1,12 @@
 import { Link, router } from '@inertiajs/react';
-import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Droplets, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, type RowMenuAction } from '@noix-dev/brix-react';
 import { ListPage } from '@/components/page/list-page';
 import { useCan } from '@/hooks/use-can';
 import { useConfirm } from '@/hooks/use-confirm';
 import { ImportDialog, type ImportColumn } from '@/components/import/import-dialog';
 import { DataTable } from '@/components/data-table/data-table';
+import { RecordThumb } from '@/components/data-table/record-thumb';
 import { formatMoney } from '@/lib/format';
 import type { PaginationMeta, TableColumn } from '@/components/data-table/types';
 import type { ConsumableOptions } from './consumable-form';
@@ -27,9 +28,7 @@ const columns = (): TableColumn<Row>[] => [
         label: t('common.name'), sortable: true,
         cell: (row) => (
             <div className="flex items-center gap-2">
-                {row.image_url
-                    ? <img src={row.image_url} alt="" className="h-6 w-6 rounded border object-contain" />
-                    : <span className="h-6 w-6 rounded border bg-muted" aria-hidden="true" />}
+                <RecordThumb src={row.image_url} icon={Droplets} />
                 <span className="min-w-0">
                     <span className="block font-semibold">{row.name ?? '—'}</span>
                     {[row.model_number, row.manufacturer_name].some(isFilled) && (
