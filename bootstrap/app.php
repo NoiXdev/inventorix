@@ -41,13 +41,25 @@ return Application::configure(basePath: dirname(__DIR__))
         // Never keep a license's product key in the session after a failed form.
         $exceptions->dontFlash(['product_key']);
 
-        // Inertia requests that end in 403 get a proper in-app page instead of
-        // the bare error response; other requests keep Laravel's default.
+        // A 403 inside the app gets the in-app forbidden page instead of the
+        // bare error response: on an Inertia visit, and on a page load (a
+        // bookmark, the address bar, a reload) by a signed-in user. JSON
+        // requests and everything outside /app keep Laravel's default.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
-            if ($response->getStatusCode() === 403 && $request->header('X-Inertia')) {
+            if ($response->getStatusCode() !== 403) {
+                return $response;
+            }
+
+            if ($request->header('X-Inertia')) {
                 return Inertia::render('errors/forbidden')->toResponse($request)
                     ->setStatusCode(403)
                     ->header('X-Inertia', 'true')
+                    ->header('Vary', 'X-Inertia');
+            }
+
+            if ($request->is('app', 'app/*') && $request->user() && ! $request->expectsJson()) {
+                return Inertia::render('errors/forbidden')->toResponse($request)
+                    ->setStatusCode(403)
                     ->header('Vary', 'X-Inertia');
             }
 

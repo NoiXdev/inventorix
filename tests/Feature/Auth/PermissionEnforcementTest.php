@@ -9,6 +9,7 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Attachment;
 use App\Models\Category;
+use App\Models\CheckoutAcceptance;
 use App\Models\Consumable;
 use App\Models\CustomField;
 use App\Models\CustomFieldset;
@@ -276,10 +277,34 @@ class PermissionEnforcementTest extends TestCase
             ->assertJsonPath('component', 'errors/forbidden');
     }
 
-    public function test_forbidden_plain_requests_keep_the_default_response(): void
+    public function test_forbidden_page_loads_in_the_app_render_the_forbidden_page(): void
     {
         $user = User::factory()->withPermissions(['assets.view' => 1])->create(['login_enabled' => true]);
 
-        $this->actingAs($user)->get('/app/users')->assertForbidden();
+        $this->actingAs($user)->get('/app/users')
+            ->assertForbidden()
+            ->assertHeaderMissing('X-Inertia')
+            ->assertInertia(fn (Assert $p) => $p->component('errors/forbidden')->where('auth.user.id', $user->id));
+    }
+
+    public function test_forbidden_json_requests_keep_the_default_response(): void
+    {
+        $user = User::factory()->withPermissions(['assets.view' => 1])->create(['login_enabled' => true]);
+
+        $this->actingAs($user)->getJson('/app/users')
+            ->assertForbidden()
+            ->assertJsonStructure(['message']);
+    }
+
+    public function test_forbidden_requests_outside_the_app_keep_the_default_response(): void
+    {
+        $acceptance = CheckoutAcceptance::create([
+            'user_id' => User::factory()->create()->id, 'item_type' => 'asset',
+            'item_id' => Asset::factory()->create()->id, 'item_name' => 'ThinkPad 7', 'sent_at' => now(),
+        ]);
+
+        $response = $this->get("/acceptance/{$acceptance->id}")->assertForbidden();
+
+        $this->assertStringNotContainsString('errors/forbidden', (string) $response->getContent());
     }
 }
