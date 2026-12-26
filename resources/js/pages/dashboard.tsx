@@ -37,7 +37,7 @@ interface Props {
     assetsByStatus?: { id: string; name: string; type: string; count: number }[];
 }
 
-/** The coloured edge of a due tile; none while nothing is due. */
+/** The coloured edge of the overdue tiles and of the audits due soon; none while nothing is due. */
 const dueEdge = (kind: 'overdue' | 'due', count: number) => count > 0
     ? { 'data-due': kind, className: kind === 'overdue' ? 'shadow-[inset_3px_0_0_var(--destructive)]' : 'shadow-[inset_3px_0_0_var(--warning)]' }
     : {};
@@ -89,7 +89,7 @@ export default function Dashboard({ stats, due, warranty, latestDocuments, openM
                     {warranty && <StatTile label={t('dashboard.expiring', { days: 30 })} value={warranty.soon_30} state={{ label: t('dashboard.state_soon'), tone: 'warning' }} valueTone />}
                     {warranty && <StatTile label={t('dashboard.expiring', { days: 90 })} value={warranty.soon_90} state={{ label: t('dashboard.state_upcoming'), tone: 'info' }} valueTone />}
                     {due && <StatTile label={t('dashboard.checkins_overdue')} value={due.checkin_overdue} to={dueHref('checkin_overdue')} state={{ label: t('dashboard.state_overdue'), tone: 'danger' }} valueTone {...dueEdge('overdue', due.checkin_overdue)} />}
-                    {due && <StatTile label={t('dashboard.checkins_due')} value={due.checkin_due} to={dueHref('checkin_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone {...dueEdge('due', due.checkin_due)} />}
+                    {due && <StatTile label={t('dashboard.checkins_due')} value={due.checkin_due} to={dueHref('checkin_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone />}
                     {due && <StatTile label={t('dashboard.audits_overdue')} value={due.audit_overdue} to={dueHref('audit_overdue')} state={{ label: t('dashboard.state_overdue'), tone: 'danger' }} valueTone {...dueEdge('overdue', due.audit_overdue)} />}
                     {due && <StatTile label={t('dashboard.audits_due')} value={due.audit_due} to={dueHref('audit_due')} state={{ label: t('dashboard.state_due'), tone: 'warning' }} valueTone {...dueEdge('due', due.audit_due)} />}
                 </div>

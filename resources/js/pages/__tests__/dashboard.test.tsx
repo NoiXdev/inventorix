@@ -164,6 +164,11 @@ describe('Dashboard', () => {
         expect(container.querySelectorAll('[data-due]')).toHaveLength(2);
     });
 
+    it('never edges the check-ins due soon', () => {
+        render(<Dashboard due={{ checkin_overdue: 0, checkin_due: 5, audit_overdue: 0, audit_due: 0 }} />);
+        expect(screen.getByText('Check-ins due soon').closest('[data-due]')).toBeNull();
+    });
+
     it('draws the assets by status bars', () => {
         render(<Dashboard assetsByStatus={[
             { id: 's1', name: 'Ready', type: 'deployable', count: 7 },
